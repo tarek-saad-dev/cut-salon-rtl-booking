@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { getActiveCampaign } from "@/config/campaigns";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
+import { publicBranches } from "@/lib/publicBranches";
 
 const FooterSection = () => {
   const { lang, dir } = useLanguage();
@@ -73,7 +74,7 @@ const FooterSection = () => {
                   <MapPin className="w-4 h-4 text-cut-bronze" />
                 </div>
                 <div>
-                  <p className="text-cut-ivory text-sm font-medium mb-0.5">{tx(t.branchName, lang)}</p>
+                  <Link href={publicBranches[0].path} className="mb-0.5 block text-sm font-medium text-cut-ivory hover:text-cut-warm-beige">{tx(t.branchName, lang)}</Link>
                   <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
                     {tx(t.branchAddress, lang)}
                   </p>
@@ -108,9 +109,9 @@ const FooterSection = () => {
                         {tx(t.campOpeningStatus, lang)}
                       </span>
                     </div>
-                    <p className="mb-0.5 text-sm font-bold text-cut-ivory">
+                    <Link href={publicBranches[1].path} className="mb-0.5 block text-sm font-bold text-cut-ivory hover:text-cut-warm-beige">
                       {tx(t.campBranchName, lang)}
-                    </p>
+                    </Link>
                     <p className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
                       {tx(t.campBranchAddress, lang)}
                     </p>
