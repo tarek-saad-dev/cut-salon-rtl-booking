@@ -1,12 +1,11 @@
-import { CANONICAL_ORIGIN, SITE_DESCRIPTION } from "@/lib/seo";
-import { landingCopy } from "@/lib/i18n/landing";
+import { CANONICAL_ORIGIN, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
+import { publicBranches, publicContact, type PublicBranch, type PublicBranchPath } from "@/lib/publicBranches";
+import type { PublicCatalogGroup } from "@/lib/publicBranchCatalog";
 
 const url = (path: string) => new URL(path, CANONICAL_ORIGIN).href;
 const organizationId = url("/#organization");
 const websiteId = url("/#website");
 const ref = (id: string) => ({ "@id": id });
-const branchIds = [url("/#gleem"), url("/#camp-caesar")];
-const copy = landingCopy.footer;
 
 const organization = {
   "@type": "Organization",
@@ -15,8 +14,8 @@ const organization = {
   url: url("/"),
   logo: url("/logo.jpeg"),
   description: SITE_DESCRIPTION,
-  telephone: "+201012126899",
-  location: branchIds.map(ref),
+  telephone: publicContact.telephone,
+  location: publicBranches.map(branch => ref(url(branch.entityId))),
 };
 
 const website = {
@@ -28,45 +27,56 @@ const website = {
   inLanguage: ["ar-EG", "en"],
 };
 
-function branchEntities() {
-  return [
-    {
-      "@type": "HairSalon",
-      "@id": branchIds[0],
-      name: "CUT Salon — Gleem",
-      alternateName: copy.branchName.ar,
-      url: url("/#branches"),
-      parentOrganization: ref(organizationId),
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "يسرى قمحة، فلمنج، قسم أول الرمل",
-        addressLocality: "الإسكندرية",
-        addressCountry: "EG",
-      },
-      hasMap: "https://share.google/F4o7oOQVs3EJSgxaw",
+function offerCatalog(branch: PublicBranch, groups: PublicCatalogGroup[]) {
+  return {
+    "@type": "OfferCatalog",
+    name: "الخدمات والأسعار — " + branch.label,
+    itemListElement: groups.map(group => ({
+      "@type": "OfferCatalog",
+      name: group.name,
+      itemListElement: group.services.map(service => ({
+        "@type": "Offer",
+        "@id": url(branch.path + "#offer-" + service.id),
+        price: service.price,
+        priceCurrency: "EGP",
+        seller: ref(url(branch.entityId)),
+        url: url(branch.path + "#service-" + service.id),
+        itemOffered: {
+          "@type": "Service",
+          "@id": url(branch.path + "#service-" + service.id),
+          name: service.name,
+          ...(service.alternateName ? { alternateName: service.alternateName } : {}),
+          provider: ref(url(branch.entityId)),
+          url: url(branch.path + "#service-" + service.id),
+        },
+      })),
+    })),
+  };
+}
+
+function branchEntity(branch: PublicBranch, catalog?: PublicCatalogGroup[] | null) {
+  return {
+    "@type": "HairSalon",
+    "@id": url(branch.entityId),
+    name: branch.name,
+    alternateName: branch.arabicName,
+    url: url(branch.path),
+    parentOrganization: ref(organizationId),
+    address: {
+      "@type": "PostalAddress",
+      ...(branch.streetAddress ? { streetAddress: branch.streetAddress } : {}),
+      addressLocality: "الإسكندرية",
+      addressRegion: "الإسكندرية",
+      addressCountry: "EG",
     },
-    {
-      "@type": "HairSalon",
-      "@id": branchIds[1],
-      name: "CUT Salon — Camp Caesar",
-      alternateName: copy.campBranchName.ar,
-      url: url("/#branches"),
-      parentOrganization: ref(organizationId),
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "الإسكندرية",
-        addressRegion: "الإسكندرية",
-        addressCountry: "EG",
-      },
-      // No unverified street number, hours or coordinates.
-      areaServed: { "@type": "Place", name: "كامب شيزار، الإسكندرية" },
-      hasMap: "https://maps.app.goo.gl/217r3pLutcKFAW2x7",
-    },
-  ];
+    areaServed: { "@type": "Place", name: branch.area },
+    hasMap: branch.mapUrl,
+    ...(catalog?.length ? { hasOfferCatalog: offerCatalog(branch, catalog) } : {}),
+  };
 }
 
 const pageCopy = {
-  "/": { name: "CUT Salon | صالون حلاقة رجالي في الإسكندرية", description: SITE_DESCRIPTION },
+  "/": { name: SITE_TITLE, description: SITE_DESCRIPTION },
   "/prices": {
     name: "أسعار الحلاقة والعناية في الإسكندرية | CUT Salon",
     description: "تعرّف على أسعار قص الشعر والعناية باللحية وباقات تجهيز العريس في CUT Salon بالإسكندرية، واختر الخدمة المناسبة قبل حجز موعدك.",
@@ -77,23 +87,28 @@ const pageCopy = {
   },
 } as const;
 
-export type StructuredPublicPath = keyof typeof pageCopy;
+export type StructuredPublicPath = keyof typeof pageCopy | PublicBranchPath;
 
 /** Only public, canonical pages; no account, booking-session or customer data. */
-export function buildStructuredData(path: StructuredPublicPath) {
+export function buildStructuredData(path: StructuredPublicPath, catalog?: PublicCatalogGroup[] | null) {
+  const branch = publicBranches.find(item => item.path === path);
+  const copy = branch ? { name: branch.title, description: branch.description } : pageCopy[path as keyof typeof pageCopy];
+  const entityId = branch ? url(branch.entityId) : organizationId;
   const page = {
     "@type": "WebPage",
     "@id": url(path + "#webpage"),
     url: url(path),
-    ...pageCopy[path],
+    ...copy,
     isPartOf: ref(websiteId),
-    about: ref(organizationId),
+    about: ref(entityId),
     inLanguage: "ar-EG",
-    ...(path === "/" ? { mainEntity: ref(organizationId) } : {}),
+    ...(branch || path === "/" ? { mainEntity: ref(entityId) } : {}),
   };
   return {
     "@context": "https://schema.org",
-    "@graph": path === "/" ? [organization, website, ...branchEntities(), page] : [page],
+    "@graph": branch
+      ? [organization, website, branchEntity(branch, catalog), page]
+      : path === "/" ? [organization, website, ...publicBranches.map(b => branchEntity(b)), page] : [page],
   };
 }
 
