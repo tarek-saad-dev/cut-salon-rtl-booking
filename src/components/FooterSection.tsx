@@ -114,9 +114,6 @@ const FooterSection = () => {
                     <p className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
                       {tx(t.campBranchAddress, lang)}
                     </p>
-                    <p className="mb-2.5 font-editorial text-sm leading-snug text-cut-warm-beige">
-                      {tx(t.campOpeningOffer, lang)}
-                    </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                       <a
                         href={campMapUrl}
