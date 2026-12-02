@@ -30,6 +30,12 @@ export interface ClientUpdateResponse {
   message?: string;
 }
 
+export class ClientLookupHttpError extends Error {
+  constructor(public readonly status: number) {
+    super("Client lookup failed");
+  }
+}
+
 export async function lookupClientByMobile(
   mobile: string,
   init?: Pick<RequestInit, "signal">,
@@ -41,6 +47,7 @@ export async function lookupClientByMobile(
     ),
     { cache: "no-store", ...init },
   );
+  if (!res.ok) throw new ClientLookupHttpError(res.status);
   return (await res.json()) as ClientLookupResponse;
 }
 

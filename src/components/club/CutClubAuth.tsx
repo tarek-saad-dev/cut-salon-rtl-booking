@@ -27,9 +27,9 @@ async function jsonPost(path:string,body:unknown) {
 function MaskedPhone({phone}:{phone:string}) {
   return <span dir="ltr" className="font-bold tabular-nums">{phone}</span>;
 }
-export default function CutClubAuth(){
+export default function CutClubAuth({initialSignup=false}:{initialSignup?:boolean}){
   const router=useRouter();
-  const [mode,setMode]=useState<Mode>("LOGIN");
+  const [mode,setMode]=useState<Mode>(initialSignup?"CUT_CLUB_SIGNUP":"LOGIN");
   const [phone,setPhone]=useState("");
   const [step,setStep]=useState<Step>("phone");
   const [code,setCode]=useState("");

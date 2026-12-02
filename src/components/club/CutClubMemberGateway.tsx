@@ -4,14 +4,14 @@ import CutClubAuth from "@/components/club/CutClubAuth";
 import CutClubLogout from "@/components/club/CutClubLogout";
 import { readCutClubMember } from "@/lib/club/serverCasher";
 
-export default async function CutClubMemberGateway({area="wallet",privateMode=true}:{
-  area?:ClubArea;privateMode?:boolean
+export default async function CutClubMemberGateway({area="wallet",privateMode=true,initialSignup=false}:{
+  area?:ClubArea;privateMode?:boolean;initialSignup?:boolean
 }){
   if(process.env.CUT_CLUB_WEBSITE_AUTH_ENABLED!=="true"){
-    return <CutClubExperience member={null} privateMode={privateMode} initialArea={area}/>;
+    return initialSignup ? <main dir="rtl" className="min-h-screen bg-[#0d0a0e] p-8 text-white"><p>التسجيل في CUT CLUB غير متاح حاليًا. يمكنك حجز زيارتك بدون عضوية.</p><a className="mt-6 inline-block underline" href="/book">احجز زيارتك الأولى</a></main> : <CutClubExperience member={null} privateMode={privateMode} initialArea={area}/>;
   }
   const member=await readCutClubMember();
-  if(!member)return <CutClubAuth/>;
+  if(!member)return <CutClubAuth initialSignup={initialSignup}/>;
   const reviewed=member.linkStatus==="REVIEW_REQUIRED";
   const suspended=member.linkStatus==="SUSPENDED";
 

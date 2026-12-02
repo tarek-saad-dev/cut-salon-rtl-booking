@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { saveClient, clearClient } from "@/lib/clientStorage";
-import { lookupClientByMobile, updateClientProfile } from "@/lib/clientWebsiteApi";
+import { ClientLookupHttpError, lookupClientByMobile, updateClientProfile } from "@/lib/clientWebsiteApi";
 import { User, Phone, Edit3, Check, X, Loader2, LogOut, Mail, MapPin } from "lucide-react";
 
 interface ClientData {
@@ -35,35 +35,51 @@ function ClientPageInner() {
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const phoneRef = useRef<HTMLInputElement>(null);
+  const pending = useRef(false);
+  const requestId = useRef(0);
+  useEffect(() => () => { requestId.current++; }, []);
   useEffect(() => { phoneRef.current?.focus(); }, []);
 
   const handleLogin = async () => {
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 8) { setLoginError("أدخل رقم هاتف صحيح"); return; }
+    if (pending.current) return;
+    const ascii = phone.replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) - (c <= "٩" ? 0x660 : 0x6f0)));
+    if (!/^[+\d\s()-]+$/.test(ascii) || (ascii.includes("+") && !ascii.trim().startsWith("+"))) {
+      setLoginError("راجع رقم الموبايل المصري واكتبه بالشكل الصحيح."); return;
+    }
+    let digits = ascii.replace(/\D/g, "");
+    if (digits.startsWith("0020")) digits = "0" + digits.slice(4);
+    else if (digits.startsWith("20")) digits = "0" + digits.slice(2);
+    if (!/^01[0125]\d{8}$/.test(digits)) { setLoginError("راجع رقم الموبايل المصري واكتبه بالشكل الصحيح."); return; }
+    pending.current = true;
+    const current = ++requestId.current;
     setLoginLoading(true);
     setLoginError(null);
     try {
       const data = await lookupClientByMobile(digits);
-      if (data.ok && data.found) {
+      if (current !== requestId.current) return;
+      if (data && data.ok === true && data.found === true && data.client &&
+          Number.isFinite(data.client.id) && data.client.id > 0 &&
+          typeof data.client.name === "string" && typeof data.client.mobile === "string") {
         setClient(data.client);
         setEditForm(data.client);
-        saveClient({
-          id: data.client.id,
-          name: data.client.name,
-          phone: data.client.mobile
-        });
-        // Redirect if redirect URL is provided, otherwise show profile
-        if (redirectUrl) {
+        saveClient({ id: data.client.id, name: data.client.name, phone: data.client.mobile });
+        if (redirectUrl && redirectUrl.startsWith("/") && !redirectUrl.startsWith("//") && !redirectUrl.includes("\\")) {
           router.push(redirectUrl);
         } else {
           setPageState("profile");
         }
+      } else if (data && data.ok === true && data.found === false && (data.client === null || data.client === undefined)) {
+        setLoginError("لم نجد سجل عميل بهذا الرقم. راجع الرقم أو احجز زيارتك الأولى، ويمكنك التسجيل في CUT CLUB بشكل منفصل.");
       } else {
-        setLoginError("لم يتم العثور على حساب بهذا الرقم. هل أنت عميل جديد؟");
+        setLoginError("تعذر التحقق من الحساب بسبب استجابة غير واضحة. حاول لاحقًا أو تواصل مع الصالون.");
       }
-    } catch {
-      setLoginError("حدث خطأ، حاول مرة أخرى");
+    } catch (error) {
+      if (current !== requestId.current) return;
+      setLoginError(error instanceof ClientLookupHttpError && error.status === 429
+        ? "محاولات كثيرة. حاول مرة أخرى بعد شوية."
+        : "خدمة البحث غير متاحة حاليًا. حاول لاحقًا أو تواصل مع الصالون.");
     } finally {
+      pending.current = false;
       setLoginLoading(false);
     }
   };
@@ -120,14 +136,17 @@ function ClientPageInner() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs text-cut-ivory/40 mb-1.5">رقم الهاتف</label>
+                <label htmlFor="client-phone" className="block text-xs text-cut-ivory/40 mb-1.5">رقم الهاتف</label>
                 <div className="relative">
                   <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cut-ivory/30" />
                   <input
                     ref={phoneRef}
+                    id="client-phone"
                     type="tel"
                     value={phone}
-                    onChange={e => { setPhone(e.target.value); setLoginError(null); }}
+                    onChange={e => { requestId.current++; setPhone(e.target.value); setLoginError(null); }}
+                    inputMode="tel" autoComplete="tel"
+                    aria-invalid={!!loginError} aria-describedby={loginError ? "login-error" : undefined}
                     onKeyDown={e => e.key === "Enter" && handleLogin()}
                     placeholder="01xxxxxxxxx"
                     className="w-full pl-4 pr-10 py-3 rounded-xl bg-cut-surface-elevated border border-white/10 text-cut-ivory text-sm placeholder-white/20 focus:outline-none focus:border-cut-gold/50 focus:ring-1 focus:ring-cut-gold/20 transition-colors"
@@ -135,7 +154,7 @@ function ClientPageInner() {
                   />
                 </div>
                 {loginError && (
-                  <p className="text-red-400 text-xs mt-2 flex items-center gap-1">
+                  <p id="login-error" role="alert" className="text-red-400 text-xs mt-2 flex items-center gap-1">
                     <X className="w-3 h-3" />{loginError}
                   </p>
                 )}
@@ -148,6 +167,12 @@ function ClientPageInner() {
               >
                 {loginLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "دخول"}
               </button>
+            </div>
+            <div className="mt-8 border-t border-white/10 pt-6 space-y-3 text-center">
+              <p className="text-cut-ivory text-sm font-bold">عميل جديد؟</p>
+              <a href="/book" className="flex min-h-12 items-center justify-center rounded-xl border border-cut-gold/40 text-cut-gold font-bold text-sm">احجز زيارتك الأولى</a>
+              <a href="/cut-club/signup" className="flex min-h-12 items-center justify-center rounded-xl border border-white/20 text-cut-ivory font-bold text-sm">التسجيل في CUT CLUB</a>
+              <p className="text-cut-ivory/60 text-xs leading-6">عضوية CUT CLUB اختيارية وتتطلب التحقق عبر واتساب؛ ربطها بسجل العميل قد يحتاج مراجعة.</p>
             </div>
           </div>
         )}
