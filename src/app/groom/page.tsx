@@ -1,10 +1,11 @@
+import StructuredData from "@/components/StructuredData";
 import { ServiceLanding, GroomPackages } from "@/components/seo/ServiceLanding";
 import { publicPageMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const metadata = publicPageMetadata("/groom", "تجهيز العريس وباقات حلاقة العريس في الإسكندرية | CUT Salon", "تعرّف على باقات تجهيز العريس الحالية في CUT Salon بجليم وكامب شيزار، والخدمات الأساسية وخيارات تخصيص الباقة والحجز.");
 
 export default function Page() {
-  return <ServiceLanding eyebrow="CUT SALON / GROOM EXPERIENCE" title="تجهيز العريس في الإسكندرية" intro="رتّب تفاصيل يومك من بدري. اختار الباقة المناسبة ليك، وحدد الخدمات والإضافات المتاحة مع الفريق، وبعدها احجز الموعد والفرع اللي يناسب جدول الفرح.">
+  return <><StructuredData path="/groom" /><ServiceLanding eyebrow="CUT SALON / GROOM EXPERIENCE" title="تجهيز العريس في الإسكندرية" intro="رتّب تفاصيل يومك من بدري. اختار الباقة المناسبة ليك، وحدد الخدمات والإضافات المتاحة مع الفريق، وبعدها احجز الموعد والفرع اللي يناسب جدول الفرح.">
     <GroomPackages />
     <section className="border-t border-cut-bronze/25 py-8">
       <h2 className="text-2xl font-bold">أسئلة قبل تجهيز يوم الفرح</h2>
@@ -14,5 +15,5 @@ export default function Page() {
         <article><h3 className="font-bold text-cut-ivory">ينفع تجهيز العريس خارج الفرع؟</h3><p>اسأل الفريق عن إمكانية التجهيز في مكان المناسبة والتكلفة والتوافر قبل الاتفاق. أي إضافة للباقة تعتمد على الخيارات المؤكدة في نظام الحجز.</p></article>
       </div>
     </section>
-  </ServiceLanding>;
+  </ServiceLanding></>;
 }

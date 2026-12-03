@@ -6,6 +6,7 @@ import { Calendar } from "lucide-react";
 import ClientProfileWidget from "./ClientProfileWidget";
 import { useLanguage } from "@/context/LanguageContext";
 import { navigationLabels } from "@/lib/i18n/navigation";
+import { localizedPair } from "@/lib/localizedRoutes";
 
 const DESKTOP_NAV_LINKS: {
   label: keyof typeof navigationLabels;
@@ -25,6 +26,8 @@ const DESKTOP_NAV_LINKS: {
 function LanguageToggle({ className = "" }: { className?: string }) {
   const { lang, setLang } = useLanguage();
   const nextLanguage = lang === "ar" ? "en" : "ar";
+  const pair = localizedPair(usePathname());
+  if (pair) return <a href={pair[1]} hrefLang="en" lang="en" aria-label="Switch to English" className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-cut-bronze/40 px-3 text-xs font-black text-cut-warm-beige ${className}`}>EN</a>;
 
   return (
     <button

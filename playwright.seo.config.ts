@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["**/seo-foundation.spec.ts", "**/seo-revenue.spec.ts"],
+  testMatch: ["**/seo-foundation.spec.ts", "**/seo-revenue.spec.ts", "**/seo-locales.spec.ts"],
   workers: 1,
   retries: 0,
   timeout: 45_000,
