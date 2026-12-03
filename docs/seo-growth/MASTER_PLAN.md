@@ -15,3 +15,6 @@ GitHub-hosted CI for exact draft head, independent review, browser mobile/deskto
 
 ## Foundation follow-up (PR #87)
 First exact-head GitHub-hosted CI run 47191797424 passed 89 files/531 tests and Next production build at f9a31ff. Follow-up replaces duplicate mobile/desktop booking headings with one accessible semantic H1, preserves visible typography, reuses compressed hero asset on booking, and adds static regression plus local-only Playwright smoke. Revalidate new head; old CI evidence does not cover new commit. Browser smoke blocks cross-origin browser traffic and non-GET/HEAD requests; no real booking is created. Run after npm run build: npx playwright install chromium && npx playwright test -c playwright.seo.config.ts. Browser gate covers selected public pages, not full account, booking mutation or all image alt inventory. No confirmed NAP hours, real-world CWV, or VPS rollback evidence yet.
+
+## Hosted CI compatibility
+Run 47192937447 at e42e665: 90 test files / 534 tests PASS, Next build and TypeScript PASS. Browser installation failed before any browser test executed: Playwright 1.59.1 does not support ubuntu26.04-x64. Pin hosted CI to ubuntu-24.04 LTS rather than disabling the browser gate, introducing dependencies or altering VPS deployment. Revalidate the new head. Review runner OS support during future Playwright upgrades.
