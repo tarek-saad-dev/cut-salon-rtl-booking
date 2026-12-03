@@ -7,10 +7,13 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMobileNavOptional } from "@/context/MobileNavContext";
 import { useMobileNavAppearance } from "@/hooks/useMobileNavAppearance";
 import { navigationLabels } from "@/lib/i18n/navigation";
+import { localizedPair } from "@/lib/localizedRoutes";
 import MobileMenuSheet, { CutLogoMark, MOBILE_MENU_ID } from "./MobileMenuSheet";
 
 function LangSwitch({ overlayTransparent }: { overlayTransparent: boolean }) {
   const { lang, setLang } = useLanguage();
+  const pair = localizedPair(usePathname());
+  if (pair) return <div role="group" aria-label="اللغة" className="inline-flex items-center gap-1 text-xs font-black"><span className="text-cut-ivory" aria-current="true">AR</span><a href={pair[1]} hrefLang="en" lang="en" aria-label="Switch to English" className="inline-flex min-h-9 items-center px-1 text-cut-warm-beige">EN</a></div>;
 
   const inactive = overlayTransparent ? "text-cut-ivory/45" : "text-cut-ivory/40";
   const active = "text-cut-ivory";

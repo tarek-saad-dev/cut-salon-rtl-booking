@@ -14,15 +14,21 @@ type LanguageContextValue = {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState<Language>("ar");
+export function LanguageProvider({ children, routeLanguage }: { children: React.ReactNode; routeLanguage?: Language }) {
+  const [preference, setLang] = useState<Language>("ar");
+  const lang = routeLanguage ?? preference;
 
   useEffect(() => {
+    if (routeLanguage) {
+      setLang(routeLanguage);
+      window.localStorage.setItem(STORAGE_KEY, routeLanguage);
+      return;
+    }
     const storedLanguage = window.localStorage.getItem(STORAGE_KEY);
     if (storedLanguage === "ar" || storedLanguage === "en") {
       setLang(storedLanguage);
     }
-  }, []);
+  }, [routeLanguage]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
