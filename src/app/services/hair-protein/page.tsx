@@ -1,10 +1,11 @@
+import StructuredData from "@/components/StructuredData";
 import { ServiceLanding, ServiceCatalog } from "@/components/seo/ServiceLanding";
 import { publicPageMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const metadata = publicPageMetadata("/services/hair-protein", "بروتين الشعر للرجال في الإسكندرية | CUT Salon", "تعرّف على جلسات بروتين الشعر الرجالي في CUT Salon، وخيارات الخدمة وأسعارها الحالية في جليم وكامب شيزار، والتقييم قبل الجلسة.");
 
 export default function Page() {
-  return <ServiceLanding eyebrow="CUT SALON / HAIR PROTEIN" title="بروتين الشعر للرجال في الإسكندرية" intro="لو بتفكر في جلسة بروتين، ابدأ بتقييم شعرك مع الحلاق. نوع الشعر وحالته وطوله والمنتج المستخدم عوامل مهمة لاختيار الخدمة المناسبة وتوقع النتيجة.">
+  return <><StructuredData path="/services/hair-protein" /><ServiceLanding eyebrow="CUT SALON / HAIR PROTEIN" title="بروتين الشعر للرجال في الإسكندرية" intro="لو بتفكر في جلسة بروتين، ابدأ بتقييم شعرك مع الحلاق. نوع الشعر وحالته وطوله والمنتج المستخدم عوامل مهمة لاختيار الخدمة المناسبة وتوقع النتيجة.">
     <ServiceCatalog proteinOnly />
     <section className="border-t border-cut-bronze/25 py-8">
       <h2 className="text-2xl font-bold">قبل ما تحجز جلسة البروتين</h2>
@@ -14,5 +15,5 @@ export default function Page() {
         <article><h3 className="font-bold text-cut-ivory">إيه المطلوب بعد الجلسة؟</h3><p>اتبع تعليمات العناية الخاصة بالمنتج المستخدم، واسأل عن الغسل والحرارة والمنتجات المناسبة. لو عندك تهيج أو حساسية، اذكرها قبل بدء الجلسة.</p></article>
       </div>
     </section>
-  </ServiceLanding>;
+  </ServiceLanding></>;
 }
