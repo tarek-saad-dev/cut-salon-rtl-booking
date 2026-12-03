@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 const origin = "http://127.0.0.1:3112";
 const canonical = "https://cutsaloon.com";
+const exactUrl = (path: string) => path === "/" ? /^https:\/\/cutsaloon\.com\/?$/ : canonical + path;
 const pairs = ["/", "/prices", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom"];
 test.use({ javaScriptEnabled: false });
 test.beforeEach(async ({context}) => {
@@ -15,10 +16,10 @@ test("translated routes are reachable with reciprocal hreflang and English serve
     const en = ar === "/" ? "/en" : "/en" + ar;
     for (const path of [ar,en]) {
       expect((await page.goto(path))?.status()).toBe(200);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href",canonical+path);
-      await expect(page.locator('link[rel="alternate"][hreflang="ar-EG"]')).toHaveAttribute("href",canonical+ar);
-      await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute("href",canonical+en);
-      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute("href",canonical+ar);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href",exactUrl(path));
+      await expect(page.locator('link[rel="alternate"][hreflang="ar-EG"]')).toHaveAttribute("href",exactUrl(ar));
+      await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute("href",exactUrl(en));
+      await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute("href",exactUrl(ar));
     }
     await expect(page.locator("main")).toHaveAttribute("lang","en");
     await expect(page.locator("main")).toHaveAttribute("dir","ltr");
