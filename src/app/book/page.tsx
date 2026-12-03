@@ -18,7 +18,7 @@ export default function BookPage() {
   return (
     <>
     <StructuredData path="/book" />
-    <Suspense fallback={<div className="min-h-[100svh] bg-cut-soft-ivory" data-testid="book-o2-shell" />}>
+    <Suspense fallback={<main className="min-h-[100svh] bg-cut-soft-ivory" data-testid="book-o2-shell"><h1 className="sr-only">احجز حلاقك في الإسكندرية</h1></main>}>
       <BookO2Client />
     </Suspense>
     </>

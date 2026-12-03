@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +33,17 @@ jobs:
       - name: Build
         if: always()
         run: npm run build
+
+      - name: Read-only SEO browser smoke (affected public routes)
+        if: success()
+        run: |
+          set -euo pipefail
+          if git diff --name-only HEAD^1 HEAD | grep -E '^(src/app/(page|layout|sitemap|branches/|book/|booking/|prices/|offers/november-protein/)|src/components/(Hero|FooterSection|HomePageClient|BarberPhoto|book/BookFlowChrome|book/BookO2Client|book/BookBranchesClient|branches/|StructuredData)|src/lib/(branches|seo|structuredData)|public/(hero|robots)|e2e/seo-foundation|playwright\.seo\.config|\.github/workflows/ci\.yml)' > /dev/null; then
+            npx playwright install --with-deps chromium
+            npx playwright test -c playwright.seo.config.ts
+          else
+            echo "SEO browser smoke skipped: no affected paths"
+          fi
 
       - name: Validate Codex control script syntax
         if: always()

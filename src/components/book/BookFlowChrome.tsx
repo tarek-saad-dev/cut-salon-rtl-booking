@@ -326,7 +326,8 @@ export function BookFlowChrome({
         />
       ) : null}
       {heroTitle ? (
-        <h1
+        <p
+          aria-hidden="true"
           className={
             ar
               ? "cut-laxr-safe overflow-visible font-laxr text-[1.05rem] font-normal text-cut-ivory md:text-[clamp(1.75rem,5.2vw,2.5rem)]"
@@ -334,7 +335,7 @@ export function BookFlowChrome({
           }
         >
           {heroTitle}
-        </h1>
+        </p>
       ) : null}
     </div>
   );
@@ -350,6 +351,8 @@ export function BookFlowChrome({
       } md:min-h-[100svh]`}
       data-book-shell={compact ? "compact" : "full"}
     >
+      {/* A single semantic heading, independent of viewport and collapsed hero state. */}
+      <h1 className="sr-only">{heroTitle ?? (ar ? "الحجز" : "Booking")}</h1>
       {/* ── Mobile collapsed scroll strip (back lives in GlobalMobileNav) ── */}
       {compact && heroCollapsed && heroTitle ? (
         <div
@@ -379,7 +382,7 @@ export function BookFlowChrome({
                   />
                 </div>
               ) : null}
-              <p className="truncate text-[13px] font-bold text-cut-black">{heroTitle}</p>
+              <p aria-hidden="true" className="truncate text-[13px] font-bold text-cut-black">{heroTitle}</p>
             </div>
           </div>
           {hasStepProgress && stepIndex != null && stepTotal != null ? (
@@ -397,7 +400,7 @@ export function BookFlowChrome({
           aria-label={heroTitle ?? (ar ? "الحجز" : "Booking")}
         >
           <img
-            src="/hero_vertical.png"
+            src="/hero_vertical-480.webp"
             alt=""
             aria-hidden
             className="absolute inset-0 h-full w-full object-cover object-[center_15%] opacity-40"
@@ -654,7 +657,7 @@ export function BookFlowChrome({
         }`}
       >
         <img
-          src="/hero_vertical.png"
+          src="/hero_vertical-480.webp"
           alt=""
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover object-[center_22%] opacity-70"
