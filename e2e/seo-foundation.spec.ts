@@ -70,7 +70,7 @@ test("sitemap excludes historical offer and management remains noindex", async (
   const response = await request.get("/sitemap.xml");
   expect(response.ok()).toBeTruthy();
   const urls = Array.from((await response.text()).matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]);
-  expect(urls.sort()).toEqual(["/", "/book", "/prices", "/cut-club", "/branches/gleem", "/branches/camp-caesar"].map(path => canonical + path).sort());
+  expect(urls.sort()).toEqual(["/", "/book", "/prices", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom"].map(path => canonical + path).sort());
   for (const path of ["/booking", "/offers/november-protein"]) {
     const pageResponse = await page.goto(path, { waitUntil: "domcontentloaded" });
     expect(pageResponse?.status()).toBe(200);

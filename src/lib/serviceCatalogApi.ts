@@ -33,6 +33,7 @@ type ServiceCatalogResponse = {
 
 export async function getServiceCatalog(
   branchCode?: string | null,
+  options?: { signal?: AbortSignal },
 ): Promise<ServiceCatalogCategory[]> {
   if (!branchCode?.trim()) throw new Error("BRANCH_REQUIRED");
   const params = new URLSearchParams({ type: "serv" });
@@ -40,6 +41,7 @@ export async function getServiceCatalog(
 
   const response = await fetch(`${buildCasherPublicApiUrl("/api/services/catalog")}?${params.toString()}`, {
     cache: "no-store",
+    ...(options?.signal ? { signal: options.signal } : {}),
   });
   const data: ServiceCatalogResponse | null = await response.json().catch(() => null);
 

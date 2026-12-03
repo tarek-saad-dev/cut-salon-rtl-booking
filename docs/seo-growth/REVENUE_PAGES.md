@@ -1,0 +1,5 @@
+# Revenue pages — issue #33 (stacked draft)
+Depends on foundation PR #87 at e5f8264190edc167d8396d32232f7993c021ada3. No merge to main or deployment until foundation gates, then retarget and revalidate this PR.
+- /services, /services/hair-protein and /groom are server-rendered with unique metadata and public branch-scoped data. Fetches bounded to 3.5s, parallel per branch, no-store, fail closed; no invented fallback prices or package IDs. No new infrastructure.
+- Keep existing /prices and GroomExperienceBuilder; customization goes through /prices#groom and package handoff via packageBookHref. No alteration to production booking flows. Existing /prices client-only SSR hydration, offer catalog/schema enrichment, localized routes, real image gallery, full price verification and browser tests for new pages remain follow-up.
+- Do not treat fixture values as current production prices. Verify Casher response contract for both branches and test booking handoff with mocks or staging; no real booking mutation.
