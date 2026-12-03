@@ -31,6 +31,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
     const current = await img.evaluate((el: HTMLImageElement) => new URL(el.currentSrc).pathname);
     expect(current).toMatch(viewport.width < 768 ? /^\/hero_vertical-\d+\.webp$/ : /^\/hero-\d+\.webp$/);
+    // Wait for page load and allow a browser paint so speculative route prefetch is covered.
+    await page.waitForLoadState("load");
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     expect([...requested]).toEqual([current]);
     await expect(page.locator("img:not([alt])")).toHaveCount(0);
   });

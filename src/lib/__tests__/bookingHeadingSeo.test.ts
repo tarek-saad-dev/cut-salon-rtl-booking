@@ -8,7 +8,9 @@ describe("booking heading and image semantics", () => {
     const chrome = read("src/components/book/BookFlowChrome.tsx");
     expect(chrome.match(/<h1\b/g)).toHaveLength(1);
     expect(chrome).toContain('<h1 className="sr-only">{heroTitle');
-    expect(chrome).not.toContain('src="/hero_vertical.png"');
+    expect(chrome).not.toMatch(/src="\/hero_vertical[^"]*"/);
+    expect(chrome).toContain("url('/hero_vertical-480.webp')");
+    expect(chrome).toContain("url('/hero_vertical-941.webp')");
     for (const file of ["BookO2Client", "BookBranchesClient"]) {
       expect(read("src/components/book/" + file + ".tsx")).not.toMatch(/<(?:motion\.)?h1\b/);
     }

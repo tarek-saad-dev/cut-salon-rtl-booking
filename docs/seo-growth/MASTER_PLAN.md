@@ -18,3 +18,6 @@ First exact-head GitHub-hosted CI run 47191797424 passed 89 files/531 tests and 
 
 ## Hosted CI compatibility
 Run 47192937447 at e42e665: 90 test files / 534 tests PASS, Next build and TypeScript PASS. Browser installation failed before any browser test executed: Playwright 1.59.1 does not support ubuntu26.04-x64. Pin hosted CI to ubuntu-24.04 LTS rather than disabling the browser gate, introducing dependencies or altering VPS deployment. Revalidate the new head. Review runner OS support during future Playwright upgrades.
+
+## Browser gate follow-up
+Run 47194299895 on Ubuntu 24.04 installed Chromium and ran six tests: five passed. Desktop home requested /hero-1672.webp plus unexpected /hero_vertical-480.webp. The booking shell renders eager decorative imgs using the same vertical asset; route speculation is a plausible source (not definitively traced). Replace booking decorative images with CSS backgrounds, rendered only in the applicable viewport, so React cannot emit eager image preloads during route prefetch. Preserve the strict one-image assertion and add a paint/load checkpoint. Use headless-shell-only Chromium install to avoid unnecessary full browser download. Re-run before claiming resolution.
