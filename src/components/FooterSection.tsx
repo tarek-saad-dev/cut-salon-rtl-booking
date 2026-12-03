@@ -33,6 +33,11 @@ const FooterSection = () => {
               <span className="text-cut-bronze text-lg font-black tracking-widest">—</span>
             </a>
             <p className="text-cut-ivory/65 text-sm leading-[1.8] max-w-xs">{tx(t.about, lang)}</p>
+            <nav aria-label={lang === "ar" ? "الخدمات" : "Services"} className="mt-5 flex flex-wrap gap-3 text-xs text-cut-warm-beige">
+              <Link href="/services">{lang === "ar" ? "الخدمات" : "Services"}</Link>
+              <Link href="/groom">{lang === "ar" ? "تجهيز العريس" : "Groom"}</Link>
+              <Link href="/services/hair-protein">{lang === "ar" ? "بروتين الشعر" : "Hair protein"}</Link>
+            </nav>
           </div>
 
           <div>

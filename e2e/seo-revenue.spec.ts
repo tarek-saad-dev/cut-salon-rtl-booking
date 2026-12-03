@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+
+const modeFile = process.env.SEO_CATALOG_FIXTURE_MODE_FILE;
+const origin = "http://127.0.0.1:3112";
+
+test.use({ javaScriptEnabled: false });
+test.beforeEach(async ({ context }) => {
+  if (!modeFile) throw new Error("SEO fixture mode file is required; never test against live APIs");
+  writeFileSync(modeFile, "online");
+  await context.route("**/*", route => {
+    const req = route.request();
+    return new URL(req.url()).origin === origin && ["GET", "HEAD"].includes(req.method()) ? route.continue() : route.abort();
+  });
+});
+test.afterEach(() => { if (modeFile) writeFileSync(modeFile, "online"); });
+
+test("original prices render services and both package types without JavaScript", async ({ page }) => {
+  const res = await page.goto("/prices");
+  expect(res?.status()).toBe(200);
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: "بروتين اختبار", exact: true })).toBeVisible();
+  await expect(main.getByText("731 ج.م", { exact: true })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "باقة اختبار عادية", exact: true })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "باقة عريس اختبار", exact: true })).toBeVisible();
+  await expect(main.getByText("خدمة اختبار غير نشطة", { exact: true })).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveCount(1);
+});
+
+test("services catalog and protein landing render filtered data with branch-neutral booking URLs", async ({ page }) => {
+  for (const path of ["/services", "/services/hair-protein"]) {
+    expect((await page.goto(path))?.status()).toBe(200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://cutsaloon.com" + path);
+    await expect(page.locator("h1")).toHaveCount(1);
+    const catalog = page.locator('section[aria-labelledby="catalog-title"]');
+    await expect(catalog.getByText("بروتين اختبار", { exact: true })).toBeVisible();
+    await expect(catalog.getByText("731 ج.م", { exact: true })).toBeVisible();
+    await expect(catalog.getByText("خدمة اختبار غير نشطة", { exact: true })).toHaveCount(0);
+    await expect(catalog.getByText("حلاقة اختبار", { exact: true })).toHaveCount(path === "/services" ? 1 : 0);
+    const href = await catalog.locator('a[href*="services=901"]').getAttribute("href");
+    const intent = new URL(href!, origin);
+    expect(intent.pathname).toBe("/book");
+    expect(intent.searchParams.get("mode")).toBe("nearest");
+    expect(intent.searchParams.has("branch")).toBe(false);
+  }
+});
+
+test("groom package SSR includes real fixture core services and package handoff", async ({ page }) => {
+  expect((await page.goto("/groom"))?.status()).toBe(200);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://cutsaloon.com/groom");
+  const section = page.locator('section[aria-labelledby="groom-packages"]');
+  await expect(section.getByRole("heading", { name: "باقة عريس اختبار" })).toBeVisible();
+  await expect(section.getByText("1,739 ج.م", { exact: true })).toBeVisible();
+  await expect(section.getByText("حلاقة اختبار", { exact: true })).toBeVisible();
+  const href = await section.getByRole("link", { name: "احجز الباقة الأساسية" }).getAttribute("href");
+  const intent = new URL(href!, origin);
+  expect(intent.pathname).toBe("/book");
+  expect(intent.searchParams.get("packageId")).toBe("952");
+  expect(intent.searchParams.get("services")).toBe("902");
+  expect(intent.searchParams.has("branch")).toBe(false);
+  await expect(section.getByRole("link", { name: "تخصيص باقة العريس" })).toHaveAttribute("href", "/prices#groom");
+});
+
+test("outage keeps useful indexable pages and never fabricates prices", async ({ page }) => {
+  writeFileSync(modeFile!, "offline");
+  for (const path of ["/services", "/services/hair-protein", "/groom", "/prices"]) {
+    expect((await page.goto(path))?.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("main").getByText(/تعذ[ّ]?ر (تحميل|عرض)/).first()).toBeVisible();
+    await expect(page.locator("main").getByText("731 ج.م", { exact: true })).toHaveCount(0);
+    await expect(page.locator("main").getByText("1,739 ج.م", { exact: true })).toHaveCount(0);
+  }
+});

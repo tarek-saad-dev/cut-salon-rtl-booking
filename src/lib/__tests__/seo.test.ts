@@ -8,7 +8,7 @@ const source = (path: string) => readFileSync(`src/app/${path}`, "utf8");
 
 describe("technical SEO policy", () => {
   it("lists exactly the existing public canonical landing URLs without fake dates", () => {
-    expect(sitemap()).toEqual(["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar"].map(path => ({
+    expect(sitemap()).toEqual(["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom"].map(path => ({
       url: new URL(path, CANONICAL_ORIGIN).href,
     })));
   });
@@ -21,14 +21,14 @@ describe("technical SEO policy", () => {
   });
 
   it("gives each public page its own canonical and matching social copy", () => {
-    const routes = ["", "prices/", "book/", "cut-club/", "branches/gleem/", "branches/camp-caesar/"];
+    const routes = ["", "prices/", "book/", "cut-club/", "branches/gleem/", "branches/camp-caesar/", "services/", "services/hair-protein/", "groom/"];
     for (const route of routes) {
       const page = source(`${route}page.tsx`);
       expect(page).toContain("publicPageMetadata(");
       expect(page).not.toContain("searchParams");
       expect(page).not.toContain("index: false");
     }
-    for (const path of ["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar"]) {
+    for (const path of ["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom"]) {
       const metadata = publicPageMetadata(path, `Title ${path}`, `Description ${path}`);
       expect(metadata.alternates).toEqual({ canonical: path });
       expect(metadata.openGraph).toMatchObject({ url: path, title: `Title ${path}`, description: `Description ${path}` });
