@@ -1,4 +1,4 @@
-import { branches, type Branch } from "@/lib/branches";
+import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getGroomExperience, getPackageCoreIncludes, type ApiPackage } from "@/lib/packagesApi";
 import { packageBookHref } from "@/lib/book-o2/groomHandoff";
@@ -27,7 +27,7 @@ export function normalizePublicCatalog(categories: ServiceCatalogCategory[], pro
   });
 }
 
-export function normalizePublicGroom(packages: ApiPackage[], branch: Branch): PublicGroomPackage[] {
+export function normalizePublicGroom(packages: ApiPackage[]): PublicGroomPackage[] {
   const seen = new Set<number>();
   return packages.flatMap(pack => {
     if (!pack || pack.kind !== "groom" || !validId(pack.packageId) || seen.has(pack.packageId) || !validPrice(pack.price)) return [];
@@ -38,29 +38,31 @@ export function normalizePublicGroom(packages: ApiPackage[], branch: Branch): Pu
     const includes = core.map(item => text(item.nameAr) || text(item.nameEn) || text(item.name)).filter(Boolean);
     if (!includes.length) return [];
     seen.add(pack.packageId);
-    return [{ id: pack.packageId, name, price: pack.price, duration: duration(pack.durationMinutes), includes, href: packageBookHref(pack, branch.code) }];
+    return [{ id: pack.packageId, name, price: pack.price, duration: duration(pack.durationMinutes), includes, href: packageBookHref(pack) }];
   });
 }
 
-// Only the two configured CUT identities; no arbitrary URL, user-supplied tenant or private data.
-export async function loadPublicCatalogs(proteinOnly = false) {
-  return Promise.all(Object.values(branches).map(async branch => {
-    try {
-      const groups = normalizePublicCatalog(await getServiceCatalog(branch.code, { signal: timeout() }), proteinOnly);
-      return { branch, groups };
-    } catch {
-      return { branch, groups: null };
-    }
-  }));
+// One tenant catalog request, not two copies of the same prices.
+// Missing public identity or API failures never produce invented prices.
+export async function loadPublicCatalog(proteinOnly = false): Promise<PublicGroup[] | null> {
+  const signal = timeout();
+  try {
+    const branchCode = await resolvePublicCatalogBranch(signal);
+    if (!branchCode || signal.aborted) return null;
+    return normalizePublicCatalog(await getServiceCatalog(branchCode, { signal }), proteinOnly);
+  } catch {
+    return null;
+  }
 }
 
-export async function loadPublicGroomPackages() {
-  return Promise.all(Object.values(branches).map(async branch => {
-    try {
-      const response = await getGroomExperience(branch.code, { signal: timeout() });
-      return { branch, packages: response.currency === "EGP" ? normalizePublicGroom(response.packages, branch) : null };
-    } catch {
-      return { branch, packages: null };
-    }
-  }));
+export async function loadPublicGroomPackages(): Promise<PublicGroomPackage[] | null> {
+  const signal = timeout();
+  try {
+    const branchCode = await resolvePublicCatalogBranch(signal);
+    if (!branchCode || signal.aborted) return null;
+    const response = await getGroomExperience(branchCode, { signal });
+    return response.currency === "EGP" ? normalizePublicGroom(response.packages) : null;
+  } catch {
+    return null;
+  }
 }

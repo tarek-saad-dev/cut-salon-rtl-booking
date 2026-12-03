@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { normalizePublicCatalog, loadPublicCatalogs, loadPublicGroomPackages } from "@/lib/publicBranchCatalog";
+import { normalizePublicCatalog, loadPublicCatalog, loadPublicGroomPackages } from "@/lib/publicBranchCatalog";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getGroomExperience } from "@/lib/packagesApi";
+import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
+vi.mock("@/lib/publicCatalogIdentity", () => ({ resolvePublicCatalogBranch: vi.fn() }));
 
 vi.mock("@/lib/serviceCatalogApi", () => ({ getServiceCatalog: vi.fn() }));
 vi.mock("@/lib/packagesApi", async importOriginal => {
@@ -19,17 +21,17 @@ describe("branch public revenue catalog", () => {
     expect(normalizePublicCatalog([group], true)).toEqual([{ id: 1, name: "الشعر", services: [{ id: 15, name: "بروتين شعر", price: 700, duration: 60 }] }]);
     expect(normalizePublicCatalog([group])[0].services.map(s => s.id)).toEqual([15, 18]);
   });
-  it("uses only CUT branches and degrades independently without fabricated prices", async () => {
+  it("loads the tenant catalog once with the verified public branch and no invented prices", async () => {
+    vi.mocked(resolvePublicCatalogBranch).mockResolvedValue("GLEEM");
     vi.mocked(getServiceCatalog).mockResolvedValueOnce([group]).mockRejectedValueOnce(new Error("offline"));
-    const result = await loadPublicCatalogs(true);
-    expect(result.map(item => item.branch.code)).toEqual(["GLEEM", "CAMP_CAESAR"]);
-    expect(result[0].groups?.[0].services[0].price).toBe(700);
-    expect(result[1].groups).toBeNull();
+    expect((await loadPublicCatalog(true))?.[0].services[0].price).toBe(700);
+    expect(getServiceCatalog).toHaveBeenCalledTimes(1);
     expect(getServiceCatalog).toHaveBeenCalledWith("GLEEM", { signal: expect.any(AbortSignal) });
-    expect(getServiceCatalog).toHaveBeenCalledWith("CAMP_CAESAR", { signal: expect.any(AbortSignal) });
+    expect(await loadPublicCatalog(true)).toBeNull();
   });
   it("does not display guessed packages if the backend fails or returns another currency", async () => {
     vi.mocked(getGroomExperience).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ packages: [], currency: "USD" });
-    expect((await loadPublicGroomPackages()).map(item => item.packages)).toEqual([null, null]);
+    expect(await loadPublicGroomPackages()).toBeNull();
+    expect(await loadPublicGroomPackages()).toBeNull();
   });
 });

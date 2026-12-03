@@ -1,8 +1,7 @@
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getPackages, getGroomExperience, type ApiPackage, type GroomExperiencePayload } from "@/lib/packagesApi";
 import { normalizeServiceSteps } from "@/lib/serviceStepsApi";
-import { branches } from "@/lib/branches";
-import { listPublicBranches } from "@/lib/booking-api/branches";
+import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
 import { normalizeBranchCode } from "@/lib/booking-api/branch-code";
 
 export type PricesSnapshot = {
@@ -55,9 +54,7 @@ export function sanitizePricePackages(packages: ApiPackage[], kind: ApiPackage["
 export async function loadPricesSnapshot(): Promise<PricesSnapshot | undefined> {
   const signal = AbortSignal.timeout(3500);
   try {
-    const publicList = (await listPublicBranches(signal)).data;
-    const allowed = new Set<string>(Object.values(branches).map(branch => branch.code));
-    const branchCode = (Array.isArray(publicList) ? publicList : []).map(branch => normalizeBranchCode(branch?.branchCode)).find(code => allowed.has(code));
+    const branchCode = await resolvePublicCatalogBranch(signal);
     if (!branchCode || signal.aborted) return undefined;
     const [categories, regular, groom] = await Promise.allSettled([
       getServiceCatalog(branchCode, { signal }).then(sanitizePriceCategories),

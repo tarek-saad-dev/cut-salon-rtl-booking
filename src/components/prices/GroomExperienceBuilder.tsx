@@ -520,7 +520,7 @@ export default function GroomExperienceBuilder({ language, initial }: Props) {
     router.push(
       buildBookHref({
         mode: "nearest",
-        branch: catalogBranchCode,
+        branch: branchCode,
         packageId: payload.packageId,
         addonProIds: payload.addonProIds,
         serviceIds: payload.serviceIds,
@@ -542,12 +542,12 @@ export default function GroomExperienceBuilder({ language, initial }: Props) {
       </p>
       <div className="container relative z-10 px-5 md:px-8">
         <GroomHeader language={language} />
-        {isPending && (
+        {isPending && (isLoadingBranches || catalogBranchCode) && (
           <p className="mt-10 text-sm text-cut-ivory/60">
             {ar ? "جارٍ تحميل الباكدجات..." : "Loading packages..."}
           </p>
         )}
-        {isError && (
+        {(isError || (!catalogBranchCode && !isLoadingBranches)) && (
           <p className="mt-10 text-sm text-cut-ivory/60">
             {ar ? "تعذّر تحميل الباكدجات حاليًا." : "Unable to load packages right now."}
           </p>
