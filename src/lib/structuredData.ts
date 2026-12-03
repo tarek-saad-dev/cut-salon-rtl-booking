@@ -29,9 +29,13 @@ export function buildStructuredData(path: StructuredPublicPath) {
     "/services/hair-protein": { name: "بروتين الشعر للرجال في الإسكندرية | CUT Salon", description: "تعرّف على جلسات بروتين الشعر الرجالي في CUT Salon، وخيارات الخدمة وأسعارها الحالية في جليم وكامب شيزار، والتقييم قبل الجلسة." },
     "/groom": { name: "تجهيز العريس وباقات حلاقة العريس في الإسكندرية | CUT Salon", description: "تعرّف على باقات تجهيز العريس الحالية في CUT Salon بجليم وكامب شيزار، والخدمات الأساسية وخيارات تخصيص الباقة والحجز." },
   }[path as Exclude<ArabicLandingPath, "/branches/gleem" | "/branches/camp-caesar"> | "/book"];
+  const servicePath = localizedPair(path)?.[0] ?? path;
+  const service = servicePath === "/services/hair-protein" ? { id: "/#hair-protein-service", name: "Men’s hair protein", alternateName: "بروتين الشعر للرجال", url: "/services/hair-protein" } : servicePath === "/groom" ? { id: "/#groom-service", name: "Groom preparation", alternateName: "تجهيز العريس", url: "/groom" } : null;
+  const serviceNode = service ? { "@type": "Service", ...ref(service.id), name: service.name, alternateName: service.alternateName, serviceType: service.name, url: url(service.url), provider: ref(organizationId), areaServed: { "@type": "City", name: "Alexandria" } } : null;
   const page = {
     "@type": "WebPage", ...ref(path + "#webpage"), url: url(path), ...copy,
-    isPartOf: ref(websiteId), about: ref(branch?.entityId ?? organizationId), inLanguage: english ? "en" : "ar-EG",
+    isPartOf: ref(websiteId), about: ref(service?.id ?? branch?.entityId ?? organizationId),
+    ...(service ? { mainEntity: ref(service.id) } : {}), inLanguage: english ? "en" : "ar-EG",
   };
   const salons = allBranches.map(b => ({
     "@type": "HairSalon", ...ref(b.entityId), name: b.englishName,
@@ -40,7 +44,7 @@ export function buildStructuredData(path: StructuredPublicPath) {
     address: { "@type": "PostalAddress", addressLocality: "Alexandria", addressCountry: "EG" },
     areaServed: { "@type": "Place", name: b.address },
   }));
-  return { "@context": "https://schema.org", "@graph": [organization, website, ...salons, page] };
+  return { "@context": "https://schema.org", "@graph": [organization, website, ...salons, ...(serviceNode ? [serviceNode] : []), page] };
 }
 
 export function serializeStructuredData(data: unknown): string {
