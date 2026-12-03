@@ -543,13 +543,13 @@ function IntentStep({
 
   return (
     <section>
-      <h1
+      <h2
         className={`hidden text-[1.75rem] font-black leading-tight text-cut-black md:block ${
           ar ? "font-heading" : "font-display"
         }`}
       >
         {ar ? "ازاي تحب تبدأ الحجز؟" : "How would you like to start?"}
-      </h1>
+      </h2>
       <div className="space-y-2 md:mt-7">
         {cards.map((card) => {
           const Icon = card.icon;

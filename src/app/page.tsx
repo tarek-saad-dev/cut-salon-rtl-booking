@@ -1,3 +1,4 @@
+import StructuredData from "@/components/StructuredData";
 import { publicPageMetadata, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
 import DecemberHomePromo from "@/components/home/DecemberHomePromo";
 import {readDecemberRates} from "@/lib/december/rates";
@@ -11,5 +12,5 @@ export const metadata = publicPageMetadata("/", SITE_TITLE, SITE_DESCRIPTION);
 export default async function Home() {
   const launched=process.env.DECEMBER_EXAM_PUBLIC_LAUNCH_ENABLED==='true';
   const rates=launched&&process.env.DECEMBER_EXAM_HOME_PREVIEW_ENABLED==='true'?await readDecemberRates():null;
-  return <HomePageClient campaignPromo={rates?<DecemberHomePromo rates={rates} launched={launched}/>:undefined} />;
+  return <><StructuredData path="/" /><HomePageClient campaignPromo={rates?<DecemberHomePromo rates={rates} launched={launched}/>:undefined} /></>;
 }

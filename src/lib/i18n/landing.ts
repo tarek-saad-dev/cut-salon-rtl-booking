@@ -1,4 +1,5 @@
 import type { LocalizedText } from "./types";
+import { branches } from "@/lib/branches";
 
 /**
  * Landing / home copy — one Arabic-first UI, English via localization.
@@ -199,13 +200,13 @@ export const landingCopy = {
     branchesTitle: { ar: "الفروع", en: "Branches" },
     branchName: { ar: "فرع جليم – سابا باشا", en: "Gleem branch — Saba Pasha" },
     branchAddress: {
-      ar: "يسرى قمحة، فلمنج، قسم أول الرمل، الإسكندرية",
-      en: "Yousry Kamha, Fleming, El Raml 1st, Alexandria",
+      ar: branches.gleem.address,
+      en: branches.gleem.addressEn,
     },
     campBranchName: { ar: "فرع كامب شيزار", en: "Camp Caesar branch" },
     campBranchAddress: {
-      ar: "كامب شيزار، الإسكندرية — أحدث فروع CUT",
-      en: "Camp Caesar, Alexandria — CUT’s newest home",
+      ar: branches.campCaesar.address,
+      en: branches.campCaesar.addressEn,
     },
     campOpeningBadge: { ar: "افتتاح جديد", en: "Grand opening" },
     campOpeningStatus: { ar: "مفتوح الآن", en: "Now open" },
