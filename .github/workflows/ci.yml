@@ -4,11 +4,6 @@ on:
   pull_request:
     branches:
       - main
-      # Stacked revenue PR uses the foundation branch until approved and retargeted.
-      - codex/issue-86
-      - codex/issue-33-revenue
-      - seo/english-landings
-      - seo/ai-discovery
 
 permissions:
   contents: read
