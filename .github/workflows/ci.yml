@@ -8,6 +8,7 @@ on:
       - codex/issue-86
       - codex/issue-33-revenue
       - seo/english-landings
+      - seo/ai-discovery
 
 permissions:
   contents: read
@@ -39,7 +40,7 @@ jobs:
       - name: Test
         run: |
           npm test
-          node --test scripts/indexnow.test.mjs
+          node --test scripts/indexnow.test.mjs scripts/seo-monitor.test.mjs
 
       - name: Build
         if: always()
