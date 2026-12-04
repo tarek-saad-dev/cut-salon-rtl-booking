@@ -175,7 +175,7 @@ test.describe("cold mobile first paint diagnostics", () => {
           const observedRules = coverage.ruleUsage.length;
           const usedRules = coverage.ruleUsage.filter(rule => rule.used).length;
           const usage = [...sheets.entries()]
-            .filter(([, sheet]) => /\\.css(?:\\?|$)/.test(sheet.sourceURL))
+            .filter(([, sheet]) => /\.css(?:\?|$)/.test(sheet.sourceURL))
             .map(([id, sheet]) => {
               const ranges = coverage.ruleUsage.filter(rule => rule.styleSheetId === id && rule.used)
                 .map(rule => [rule.startOffset, rule.endOffset]).sort((a, b) => a[0] - b[0]);
@@ -215,4 +215,19 @@ test("mobile navigation opens on demand, closes with Escape and restores focus",
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+test("public hero assets have bounded cache lifetime while booking stays private", async ({ request }) => {
+  for (const path of ["/hero-1280.webp", "/hero-1672.webp", "/hero_vertical-480.webp", "/hero_vertical-941.webp"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(/^image\/webp/);
+    const cache = response.headers()["cache-control"] ?? "";
+    expect(cache).toContain("public");
+    expect(cache).toMatch(/(?:^|,\s*)max-age=86400(?:,|$)/);
+    expect(cache).not.toContain("immutable");
+  }
+  const booking = await request.get("/book", { maxRedirects: 0 });
+  expect(booking.status()).toBe(200);
+  expect(booking.headers()["cache-control"]).toContain("no-store");
 });
