@@ -32,6 +32,11 @@ jobs:
         if: always()
         run: npm run build
 
+      - name: Verify production asset budgets
+        run: |
+          node --test scripts/performance-budget.test.mjs
+          node scripts/performance-budget.mjs
+
       - name: Validate Codex control script syntax
         if: always()
         run: bash -n .github/scripts/codex-control.sh
