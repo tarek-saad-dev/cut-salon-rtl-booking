@@ -15,6 +15,8 @@ describe('December customer journey',()=>{
   render(<DecemberHomePromo rates={null} launched/>);
   expect(screen.getByRole('link',{name:'احجز موعدك'})).toHaveAttribute('href','/book');
   expect(screen.queryByText(/\d+%/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('link',{name:'شوف ورقة الامتحان'})).not.toBeInTheDocument();
+  expect(screen.queryByText(/سجل، لمّ صحابك/)).not.toBeInTheDocument();
  });
  it('keeps disabled registration closed',()=>{
   const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
