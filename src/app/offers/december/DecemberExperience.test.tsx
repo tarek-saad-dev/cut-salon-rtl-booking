@@ -11,6 +11,11 @@ describe('December customer journey',()=>{
   expect(screen.getByText('100%')).toBeInTheDocument();
   expect(screen.getByRole('link',{name:'شوف ورقة الامتحان'})).toHaveAttribute('href','/offers/december');
  });
+ it('shows booking navigation without an unverified discount when rates are unavailable',()=>{
+  render(<DecemberHomePromo rates={null} launched/>);
+  expect(screen.getByRole('link',{name:'احجز موعدك'})).toHaveAttribute('href','/book');
+  expect(screen.queryByText(/\d+%/)).not.toBeInTheDocument();
+ });
  it('keeps disabled registration closed',()=>{
   const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
   render(<DecemberRegistrationForm enabled={false}/>);

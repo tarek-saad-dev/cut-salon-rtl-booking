@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { publicPageMetadata, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
-import DecemberHomePromo from "@/components/home/DecemberHomePromo";
-import NovemberProteinPromo from "@/components/home/NovemberProteinPromo";
+import DecemberHomePromo, { DecemberRatesContent } from "@/components/home/DecemberHomePromo";
 import { readDecemberRates } from "@/lib/december/rates";
 import HomePageClient from "@/components/HomePageClient";
 
@@ -9,13 +8,13 @@ import HomePageClient from "@/components/HomePageClient";
 export const dynamic = 'force-dynamic';
 export const metadata = publicPageMetadata("/", SITE_TITLE, SITE_DESCRIPTION);
 
-async function CampaignPromo() {
+async function CampaignRates() {
   const rates = await readDecemberRates(2000);
-  return <><DecemberHomePromo rates={rates} launched />{!rates && <NovemberProteinPromo />}</>;
+  return <DecemberRatesContent rates={rates} launched />;
 }
 
 export default function Home() {
   const showDecember = process.env.DECEMBER_EXAM_PUBLIC_LAUNCH_ENABLED === 'true' &&
     process.env.DECEMBER_EXAM_HOME_PREVIEW_ENABLED === 'true';
-  return <HomePageClient campaignPromo={showDecember ? <Suspense fallback={<DecemberHomePromo rates={null} launched />}><CampaignPromo /></Suspense> : undefined} />;
+  return <HomePageClient campaignPromo={showDecember ? <DecemberHomePromo launched><Suspense fallback={<DecemberRatesContent rates={null} launched />}><CampaignRates /></Suspense></DecemberHomePromo> : undefined} />;
 }

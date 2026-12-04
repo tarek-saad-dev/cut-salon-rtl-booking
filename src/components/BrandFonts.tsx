@@ -14,5 +14,5 @@ export default function BrandFonts() {
     return () => link.remove();
   }, []);
 
-  return <noscript><link rel="stylesheet" href={fontStylesheet} /></noscript>;
+  return null;
 }
