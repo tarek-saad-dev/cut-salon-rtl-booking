@@ -8,7 +8,7 @@ export default function DecemberHomePromo({rates,launched=false}:{rates:December
    <div className="min-h-[320px] flex flex-col justify-center">{rates ? <>
     <p className="font-mono text-xs tracking-widest text-[#CF252B]" dir="ltr">CUT SALON / DEC 2026 {launched?'':'· PREVIEW'}</p>
     <h2 className="mt-3 text-4xl md:text-6xl font-black leading-tight">امتحان <span className="text-[#CF252B]">ديسمبر.</span></h2>
-    <p className="mt-3 text-lg font-bold">اكتشف خدمات CUT SALON</p><p className="mt-2 text-sm leading-relaxed">سجل، لمّ صحابك الجداد، واعرف شروط الخصم قبل زيارتك.</p>
+    <p className="mt-3 text-lg font-bold">صاحبك المرة دي هيوفرلك فلوس!</p><p className="mt-2 text-sm leading-relaxed">سجل، لمّ صحابك الجداد، واعرف شروط الخصم قبل زيارتك.</p>
     <div><Link href="/offers/december" className="inline-flex mt-5 bg-[#0C0C0C] text-[#F2F0E9] px-6 py-3 font-bold rounded-sm">شوف ورقة الامتحان</Link></div>
    </> : <><h2 className="text-4xl md:text-6xl font-black leading-tight">اكتشف خدمات CUT SALON</h2>
     <div><Link href="/book" className="inline-flex mt-5 bg-[#0C0C0C] text-[#F2F0E9] px-6 py-3 font-bold rounded-sm">احجز موعدك</Link></div></>}</div>
