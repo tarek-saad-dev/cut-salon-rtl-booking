@@ -90,11 +90,86 @@ test.describe("first screen without hydration", () => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("h1")).toContainText("الإسكندرية");
       const link = page.locator('[data-mobile-nav-overlay] a[data-book-now="true"]');
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("href", "/book");
       const raw = await page.locator('script[type="application/ld+json"]').first().textContent();
       expect(JSON.parse(raw ?? "{}")["@graph"]).toBeTruthy();
+    });
+  }
+});
+
+/** Report reproducible local lab observations, not field Web Vitals or timing budgets. */
+test.describe("cold mobile first paint diagnostics", () => {
+  for (const profile of [
+    { kbps: 400, latency: 400, connectionType: "cellular3g" as const },
+    { kbps: 128, latency: 800, connectionType: "cellular2g" as const },
+  ]) {
+    test("reports three fresh navigation samples at " + profile.kbps + " Kbps", async ({ browser }) => {
+      test.setTimeout(300_000);
+      const samples = [];
+      for (let i = 0; i < 3; i++) {
+        const context = await browser.newContext({
+          viewport: { width: 360, height: 800 },
+          deviceScaleFactor: 2,
+          isMobile: true,
+          hasTouch: true,
+          serviceWorkers: "block",
+        });
+        try {
+          await context.route("**/*", route => {
+            const request = route.request();
+            return new URL(request.url()).origin === origin && ["GET", "HEAD"].includes(request.method())
+              ? route.continue()
+              : route.abort();
+          });
+          const page = await context.newPage();
+          const cdp = await context.newCDPSession(page);
+          await cdp.send("Network.enable");
+          await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+          await cdp.send("Network.emulateNetworkConditions", {
+            offline: false,
+            latency: profile.latency,
+            downloadThroughput: profile.kbps * 1000 / 8,
+            uploadThroughput: 64000 / 8,
+            connectionType: profile.connectionType,
+          });
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+          await page.goto(origin + "/", { waitUntil: "commit", timeout: 90_000 });
+          // Wait until the actual styled CTA occupies the viewport, not just until HTML exists.
+          const result = await page.waitForFunction(() => {
+            const link = document.querySelector<HTMLAnchorElement>('[data-mobile-nav-overlay] a[data-book-now="true"]');
+            const heading = document.querySelector("h1");
+            if (!link || !heading || link.getAttribute("href") !== "/book") return null;
+            const style = getComputedStyle(link);
+            const rect = link.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            if (style.display !== "inline-flex" || style.visibility !== "visible" || Number(style.opacity) < 0.9 ||
+                !rect.width || !rect.height || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ||
+                !link.contains(document.elementFromPoint(x, y))) return null;
+            const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+            const summarize = (pattern: RegExp) => {
+              const matches = resources.filter(resource => pattern.test(new URL(resource.name).pathname));
+              return { count: matches.length, transferBytes: matches.reduce((n, resource) => n + resource.transferSize, 0) };
+            };
+            return {
+              ctaMs: Math.round(performance.now()),
+              completedCSS: summarize(/\.css$/),
+              completedJS: summarize(/\.js$/),
+              completedHero: summarize(/^\/hero(?:[-_].*)?\.(webp|png)$/),
+            };
+          }, undefined, { timeout: 90_000 });
+          const sample = await result.jsonValue();
+          samples.push(sample);
+          console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample }));
+        } finally {
+          await context.close();
+        }
+      }
+      const timings = samples.map(sample => sample.ctaMs).sort((a, b) => a - b);
+      console.log("CUT_PERF_MEDIAN " + JSON.stringify({ profile, cpuSlowdown: 6, medianCtaMs: timings[1] }));
     });
   }
 });
