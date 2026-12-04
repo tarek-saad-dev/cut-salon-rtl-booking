@@ -3,6 +3,12 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'tailwind.config.ts'
+      - 'postcss.config.js'
+      - 'src/app/globals.css'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/legacy-css-guard*'
       - 'src/app/offers/december/**'
       - 'src/app/api/offers/december/**'
       - 'src/lib/december/**'
