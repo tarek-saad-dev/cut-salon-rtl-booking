@@ -146,7 +146,7 @@ test.describe("cold mobile first paint diagnostics", () => {
             const rect = link.getBoundingClientRect();
             const x = rect.left + rect.width / 2;
             const y = rect.top + rect.height / 2;
-            if (style.display !== "inline-flex" || style.visibility !== "visible" || Number(style.opacity) < 0.9 ||
+            if (!["inline-flex", "flex"].includes(style.display) || style.visibility !== "visible" || Number(style.opacity) < 0.9 ||
                 !rect.width || !rect.height || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ||
                 !link.contains(document.elementFromPoint(x, y))) return null;
             const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
@@ -162,6 +162,7 @@ test.describe("cold mobile first paint diagnostics", () => {
             };
           }, undefined, { timeout: 90_000 });
           const sample = await result.jsonValue();
+          if (!sample) throw new Error("Missing first-paint observation");
           samples.push(sample);
           console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample }));
         } finally {
