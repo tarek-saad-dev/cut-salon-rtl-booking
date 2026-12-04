@@ -396,11 +396,10 @@ export function BookFlowChrome({
           className="relative h-[8.25rem] max-h-[148px] min-h-[108px] shrink-0 overflow-hidden bg-cut-black md:hidden"
           aria-label={heroTitle ?? (ar ? "الحجز" : "Booking")}
         >
-          <img
-            src="/hero_vertical.png"
-            alt=""
+          <div
             aria-hidden
-            className="absolute inset-0 h-full w-full object-cover object-[center_15%] opacity-40"
+            data-book-artwork="mobile"
+            className="absolute inset-0 bg-[url('/hero_vertical-480.webp')] bg-cover bg-[position:center_15%] bg-no-repeat opacity-40 md:bg-none"
           />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,5,0.55)_0%,rgba(23,4,6,0.72)_100%)]" />
           <div
@@ -653,11 +652,10 @@ export function BookFlowChrome({
             : "h-[22svh] min-h-[140px] max-h-[200px] sm:h-[180px]"
         }`}
       >
-        <img
-          src="/hero_vertical.png"
-          alt=""
+        <div
           aria-hidden
-          className="absolute inset-0 h-full w-full object-cover object-[center_22%] opacity-70"
+          data-book-artwork="desktop"
+          className="absolute inset-0 bg-none bg-cover bg-[position:center_22%] bg-no-repeat opacity-70 md:bg-[url('/hero_vertical-941.webp')]"
         />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,5,0.35)_0%,rgba(23,4,6,0.35)_40%,rgba(5,5,5,0.82)_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(74,0,15,0.45),transparent_55%)]" />
