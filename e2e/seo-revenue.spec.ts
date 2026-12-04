@@ -71,3 +71,23 @@ test("outage keeps useful indexable pages and never fabricates prices", async ({
     await expect(page.locator("main").getByText("1,739 ج.م", { exact: true })).toHaveCount(0);
   }
 });
+
+test("GEO decision answers are visible in both languages without JavaScript", async ({ page }) => {
+  for (const [path, heading, question, priceLink, branchPrefix] of [
+    ["/services/hair-protein", "أسئلة عن بروتين الشعر للرجال", "سعر جلسة البروتين للرجال كام؟", "/prices", ""],
+    ["/groom", "أسئلة عن باقات حلاقة وتجهيز العريس", "باقة العريس بكام وبتشمل إيه؟", "/prices#groom", ""],
+    ["/en/services/hair-protein", "Men’s hair protein: questions before booking", "How much does men’s hair protein cost?", "/en/prices", "/en"],
+    ["/en/groom", "Groom haircut and wedding preparation questions", "What is included in a groom package and how much does it cost?", "/en/prices#groom", "/en"],
+  ]) {
+    expect((await page.goto(path))?.status()).toBe(200);
+    const answers = page.locator('section[aria-labelledby="service-answers"]');
+    await expect(answers.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await expect(answers.getByRole("heading", { name: question, exact: true })).toBeVisible();
+    await expect(answers.locator('article')).toHaveCount(5);
+    await expect(answers.locator('a[href="' + priceLink + '"]')).toBeVisible();
+    for (const branch of ["/branches/gleem", "/branches/camp-caesar"]) {
+      await expect(answers.locator('a[href="' + branchPrefix + branch + '"]')).toBeVisible();
+    }
+    await expect(answers.locator('a[href="https://wa.me/201012126899"]')).toBeVisible();
+  }
+});
