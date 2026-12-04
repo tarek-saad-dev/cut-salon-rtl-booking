@@ -11,11 +11,11 @@ export const metadata = publicPageMetadata("/", SITE_TITLE, SITE_DESCRIPTION);
 
 async function CampaignPromo() {
   const rates = await readDecemberRates(2000);
-  return rates ? <DecemberHomePromo rates={rates} launched /> : <NovemberProteinPromo />;
+  return <><DecemberHomePromo rates={rates} launched />{!rates && <NovemberProteinPromo />}</>;
 }
 
 export default function Home() {
   const showDecember = process.env.DECEMBER_EXAM_PUBLIC_LAUNCH_ENABLED === 'true' &&
     process.env.DECEMBER_EXAM_HOME_PREVIEW_ENABLED === 'true';
-  return <HomePageClient campaignPromo={showDecember ? <Suspense fallback={null}><CampaignPromo /></Suspense> : undefined} />;
+  return <HomePageClient campaignPromo={showDecember ? <Suspense fallback={<DecemberHomePromo rates={null} launched />}><CampaignPromo /></Suspense> : undefined} />;
 }

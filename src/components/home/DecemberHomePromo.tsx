@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type {DecemberRates} from '@/lib/december/rates';
-export default function DecemberHomePromo({rates,launched=false}:{rates:DecemberRates;launched?:boolean}){
- const max=Math.min(100,rates.firstVisit+rates.student+rates.club+rates.multiService+rates.friends[2]);
- return <section dir="rtl" aria-label="امتحان ديسمبر - معاينة" className="bg-[#0C0C0C] px-5 py-8 md:py-12">
+export default function DecemberHomePromo({rates,launched=false}:{rates:DecemberRates | null;launched?:boolean}){
+ const max=rates ? Math.min(100,rates.firstVisit+rates.student+rates.club+rates.multiService+rates.friends[2]) : 100;
+ return <section dir="rtl" aria-label={rates ? "امتحان ديسمبر - معاينة" : undefined} aria-hidden={!rates || undefined} className={`${!rates ? "invisible " : ""}bg-[#0C0C0C] px-5 py-8 md:py-12`}>
   <div className="mx-auto max-w-6xl grid md:grid-cols-[1.4fr_1fr] gap-6 rounded-sm bg-[#F2F0E9] text-[#0C0C0C] p-6 md:p-10">
    <div><p className="font-mono text-xs tracking-widest text-[#CF252B]" dir="ltr">CUT SALON / DEC 2026 {launched?'':'· PREVIEW'}</p>
    <h2 className="mt-3 text-4xl md:text-6xl font-black leading-tight">امتحان <span className="text-[#CF252B]">ديسمبر.</span></h2>

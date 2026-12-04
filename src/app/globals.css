@@ -1,12 +1,3 @@
-
-@font-face {
-  font-family: "LAXR";
-  src: url("/fonts/LAXR.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -184,7 +175,7 @@
     position: relative;
     /* Re-resolve stacks here: next/font sets --*-loaded on <body> */
     --font-alexandria: "Alexandria", Tahoma, sans-serif;
-    --font-laxr: var(--font-laxr-loaded), "LAXR", sans-serif;
+    --font-laxr: var(--font-laxr-loaded), sans-serif;
     --font-display: var(--font-laxr), var(--font-alexandria);
     --font-ui: var(--font-alexandria);
     --font-ar-display: var(--font-display);
