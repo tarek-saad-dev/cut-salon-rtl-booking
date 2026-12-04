@@ -28,7 +28,9 @@ import {
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { saveGroomBookHandoff } from "@/lib/book-o2/groomHandoff";
 
-type Props = { language: Language };
+import { matchingPricesSnapshot, sanitizePricePackages, type PricesSnapshot } from "@/lib/pricesSnapshot";
+
+type Props = { language: Language; initial?: PricesSnapshot };
 
 const packageName = (item: ApiPackage, language: Language) =>
   (language === "ar" ? item.nameAr ?? item.nameEn : item.nameEn ?? item.nameAr) ?? "";
@@ -418,15 +420,22 @@ function GroomOrderBar({
   );
 }
 
-export default function GroomExperienceBuilder({ language }: Props) {
+export default function GroomExperienceBuilder({ language, initial }: Props) {
   const ar = language === "ar";
-  const { selectedBranch, branches } = useBranch();
+  const { selectedBranch, branches, isLoadingBranches } = useBranch();
   const branchCode = selectedBranch?.branchCode;
-  const catalogBranchCode = branchCode ?? branches[0]?.branchCode;
+  const catalogBranchCode = branchCode ?? branches?.[0]?.branchCode ?? (isLoadingBranches ? initial?.branchCode : undefined);
+  const seed = matchingPricesSnapshot(initial, catalogBranchCode);
   const router = useRouter();
   const { data, isPending, isError } = useQuery({
     queryKey: ["packages", "groom-experience", catalogBranchCode],
-    queryFn: () => getGroomExperience(catalogBranchCode),
+    queryFn: async ({ signal }) => {
+      const data = await getGroomExperience(catalogBranchCode, { signal });
+      if (data.currency !== "EGP") throw new Error("Unexpected currency");
+      return { currency: data.currency, packages: sanitizePricePackages(data.packages, "groom") };
+    },
+    initialData: seed?.groom,
+    initialDataUpdatedAt: seed?.fetchedAt,
     enabled: Boolean(catalogBranchCode),
     staleTime: 60_000,
   });
@@ -533,12 +542,12 @@ export default function GroomExperienceBuilder({ language }: Props) {
       </p>
       <div className="container relative z-10 px-5 md:px-8">
         <GroomHeader language={language} />
-        {isPending && (
+        {isPending && (isLoadingBranches || catalogBranchCode) && (
           <p className="mt-10 text-sm text-cut-ivory/60">
             {ar ? "جارٍ تحميل الباكدجات..." : "Loading packages..."}
           </p>
         )}
-        {isError && (
+        {(isError || (!catalogBranchCode && !isLoadingBranches)) && (
           <p className="mt-10 text-sm text-cut-ivory/60">
             {ar ? "تعذّر تحميل الباكدجات حاليًا." : "Unable to load packages right now."}
           </p>

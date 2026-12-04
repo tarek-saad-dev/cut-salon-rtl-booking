@@ -8,7 +8,7 @@ import BookingCTA from "@/components/BookingCTA";
 import BenefitsSection from "@/components/BenefitsSection";
 import HowItWorksSection from "@/components/HowItWorksSection";
 import FooterSection from "@/components/FooterSection";
-import HomeUpcomingBookingsPopup from "@/components/home/HomeUpcomingBookingsPopup";
+import DeferredUpcomingBookingsPopup from "@/components/home/DeferredUpcomingBookingsPopup";
 import NovemberProteinPromo from "@/components/home/NovemberProteinPromo";
 
 /**
@@ -18,7 +18,7 @@ import NovemberProteinPromo from "@/components/home/NovemberProteinPromo";
 export default function HomePageClient({campaignPromo}:{campaignPromo?:ReactNode}={}) {
   return (
     <main className="min-h-screen bg-cut-black">
-      <HomeUpcomingBookingsPopup />
+      <DeferredUpcomingBookingsPopup />
       {!campaignPromo&&<NovemberProteinPromo />}
       <HeroSection />
       {campaignPromo}

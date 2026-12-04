@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { shouldAvoidSpeculativeWork } from "@/lib/performance/deviceBudget";
 import {
   enqueueBarberProfilePrefetch,
   prioritizeBarberProfilePrefetch,
@@ -55,12 +56,12 @@ export function useBarberCardPrefetch({
   const rootRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!observeViewport || empId == null || empId <= 0) return;
+    if (!observeViewport || empId == null || empId <= 0 || shouldAvoidSpeculativeWork()) return;
     const el = rootRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
+        if (!shouldAvoidSpeculativeWork() && entries.some((e) => e.isIntersecting)) {
           enqueueBarberProfilePrefetch(empId, seed ?? undefined);
         }
       },
@@ -71,7 +72,7 @@ export function useBarberCardPrefetch({
   }, [empId, seed, observeViewport]);
 
   const prefetchNow = () => {
-    if (empId == null || empId <= 0) return;
+    if (empId == null || empId <= 0 || shouldAvoidSpeculativeWork()) return;
     prioritizeBarberProfilePrefetch(empId, seed ?? undefined);
     warmMatrixForEmp(empId);
   };

@@ -8,7 +8,8 @@ import { Calendar, ExternalLink, Gift, Sparkles, User, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { navigationLabels } from "@/lib/i18n/navigation";
 
-export const MOBILE_MENU_ID = "global-mobile-navigation";
+import { MOBILE_MENU_ID } from "./CutLogoMark";
+export { MOBILE_MENU_ID } from "./CutLogoMark";
 
 type NavLink = {
   key: keyof typeof navigationLabels | "appointments";
@@ -42,46 +43,7 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function CutLogoMark({ compact = true }: { compact?: boolean }) {
-  return (
-    <Link
-      href="/"
-      className="group inline-flex select-none items-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cut-warm-beige"
-      aria-label="CUT Salon - Home"
-    >
-      <span
-        className={`font-black tracking-widest text-cut-bronze transition-colors group-hover:text-cut-warm-beige ${
-          compact ? "text-xs" : "text-sm"
-        }`}
-      >
-        —
-      </span>
-      <span className="mx-0.5 text-center">
-        <span
-          className={`font-brand font-black leading-none tracking-[0.2em] text-cut-ivory ${
-            compact ? "text-[15px]" : "text-lg"
-          }`}
-        >
-          CUT
-        </span>
-        <span
-          className={`-mt-0.5 block font-semibold tracking-[0.42em] text-cut-bronze transition-colors group-hover:text-cut-warm-beige ${
-            compact ? "text-[5px]" : "text-[7px]"
-          }`}
-        >
-          SALON
-        </span>
-      </span>
-      <span
-        className={`font-black tracking-widest text-cut-bronze transition-colors group-hover:text-cut-warm-beige ${
-          compact ? "text-xs" : "text-sm"
-        }`}
-      >
-        —
-      </span>
-    </Link>
-  );
-}
+export { CutLogoMark } from "./CutLogoMark";
 
 /** Site menu bottom sheet: locks page scroll while open, closes on Escape, returns focus to the trigger. */
 export default function MobileMenuSheet({
