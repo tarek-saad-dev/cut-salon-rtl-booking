@@ -1,6 +1,6 @@
 {
-  "action": "REVIEW",
-  "number": 94,
+  "action": "EXECUTE",
+  "number": 96,
   "requested_by": "tarek-saad-dev",
-  "request_id": "pr-94-review-1"
+  "request_id": "issue-96-execute-1"
 }
