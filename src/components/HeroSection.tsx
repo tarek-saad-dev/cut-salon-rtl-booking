@@ -12,8 +12,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
 
-const heroImg = "/hero.png";
-const heroVerticalImg = "/hero_vertical.png";
+import HeroPicture from "./HeroPicture";
 
 type HeroBarber = { id: number; name: string; image: string | null };
 
@@ -79,19 +78,7 @@ const HeroSection = () => {
       data-mobile-nav-overlay
     >
       <div className="absolute inset-0 z-0">
-        <img
-          src={heroImg}
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block w-full h-full object-cover scale-105 opacity-40 mix-blend-luminosity"
-          style={{ objectPosition: "right center" }}
-        />
-        <img
-          src={heroVerticalImg}
-          alt=""
-          aria-hidden="true"
-          className="block md:hidden w-full h-full object-cover object-[center_18%] opacity-75"
-        />
+        <HeroPicture />
 
         <div
           className="absolute inset-0 hidden md:block"
@@ -153,6 +140,9 @@ const HeroSection = () => {
                   }`}
                 >
                   {tx(t.title, lang)}
+                </span>
+                <span className="mt-3 block font-heading text-sm font-semibold leading-relaxed text-cut-ivory/80 md:text-lg">
+                  {lang === "ar" ? "CUT Salon — صالون حلاقة رجالي في جليم وكامب شيزار، الإسكندرية" : "CUT Salon — Men’s barbershop in Gleem and Camp Caesar, Alexandria"}
                 </span>
               </motion.h1>
 

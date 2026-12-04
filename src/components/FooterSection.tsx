@@ -3,18 +3,15 @@
 import Link from "next/link";
 import { MapPin, Phone, ExternalLink, Sparkles } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { getActiveCampaign } from "@/config/campaigns";
+import { branches, publicContact } from "@/lib/branches";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
 
 const FooterSection = () => {
   const { lang, dir } = useLanguage();
   const t = landingCopy.footer;
-  const campaign = getActiveCampaign();
-  const campMapUrl = campaign?.locationUrl ?? "https://maps.app.goo.gl/217r3pLutcKFAW2x7";
-  const campBookHref = `/book?mode=nearest&branch=${encodeURIComponent(
-    campaign?.branchCode ?? "CAMP_CAESAR",
-  )}`;
+  const campMapUrl = branches.campCaesar.map;
+  const campBookHref = `/book?mode=nearest&branch=${encodeURIComponent(branches.campCaesar.code)}`;
 
   return (
     <footer id="branches" className="relative bg-cut-black overflow-hidden" dir={dir}>
@@ -36,6 +33,11 @@ const FooterSection = () => {
               <span className="text-cut-bronze text-lg font-black tracking-widest">—</span>
             </a>
             <p className="text-cut-ivory/65 text-sm leading-[1.8] max-w-xs">{tx(t.about, lang)}</p>
+            <nav aria-label={lang === "ar" ? "الخدمات" : "Services"} className="mt-5 flex flex-wrap gap-3 text-xs text-cut-warm-beige">
+              <Link href="/services">{lang === "ar" ? "الخدمات" : "Services"}</Link>
+              <Link href="/groom">{lang === "ar" ? "تجهيز العريس" : "Groom"}</Link>
+              <Link href="/services/hair-protein">{lang === "ar" ? "بروتين الشعر" : "Hair protein"}</Link>
+            </nav>
           </div>
 
           <div>
@@ -50,13 +52,13 @@ const FooterSection = () => {
                 <div>
                   <p className="text-cut-ivory/65 text-xs mb-0.5">{tx(t.phoneLabel, lang)}</p>
                   <a
-                    href="https://wa.me/201012126899"
+                    href={publicContact.whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-cut-ivory text-sm font-medium hover:text-cut-warm-beige transition-colors"
                     dir="ltr"
                   >
-                    +20 101 212 6899
+                    {publicContact.display}
                   </a>
                 </div>
               </div>
@@ -73,12 +75,12 @@ const FooterSection = () => {
                   <MapPin className="w-4 h-4 text-cut-bronze" />
                 </div>
                 <div>
-                  <p className="text-cut-ivory text-sm font-medium mb-0.5">{tx(t.branchName, lang)}</p>
+                  <Link href={branches.gleem.path} className="block text-cut-ivory text-sm font-medium mb-0.5 hover:underline">{tx(t.branchName, lang)}</Link>
                   <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
                     {tx(t.branchAddress, lang)}
                   </p>
                   <a
-                    href="https://share.google/F4o7oOQVs3EJSgxaw"
+                    href={branches.gleem.map}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-cut-bronze text-xs hover:text-cut-warm-beige transition-colors"
@@ -108,9 +110,9 @@ const FooterSection = () => {
                         {tx(t.campOpeningStatus, lang)}
                       </span>
                     </div>
-                    <p className="mb-0.5 text-sm font-bold text-cut-ivory">
+                    <Link href={branches.campCaesar.path} className="block mb-0.5 text-sm font-bold text-cut-ivory hover:underline">
                       {tx(t.campBranchName, lang)}
-                    </p>
+                    </Link>
                     <p className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
                       {tx(t.campBranchAddress, lang)}
                     </p>

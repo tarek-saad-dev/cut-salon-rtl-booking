@@ -326,7 +326,8 @@ export function BookFlowChrome({
         />
       ) : null}
       {heroTitle ? (
-        <h1
+        <p
+          aria-hidden="true"
           className={
             ar
               ? "cut-laxr-safe overflow-visible font-laxr text-[1.05rem] font-normal text-cut-ivory md:text-[clamp(1.75rem,5.2vw,2.5rem)]"
@@ -334,7 +335,7 @@ export function BookFlowChrome({
           }
         >
           {heroTitle}
-        </h1>
+        </p>
       ) : null}
     </div>
   );
@@ -350,6 +351,8 @@ export function BookFlowChrome({
       } md:min-h-[100svh]`}
       data-book-shell={compact ? "compact" : "full"}
     >
+      {/* A single semantic heading, independent of viewport and collapsed hero state. */}
+      <h1 className="sr-only">{heroTitle ?? (ar ? "الحجز" : "Booking")}</h1>
       {/* ── Mobile collapsed scroll strip (back lives in GlobalMobileNav) ── */}
       {compact && heroCollapsed && heroTitle ? (
         <div
@@ -379,7 +382,7 @@ export function BookFlowChrome({
                   />
                 </div>
               ) : null}
-              <p className="truncate text-[13px] font-bold text-cut-black">{heroTitle}</p>
+              <p aria-hidden="true" className="truncate text-[13px] font-bold text-cut-black">{heroTitle}</p>
             </div>
           </div>
           {hasStepProgress && stepIndex != null && stepTotal != null ? (
@@ -396,11 +399,10 @@ export function BookFlowChrome({
           className="relative h-[8.25rem] max-h-[148px] min-h-[108px] shrink-0 overflow-hidden bg-cut-black md:hidden"
           aria-label={heroTitle ?? (ar ? "الحجز" : "Booking")}
         >
-          <img
-            src="/hero_vertical.png"
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full object-cover object-[center_15%] opacity-40"
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-[center_15%] opacity-40 md:hidden"
+            style={{ backgroundImage: "url('/hero_vertical-480.webp')" }}
           />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,5,0.55)_0%,rgba(23,4,6,0.72)_100%)]" />
           <div
@@ -653,11 +655,10 @@ export function BookFlowChrome({
             : "h-[22svh] min-h-[140px] max-h-[200px] sm:h-[180px]"
         }`}
       >
-        <img
-          src="/hero_vertical.png"
-          alt=""
-          aria-hidden
-          className="absolute inset-0 h-full w-full object-cover object-[center_22%] opacity-70"
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 hidden bg-cover bg-[center_22%] opacity-70 md:block"
+          style={{ backgroundImage: "url('/hero_vertical-941.webp')" }}
         />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,5,0.35)_0%,rgba(23,4,6,0.35)_40%,rgba(5,5,5,0.82)_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(74,0,15,0.45),transparent_55%)]" />
