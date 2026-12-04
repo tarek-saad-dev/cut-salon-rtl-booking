@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { getActiveCampaign } from "@/config/campaigns";
@@ -9,9 +9,20 @@ import { trackCampaignEvent } from "@/lib/campaignAnalytics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCampaignPageLoadCelebration } from "@/hooks/useCampaignPageLoadCelebration";
 import CampaignAnnouncement from "./CampaignAnnouncement";
-import CampCaesarOpeningSheet from "./CampCaesarOpeningSheet";
-import CampCaesarExperience from "./CampCaesarExperience";
+import { useLanguage } from "@/context/LanguageContext";
 import CampaignPageLoadCelebration from "./CampaignPageLoadCelebration";
+
+const CampCaesarOpeningSheet = lazy(() => import("./CampCaesarOpeningSheet"));
+const CampCaesarExperience = lazy(() => import("./CampCaesarExperience"));
+
+function CampaignLoading() {
+  const { isArabic } = useLanguage();
+  return (
+    <p role="status" className="pointer-events-none fixed bottom-20 inset-x-4 z-[60] mx-auto w-fit rounded-xl bg-cut-espresso px-4 py-2 text-sm text-cut-ivory">
+      {isArabic ? "جارٍ تحميل التفاصيل…" : "Loading details…"}
+    </p>
+  );
+}
 
 const HISTORY_EXPERIENCE = "cut-camp-caesar-experience";
 const HISTORY_OPENING = "cut-camp-caesar-opening";
@@ -161,6 +172,7 @@ export default function CampCaesarCampaign() {
         introActive={introActive}
       />
 
+      <Suspense fallback={<CampaignLoading />}>
       <AnimatePresence>
         {openingOpen && (
           <CampCaesarOpeningSheet
@@ -175,7 +187,9 @@ export default function CampCaesarCampaign() {
           />
         )}
       </AnimatePresence>
+      </Suspense>
 
+      <Suspense fallback={<CampaignLoading />}>
       <AnimatePresence>
         {experienceOpen && (
           <CampCaesarExperience
@@ -188,6 +202,7 @@ export default function CampCaesarCampaign() {
           />
         )}
       </AnimatePresence>
+      </Suspense>
     </>
   );
 }
