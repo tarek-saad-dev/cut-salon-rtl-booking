@@ -143,6 +143,9 @@ const HeroSection = () => {
                 >
                   {tx(t.title, lang)}
                 </span>
+                <span className="mt-3 block font-heading text-sm font-semibold leading-relaxed text-cut-ivory/80 md:text-lg">
+                  {lang === "ar" ? "CUT Salon — صالون حلاقة رجالي في جليم وكامب شيزار، الإسكندرية" : "CUT Salon — Men’s barbershop in Gleem and Camp Caesar, Alexandria"}
+                </span>
               </motion.h1>
 
               <motion.p
