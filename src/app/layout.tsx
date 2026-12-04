@@ -21,6 +21,7 @@ const laxr = localFont({
   ],
   variable: "--font-laxr-loaded",
   display: "swap",
+  preload: false,
   fallback: ["Alexandria", "sans-serif"],
 });
 

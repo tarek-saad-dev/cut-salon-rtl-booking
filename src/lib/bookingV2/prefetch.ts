@@ -2,6 +2,11 @@
 
 import { prefetchBootstrap } from "./api";
 
+function constrainedConnection(): boolean {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType ?? ""));
+}
+
 let idleScheduled = false;
 let viewportObserver: IntersectionObserver | null = null;
 const boundElements = new WeakSet<Element>();
@@ -46,6 +51,7 @@ export function bindBookNowPrefetch(el: Element | null): void {
   el.addEventListener("focus", onIntent, { passive: true, capture: true });
   el.addEventListener("touchstart", onIntent, { passive: true });
 
+  if (constrainedConnection()) return;
   if (!viewportObserver) {
     viewportObserver = new IntersectionObserver(
       (entries) => {
@@ -72,10 +78,11 @@ export function bookNowPrefetchProps() {
 
 export function installGlobalBookingPrefetch(): () => void {
   if (typeof window === "undefined") return () => {};
-  scheduleBootstrapPrefetch();
+  if (!constrainedConnection()) scheduleBootstrapPrefetch();
 
   // Warm the /book route bundle (Next client navigation).
   try {
+    if (constrainedConnection()) throw new Error("constrained connection");
     const w = window as Window & {
       next?: { router?: { prefetch?: (href: string) => void } };
     };
