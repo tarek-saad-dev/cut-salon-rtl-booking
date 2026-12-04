@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { shouldAvoidSpeculativeWork } from "@/lib/performance/deviceBudget";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Calendar, Zap, Shield, Gem, Clock } from "lucide-react";
 import BarberPhoto from "./BarberPhoto";
+import HeroPicture from "./HeroPicture";
 import { listGlobalBarbers, resolveBarberPhotoUrl, resolveBarberDisplayName } from "@/lib/booking-api";
 import { isFirstSiteVisit } from "@/lib/campaignStorage";
 import { getActiveCampaign } from "@/config/campaigns";
@@ -12,8 +14,6 @@ import { useLanguage } from "@/context/LanguageContext";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
 
-const heroImg = "/hero.png";
-const heroVerticalImg = "/hero_vertical.png";
 
 type HeroBarber = { id: number; name: string; image: string | null };
 
@@ -44,6 +44,7 @@ const HeroSection = () => {
 
   useEffect(() => {
     let cancelled = false;
+    if (shouldAvoidSpeculativeWork() || window.matchMedia("(max-width: 767px)").matches) return;
     listGlobalBarbers()
       .then((res) => {
         if (cancelled) return;
@@ -79,19 +80,7 @@ const HeroSection = () => {
       data-mobile-nav-overlay
     >
       <div className="absolute inset-0 z-0">
-        <img
-          src={heroImg}
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block w-full h-full object-cover scale-105 opacity-40 mix-blend-luminosity"
-          style={{ objectPosition: "right center" }}
-        />
-        <img
-          src={heroVerticalImg}
-          alt=""
-          aria-hidden="true"
-          className="block md:hidden w-full h-full object-cover object-[center_18%] opacity-75"
-        />
+        <HeroPicture />
 
         <div
           className="absolute inset-0 hidden md:block"
@@ -123,7 +112,7 @@ const HeroSection = () => {
               <motion.div
                 custom={0}
                 variants={fadeUp}
-                initial="hidden"
+                initial={false}
                 animate="visible"
                 className="flex flex-col items-center lg:items-start gap-2"
               >
@@ -146,7 +135,7 @@ const HeroSection = () => {
                 )}
               </motion.div>
 
-              <motion.h1 custom={1} variants={fadeUp} initial="hidden" animate="visible" className={displayHeading}>
+              <motion.h1 custom={1} variants={fadeUp} initial={false} animate="visible" className={displayHeading}>
                 <span
                   className={`cut-ar-hero-primary block text-[2.15rem] sm:text-[2.4rem] md:text-6xl lg:text-[4.5rem] text-cut-ivory tracking-tight ${
                     lang === "ar" ? "font-laxr" : "font-display"
@@ -159,7 +148,7 @@ const HeroSection = () => {
               <motion.p
                 custom={2}
                 variants={fadeUp}
-                initial="hidden"
+                initial={false}
                 animate="visible"
                 className="hidden md:block text-cut-ivory/70 text-sm md:text-base lg:text-lg max-w-md leading-[1.85]"
               >
@@ -169,7 +158,7 @@ const HeroSection = () => {
               <motion.div
                 custom={3}
                 variants={fadeUp}
-                initial="hidden"
+                initial={false}
                 animate="visible"
                 className={`flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mt-1 ${
                   lang === "ar" ? "lg:justify-start" : "lg:justify-start"
@@ -179,6 +168,7 @@ const HeroSection = () => {
                   href="/book"
                   aria-label={tx(t.bookNow, lang)}
                   data-book-now="true"
+                  prefetch={false}
                   data-booking-prefetch="true"
                   className="group relative inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-8 py-3.5 rounded-xl font-heading font-bold text-cut-black text-base bg-cut-ivory hover:bg-cut-warm-beige shadow-cut-glow-strong hover:scale-[1.02] active:scale-[0.97] transition-all duration-300 cursor-pointer"
                 >
@@ -188,6 +178,7 @@ const HeroSection = () => {
                 <Link
                   href="/book"
                   aria-label={tx(t.nearestSlot, lang)}
+                  prefetch={false}
                   data-booking-prefetch="true"
                   className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-8 py-3.5 rounded-xl font-heading font-bold text-cut-ivory text-base border border-cut-warm-beige/50 bg-cut-black/35 backdrop-blur-sm hover:bg-cut-warm-beige/10 hover:border-cut-warm-beige transition-all duration-300 cursor-pointer"
                 >
@@ -196,7 +187,7 @@ const HeroSection = () => {
                 </Link>
               </motion.div>
 
-              <motion.div custom={3.5} variants={fadeUp} initial="hidden" animate="visible" className="hidden md:block w-full max-w-md">
+              <motion.div custom={3.5} variants={fadeUp} initial={false} animate="visible" className="hidden md:block w-full max-w-md">
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-cut-espresso/60 backdrop-blur-sm border border-cut-bronze/20">
                   <div className="w-2 h-2 rounded-full bg-cut-warm-beige animate-pulse flex-shrink-0" />
                   <p className="text-cut-ivory/55 text-xs flex-1">{tx(t.hint, lang)}</p>
@@ -207,7 +198,7 @@ const HeroSection = () => {
               <motion.div
                 custom={4}
                 variants={fadeUp}
-                initial="hidden"
+                initial={false}
                 animate="visible"
                 className="hidden md:grid grid-cols-3 gap-2 md:gap-3 w-full max-w-md mt-1"
               >

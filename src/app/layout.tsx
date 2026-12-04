@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import SiteChrome from "@/components/SiteChrome";
+import BrandFonts from "@/components/BrandFonts";
 import {
   CAMPAIGN_ANNOUNCEMENT_BAR_HEIGHT_PX,
   getActiveCampaign,
@@ -21,6 +22,7 @@ const laxr = localFont({
   ],
   variable: "--font-laxr-loaded",
   display: "swap",
+  preload: false,
   fallback: ["Alexandria", "sans-serif"],
 });
 
@@ -85,6 +87,7 @@ export default function RootLayout({
       }
     >
       <body className={`${laxr.variable} antialiased`}>
+        <BrandFonts />
         <Providers>
           <SiteChrome />
           {children}

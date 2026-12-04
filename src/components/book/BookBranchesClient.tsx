@@ -267,7 +267,7 @@ function IntentStep({
         >
           {ar ? "مرحبًا بك في الحجز" : "Welcome to booking"}
         </motion.p>
-        <motion.h1
+        <motion.h2
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
@@ -276,7 +276,7 @@ function IntentStep({
           }`}
         >
           {ar ? "ازاي تحب تبدأ؟" : "How would you like to start?"}
-        </motion.h1>
+        </motion.h2>
 
         <div className="grid gap-2 md:mt-8 md:gap-3">
           {cards.map((card, index) => (
@@ -344,9 +344,9 @@ function LocationStep({
         label={ar ? "جاري تحميل الفروع…" : "Loading locations…"}
       />
       <div className="hidden border-b border-cut-black/10 px-5 py-5 sm:px-8 md:block">
-        <h1 className="text-[13px] font-black uppercase tracking-[0.18em] text-cut-black">
+        <h2 className="text-[13px] font-black uppercase tracking-[0.18em] text-cut-black">
           {ar ? "اختر فرع الخدمة" : "Select service location"}
-        </h1>
+        </h2>
         <p className="mt-2 text-sm text-cut-black/55">
           {ar
             ? "اختار الفرع، وبعدين نكمّل باقي تفاصيل الحجز."
@@ -455,9 +455,9 @@ function BarberStep({
         label={ar ? "جاري تحميل الحلاقين…" : "Loading barbers…"}
       />
       <div className="hidden border-b border-cut-black/10 px-5 py-5 sm:px-8 md:block">
-        <h1 className="text-[13px] font-black uppercase tracking-[0.18em] text-cut-black">
+        <h2 className="text-[13px] font-black uppercase tracking-[0.18em] text-cut-black">
           {ar ? "اختر حلاقك" : "Choose your barber"}
-        </h1>
+        </h2>
         <p className="mt-2 text-sm text-cut-black/55">
           {ar
             ? "اختار الحلاق، وبعدين نكمّل خطوات الحجز في الصفحة."
