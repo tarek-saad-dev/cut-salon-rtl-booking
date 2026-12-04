@@ -5,10 +5,11 @@
     "type": "module",
     "scripts": {
         "dev": "next dev",
+        "prebuild": "node scripts/legacy-css-guard.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "next lint",
-        "test": "vitest run",
+        "test": "vitest run && node --test scripts/legacy-css-guard.test.mjs",
         "test:watch": "vitest"
     },
     "dependencies": {
