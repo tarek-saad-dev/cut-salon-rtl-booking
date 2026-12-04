@@ -137,6 +137,8 @@ test.describe("cold mobile first paint diagnostics", () => {
           });
           await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
           await cdp.send("DOM.enable");
+          const sheets = new Map<string, { sourceURL: string; length: number }>();
+          cdp.on("CSS.styleSheetAdded", ({ header }) => sheets.set(header.styleSheetId, { sourceURL: header.sourceURL, length: header.length }));
           await cdp.send("CSS.enable");
           await cdp.send("CSS.startRuleUsageTracking");
           await page.goto(origin + "/", { waitUntil: "commit", timeout: 90_000 });
@@ -157,8 +159,10 @@ test.describe("cold mobile first paint diagnostics", () => {
               const matches = resources.filter(resource => pattern.test(new URL(resource.name).pathname));
               return { count: matches.length, transferBytes: matches.reduce((n, resource) => n + resource.transferSize, 0) };
             };
+            const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
             return {
               ctaMs: Math.round(performance.now()),
+              navigation: navigation ? { responseStartMs: Math.round(navigation.responseStart), responseEndMs: Math.round(navigation.responseEnd), transferBytes: navigation.transferSize, encodedBodyBytes: navigation.encodedBodySize } : null,
               completedCSS: summarize(/\.css$/),
               completedJS: summarize(/\.js$/),
               completedHero: summarize(/^\/hero(?:[-_].*)?\.(webp|png)$/),
@@ -170,7 +174,19 @@ test.describe("cold mobile first paint diagnostics", () => {
           const coverage = await cdp.send("CSS.stopRuleUsageTracking");
           const observedRules = coverage.ruleUsage.length;
           const usedRules = coverage.ruleUsage.filter(rule => rule.used).length;
-          console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample, cssRules: { observedRules, usedRules } }));
+          const usage = [...sheets.entries()]
+            .filter(([, sheet]) => /\\.css(?:\\?|$)/.test(sheet.sourceURL))
+            .map(([id, sheet]) => {
+              const ranges = coverage.ruleUsage.filter(rule => rule.styleSheetId === id && rule.used)
+                .map(rule => [rule.startOffset, rule.endOffset]).sort((a, b) => a[0] - b[0]);
+              let used = 0, end = 0;
+              for (const [start, stop] of ranges) {
+                used += Math.max(0, stop - Math.max(start, end));
+                end = Math.max(end, stop);
+              }
+              return { path: new URL(sheet.sourceURL).pathname, length: sheet.length, usedOffsets: used };
+            });
+          console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample, cssRules: { observedRules, usedRules }, stylesheetUsage: usage }));
         } finally {
           await context.close();
         }
@@ -179,4 +195,24 @@ test.describe("cold mobile first paint diagnostics", () => {
       console.log("CUT_PERF_MEDIAN " + JSON.stringify({ profile, cpuSlowdown: 6, medianCtaMs: timings[1] }));
     });
   }
+});
+
+test("mobile navigation opens on demand, closes with Escape and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const trigger = page.locator('[data-global-mobile-nav] button[aria-controls="global-mobile-navigation"]');
+  const dialog = page.locator("#global-mobile-navigation");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toHaveCount(0);
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('a[href="/book"]').first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });

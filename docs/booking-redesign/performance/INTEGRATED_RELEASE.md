@@ -6,3 +6,6 @@ No new dependencies, no production writes/deploy. Exact integrated build, tests,
 
 ## Baseline on 7d8ca0d
 Hosted CI 47414762868 passed 568 Vitest and 20 browser tests. Median CTA: 4739 ms at 400 kbps / 400 ms latency and 14550 ms at 128 kbps / 800 ms; CPU 6x. CSS completed transfer at CTA 38410 B; JS 33203–44265 B; no hero completed at CTA. These are local fixture lab observations, not production field results. Latest candidate removes already-visible hero motion wrappers, lazily loads desktop strip and schedules optional booking boot after window load; CSS rule usage is reported as observed/used rule counts (not byte savings). Repeat the exact measurement before claiming improvement.
+
+## c8a7e71 verified baseline and next slice
+CI 47416042179: 568 unit tests, 20 browser tests and build passed; medians 4892 ms / 14340 ms. Total generated JS gzip grew from 504470 to 512885 B, and completed JS was 44269 B at CTA. No meaningful timing win claimed. Latest slice extracts mobile menu from first-load imports, excludes test files from Tailwind scan, and records navigation timing plus merged CSS rule offset ranges versus stylesheet lengths. Offsets are uncompressed diagnostic units, not bytes saved or a safe deletion list. No broad critical CSS extraction yet.

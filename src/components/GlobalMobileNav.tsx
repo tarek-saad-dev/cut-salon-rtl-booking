@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -8,7 +8,9 @@ import { useMobileNavOptional } from "@/context/MobileNavContext";
 import { useMobileNavAppearance } from "@/hooks/useMobileNavAppearance";
 import { navigationLabels } from "@/lib/i18n/navigation";
 import { localizedPair } from "@/lib/localizedRoutes";
-import MobileMenuSheet, { CutLogoMark, MOBILE_MENU_ID } from "./MobileMenuSheet";
+import { CutLogoMark, MOBILE_MENU_ID } from "./CutLogoMark";
+
+const MobileMenuSheet = lazy(() => import("./MobileMenuSheet"));
 
 function LangSwitch({ overlayTransparent }: { overlayTransparent: boolean }) {
   const { lang, setLang } = useLanguage();
@@ -55,6 +57,7 @@ export default function GlobalMobileNav() {
   const mobileNav = useMobileNavOptional();
   const { overlayTransparent, hasHeroOverlay } = useMobileNavAppearance();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuRequested, setMenuRequested] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
@@ -76,6 +79,22 @@ export default function GlobalMobileNav() {
   }, [pathname]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const toggleMenu = () => {
+    setMenuRequested(true);
+    setMenuOpen(v => !v);
+  };
+  // Escape also works while the optional chunk is still downloading.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMenu();
+        menuTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [menuOpen, closeMenu]);
 
   const navBg = overlayTransparent
     ? "bg-[rgba(0,0,0,0.25)] border-b border-transparent"
@@ -120,7 +139,7 @@ export default function GlobalMobileNav() {
             <button
               ref={menuTriggerRef}
               type="button"
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={toggleMenu}
               aria-label={menuOpen ? label("closeMenu") : label("openMenu")}
               aria-expanded={menuOpen}
               aria-controls={MOBILE_MENU_ID}
@@ -145,7 +164,15 @@ export default function GlobalMobileNav() {
         />
       ) : null}
 
-      <MobileMenuSheet open={menuOpen} onClose={closeMenu} returnFocusRef={menuTriggerRef} />
+      {menuRequested && (
+        <Suspense fallback={menuOpen ? (
+          <p role="status" className="fixed inset-x-4 bottom-6 z-[57] mx-auto w-fit rounded-xl bg-cut-espresso px-4 py-3 text-sm text-cut-ivory">
+            {lang === "ar" ? "جارٍ تحميل القائمة…" : "Loading menu…"}
+          </p>
+        ) : null}>
+          <MobileMenuSheet open={menuOpen} onClose={closeMenu} returnFocusRef={menuTriggerRef} />
+        </Suspense>
+      )}
     </>
   );
 }
