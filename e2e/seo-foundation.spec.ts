@@ -136,6 +136,9 @@ test.describe("cold mobile first paint diagnostics", () => {
             connectionType: profile.connectionType,
           });
           await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+          await cdp.send("DOM.enable");
+          await cdp.send("CSS.enable");
+          await cdp.send("CSS.startRuleUsageTracking");
           await page.goto(origin + "/", { waitUntil: "commit", timeout: 90_000 });
           // Wait until the actual styled CTA occupies the viewport, not just until HTML exists.
           const result = await page.waitForFunction(() => {
@@ -164,7 +167,10 @@ test.describe("cold mobile first paint diagnostics", () => {
           const sample = await result.jsonValue();
           if (!sample) throw new Error("Missing first-paint observation");
           samples.push(sample);
-          console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample }));
+          const coverage = await cdp.send("CSS.stopRuleUsageTracking");
+          const observedRules = coverage.ruleUsage.length;
+          const usedRules = coverage.ruleUsage.filter(rule => rule.used).length;
+          console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample, cssRules: { observedRules, usedRules } }));
         } finally {
           await context.close();
         }

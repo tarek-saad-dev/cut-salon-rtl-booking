@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { shouldAvoidSpeculativeWork } from "@/lib/performance/deviceBudget";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Calendar, Zap, Shield, Gem, Clock } from "lucide-react";
-import BarberPhoto from "./BarberPhoto";
 import HeroPicture from "./HeroPicture";
-import { listGlobalBarbers, resolveBarberPhotoUrl, resolveBarberDisplayName } from "@/lib/booking-api";
 import { isFirstSiteVisit } from "@/lib/campaignStorage";
 import { getActiveCampaign } from "@/config/campaigns";
 import { useLanguage } from "@/context/LanguageContext";
@@ -15,21 +12,12 @@ import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
 
 
-type HeroBarber = { id: number; name: string; image: string | null };
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, delay: i * 0.12, ease: [0.25, 0.46, 0.45, 0.94] as const },
-  }),
-};
+const HeroBarberStrip = lazy(() => import("./HeroBarberStrip"));
 
 const HeroSection = () => {
   const { lang, dir } = useLanguage();
   const t = landingCopy.hero;
-  const [barberStrip, setBarberStrip] = useState<HeroBarber[]>([]);
+  const [showBarberStrip, setShowBarberStrip] = useState(false);
   const [showLocationTrust, setShowLocationTrust] = useState(false);
   const displayHeading =
     lang === "ar"
@@ -43,28 +31,13 @@ const HeroSection = () => {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    if (shouldAvoidSpeculativeWork() || window.matchMedia("(max-width: 767px)").matches) return;
-    listGlobalBarbers()
-      .then((res) => {
-        if (cancelled) return;
-        setBarberStrip(
-          (res.data ?? [])
-            .filter((b) => b.isBookableOnline && b.id > 0)
-            .map((b) => ({
-              id: b.id,
-              name: resolveBarberDisplayName(b, lang),
-              image: resolveBarberPhotoUrl(b),
-            })),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setBarberStrip([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [lang]);
+    if (typeof window.matchMedia !== "function") return;
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const sync = () => setShowBarberStrip(desktop.matches && !shouldAvoidSpeculativeWork());
+    sync();
+    desktop.addEventListener("change", sync);
+    return () => desktop.removeEventListener("change", sync);
+  }, []);
 
   const pills = [
     { icon: Shield, title: tx(t.pillProsTitle, lang), sub: tx(t.pillProsSub, lang) },
@@ -109,11 +82,7 @@ const HeroSection = () => {
                 lang === "ar" ? "lg:text-right" : "lg:text-left"
               }`}
             >
-              <motion.div
-                custom={0}
-                variants={fadeUp}
-                initial={false}
-                animate="visible"
+              <div
                 className="flex flex-col items-center lg:items-start gap-2"
               >
                 <span className="cut-editorial-label hidden sm:inline">{tx(t.issueLabel, lang)}</span>
@@ -133,9 +102,9 @@ const HeroSection = () => {
                     <span className="text-cut-bronze/80 font-semibold">{tx(t.locationNew, lang)}</span>
                   </p>
                 )}
-              </motion.div>
+              </div>
 
-              <motion.h1 custom={1} variants={fadeUp} initial={false} animate="visible" className={displayHeading}>
+              <h1 className={displayHeading}>
                 <span
                   className={`cut-ar-hero-primary block text-[2.15rem] sm:text-[2.4rem] md:text-6xl lg:text-[4.5rem] text-cut-ivory tracking-tight ${
                     lang === "ar" ? "font-laxr" : "font-display"
@@ -146,23 +115,15 @@ const HeroSection = () => {
                 <span className="mt-3 block font-heading text-sm font-semibold leading-relaxed text-cut-ivory/80 md:text-lg">
                   {lang === "ar" ? "CUT Salon — صالون حلاقة رجالي في جليم وكامب شيزار، الإسكندرية" : "CUT Salon — Men’s barbershop in Gleem and Camp Caesar, Alexandria"}
                 </span>
-              </motion.h1>
+              </h1>
 
-              <motion.p
-                custom={2}
-                variants={fadeUp}
-                initial={false}
-                animate="visible"
+              <p
                 className="hidden md:block text-cut-ivory/70 text-sm md:text-base lg:text-lg max-w-md leading-[1.85]"
               >
                 {tx(t.body, lang)}
-              </motion.p>
+              </p>
 
-              <motion.div
-                custom={3}
-                variants={fadeUp}
-                initial={false}
-                animate="visible"
+              <div
                 className={`flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mt-1 ${
                   lang === "ar" ? "lg:justify-start" : "lg:justify-start"
                 }`}
@@ -188,21 +149,17 @@ const HeroSection = () => {
                   <Zap className="w-4 h-4 text-cut-bronze" />
                   {tx(t.nearestSlot, lang)}
                 </Link>
-              </motion.div>
+              </div>
 
-              <motion.div custom={3.5} variants={fadeUp} initial={false} animate="visible" className="hidden md:block w-full max-w-md">
+              <div className="hidden md:block w-full max-w-md">
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-cut-espresso/60 backdrop-blur-sm border border-cut-bronze/20">
                   <div className="w-2 h-2 rounded-full bg-cut-warm-beige animate-pulse flex-shrink-0" />
                   <p className="text-cut-ivory/55 text-xs flex-1">{tx(t.hint, lang)}</p>
                   <Zap className="w-3 h-3 text-cut-bronze/70 flex-shrink-0" />
                 </div>
-              </motion.div>
+              </div>
 
-              <motion.div
-                custom={4}
-                variants={fadeUp}
-                initial={false}
-                animate="visible"
+              <div
                 className="hidden md:grid grid-cols-3 gap-2 md:gap-3 w-full max-w-md mt-1"
               >
                 {pills.map((b) => (
@@ -219,49 +176,16 @@ const HeroSection = () => {
                     </p>
                   </div>
                 ))}
-              </motion.div>
+              </div>
             </div>
           </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.65, ease: "easeOut" }}
-          className="relative hidden md:block w-full pb-5 pt-3 lg:pb-8 lg:pt-5"
-        >
-          <div className="absolute top-0 right-0 bottom-0 w-16 md:w-20 z-20 bg-gradient-to-l from-cut-black to-transparent pointer-events-none" />
-          <div className="absolute top-0 left-0 bottom-0 w-16 md:w-20 z-20 bg-gradient-to-r from-cut-black to-transparent pointer-events-none" />
-
-          <div
-            className="flex gap-3 overflow-x-auto px-6 md:px-16 lg:px-24 scroll-smooth snap-x snap-mandatory scrollbar-hide"
-            aria-label={tx(t.barbersStripAria, lang)}
-            role="list"
-          >
-            {barberStrip.map((b, i) => (
-              <motion.button
-                key={b.id}
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("cut:book-barber", { detail: { name: b.name, image: b.image } }))
-                }
-                initial={{ opacity: 0, x: 30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.45, delay: 0.75 + i * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
-                whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="flex-shrink-0 snap-start flex items-center gap-3 px-4 py-3 w-[190px] md:w-[210px] rounded-2xl cursor-pointer cut-card-editorial hover:border-cut-bronze/40 hover:shadow-cut-glow transition-all duration-300"
-                role="listitem"
-              >
-                <div className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-cut-bronze/30">
-                  <BarberPhoto src={b.image} name={b.name} imgClassName="w-full h-full object-cover object-top" />
-                </div>
-                <div className={`flex-1 min-w-0 ${lang === "ar" ? "text-right" : "text-left"}`}>
-                  <p className="cut-ar-ui-title text-cut-ivory font-bold text-sm truncate">{b.name}</p>
-                  <p className="cut-ar-meta text-cut-ivory/45 text-xs mt-0.5">{tx(t.barberRole, lang)}</p>
-                </div>
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
+        {showBarberStrip ? (
+          <Suspense fallback={<div className="hidden md:block w-full pb-5 pt-3 lg:pb-8 lg:pt-5" aria-hidden />}>
+            <HeroBarberStrip />
+          </Suspense>
+        ) : <div className="hidden md:block w-full pb-5 pt-3 lg:pb-8 lg:pt-5" aria-hidden />}
       </div>
     </section>
   );
