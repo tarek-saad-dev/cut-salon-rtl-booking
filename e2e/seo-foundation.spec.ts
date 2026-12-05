@@ -216,3 +216,31 @@ test("mobile navigation opens on demand, closes with Escape and restores focus",
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });
+
+test("constrained visitor keeps the campaign announcement without decorative startup", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: { effectiveType: "2g", saveData: true } });
+  });
+  await page.goto("/", { waitUntil: "load" });
+  const announcement = page.locator("[data-cut-campaign-bar]");
+  await expect(announcement).toBeVisible();
+  await expect(announcement).toBeEnabled();
+  await page.waitForTimeout(2800);
+  await expect(page.locator("[data-campaign-celebration]")).toHaveCount(0);
+  await expect(announcement).toBeEnabled();
+});
+
+test("capable visitor retains optional decorative animation after load", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: { effectiveType: "4g", saveData: false } });
+    Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 8 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 8 });
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "load" });
+  const celebration = page.locator("[data-campaign-celebration]");
+  await expect(celebration).toBeVisible({ timeout: 8000 });
+  await expect(celebration).toHaveCSS("position", "fixed");
+  await expect(celebration).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator("[data-cut-campaign-bar]")).toBeEnabled();
+});
