@@ -1,0 +1,5 @@
+# Production delivery evidence (#117)
+
+Standalone path-scoped PR job uses existing curl and Node only; no npm install, no build, no production credentials, no SSH, no redirects or persisted body files. Six fixed public GETs plus up to two static assets each with compressed and identity encoding (maximum ten GETs). Home HTML is parsed in bounded process memory only to discover first local Next CSS/JS; never log HTML, cookies, auth or raw errors. Report selected headers, negotiated HTTP protocol, curl body bytes and TTFB. Check /book no-store separately before recommending cache changes. Public endpoint may be inaccessible from hosted runner; report failures without retry storms. This is a single regional CI observation, not VPS upstream timing or real-user latency.
+
+For VPS follow-up: compare public and local upstream using the delivery audit in #114; inspect existing nginx config locally without exposing credentials, compression modules and HTTP/2 support, active service directory, memory and disk. Do not edit Nginx or production until actual evidence and rollback exist. No deployment from this branch.
