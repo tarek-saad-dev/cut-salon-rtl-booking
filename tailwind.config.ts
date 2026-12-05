@@ -10,6 +10,11 @@ export default {
     // Test fixtures are never delivered as application UI.
     "!./src/**/*.{test,spec}.{ts,tsx}",
     "!./src/**/__tests__/**",
+    // Dormant legacy prototypes: prebuild fails if live source references them.
+    "!./src/components/CutClubHero.tsx",
+    "!./src/components/CutClubTierJourney.tsx",
+    "!./src/components/CutClubRewardGiftMilestones.tsx",
+    "!./src/components/CutClubProgressEncourage.tsx",
   ],
   prefix: "",
   theme: {
