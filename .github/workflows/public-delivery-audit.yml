@@ -1,0 +1,28 @@
+name: Public Delivery Audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/public-delivery-probe.mjs'
+      - 'scripts/public-delivery-probe.test.mjs'
+      - '.github/workflows/public-delivery-audit.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cut-delivery-audit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test allowlist and parsing
+        run: node --test scripts/public-delivery-probe.test.mjs
+      - name: Bounded public GET evidence
+        run: node scripts/public-delivery-probe.mjs
