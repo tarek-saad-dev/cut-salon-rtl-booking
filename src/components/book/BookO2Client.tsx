@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MapPin, Scissors, Zap } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BookFlowChrome } from "@/components/book/BookFlowChrome";
@@ -10,13 +10,7 @@ import {
   stepOrderIndex,
 } from "@/components/book/bookStepMotion";
 import BranchPicker from "@/components/BranchPicker";
-import BookingServiceSelect from "@/components/BookingServiceSelect";
-import BookingCalendar from "@/components/BookingCalendar";
-import BookingTimeSlots from "@/components/BookingTimeSlots";
-import BookingMultiBranchTimeSlots, {
-  type MultiBranchFilter,
-} from "@/components/BookingMultiBranchTimeSlots";
-import BookingReviewStep from "@/components/BookingReviewStep";
+import type { MultiBranchFilter } from "@/components/BookingMultiBranchTimeSlots";
 import { BookingNavFooter } from "@/components/BookingNavFooter";
 import { useLanguage } from "@/context/LanguageContext";
 import { useBookO2Session, type BookO2Step } from "@/hooks/useBookO2Session";
@@ -24,6 +18,13 @@ import type { PublicBranch } from "@/lib/booking-api";
 import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
 import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
 import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
+
+// Only mount and load later-stage UI when the session actually reaches it.
+const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
+const BookingCalendar = lazy(() => import("@/components/BookingCalendar"));
+const BookingTimeSlots = lazy(() => import("@/components/BookingTimeSlots"));
+const BookingMultiBranchTimeSlots = lazy(() => import("@/components/BookingMultiBranchTimeSlots"));
+const BookingReviewStep = lazy(() => import("@/components/BookingReviewStep"));
 
 function stepIndex(step: BookO2Step, visible: BookO2Step[]) {
   const i = visible.indexOf(step);
@@ -174,6 +175,7 @@ export default function BookO2Client() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={s.step}
+            data-book-step={s.step}
             variants={stepMotion}
             initial="initial"
             animate="animate"
@@ -181,6 +183,14 @@ export default function BookO2Client() {
             className="origin-top will-change-transform"
             style={{ transformStyle: "preserve-3d" }}
           >
+            <Suspense fallback={
+              <div aria-busy="true" className="min-h-44 space-y-3">
+                <SkeletonRows />
+                <p role="status" className="text-center text-sm text-cut-black/60">
+                  {ar ? "جارٍ تحميل الخطوة…" : "Loading this step…"}
+                </p>
+              </div>
+            }>
             {s.step === "intent" ? (
               <IntentStep
                 ar={ar}
@@ -502,6 +512,7 @@ export default function BookO2Client() {
                 onBack={goBack}
               />
             ) : null}
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </div>
@@ -557,6 +568,7 @@ function IntentStep({
             <button
               key={card.key}
               type="button"
+              data-book-intent={card.key}
               onClick={card.onClick}
               className="flex w-full min-h-[3.75rem] items-center gap-3 rounded-xl border border-cut-black/10 bg-cut-ivory/90 px-3 py-2.5 text-start transition hover:border-cut-burgundy/30 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cut-burgundy md:items-start md:gap-4 md:rounded-2xl md:px-4 md:py-5"
             >

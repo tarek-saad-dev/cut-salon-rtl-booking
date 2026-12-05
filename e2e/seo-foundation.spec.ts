@@ -175,7 +175,7 @@ test.describe("cold mobile first paint diagnostics", () => {
           const observedRules = coverage.ruleUsage.length;
           const usedRules = coverage.ruleUsage.filter(rule => rule.used).length;
           const usage = [...sheets.entries()]
-            .filter(([, sheet]) => /\\.css(?:\\?|$)/.test(sheet.sourceURL))
+            .filter(([, sheet]) => /\.css(?:\?|$)/.test(sheet.sourceURL))
             .map(([id, sheet]) => {
               const ranges = coverage.ruleUsage.filter(rule => rule.styleSheetId === id && rule.used)
                 .map(rule => [rule.startOffset, rule.endOffset]).sort((a, b) => a[0] - b[0]);
@@ -216,3 +216,72 @@ test("mobile navigation opens on demand, closes with Escape and restores focus",
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });
+
+test("public hero assets have bounded cache lifetime while booking stays private", async ({ request }) => {
+  for (const path of ["/hero-1280.webp", "/hero-1672.webp", "/hero_vertical-480.webp", "/hero_vertical-941.webp"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(/^image\/webp/);
+    const cache = response.headers()["cache-control"] ?? "";
+    expect(cache).toContain("public");
+    expect(cache).toMatch(/(?:^|,\s*)max-age=86400(?:,|$)/);
+    expect(cache).not.toContain("immutable");
+  }
+  const booking = await request.get("/book", { maxRedirects: 0 });
+  expect(booking.status()).toBe(200);
+  expect(booking.headers()["cache-control"]).toContain("no-store");
+});
+
+test("booking intent remains available and branch navigation does not require later UI", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/book", { waitUntil: "domcontentloaded" });
+  const intent = page.locator('[data-book-step="intent"]');
+  await expect(intent.locator("[data-book-intent]")).toHaveCount(3);
+  await expect(intent.locator('[data-book-intent="branch"]')).toBeVisible();
+  await intent.locator('[data-book-intent="branch"]').click();
+  await expect(page).toHaveURL(/mode=branch/);
+  await expect(page.locator('[data-book-step="branch"]')).toBeVisible();
+  await page.goto("/book?mode=nearest&branch=GLEEM", { waitUntil: "domcontentloaded" });
+  await expect(page.locator('[data-book-step="services"]')).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
+});
+
+for (const profile of [{kbps:400, latency:400, connectionType:"cellular3g" as const}, {kbps:128, latency:800, connectionType:"cellular2g" as const}]) {
+  test("cold booking entry diagnostics at " + profile.kbps + " Kbps", async ({ browser }) => {
+    test.setTimeout(300_000);
+    const samples: number[] = [];
+    for (let i=0; i<3; i++) {
+      const context=await browser.newContext({ viewport:{width:360,height:800}, deviceScaleFactor:2, isMobile:true, hasTouch:true, serviceWorkers:"block" });
+      try {
+        await context.route("**/*", route => {
+          const req=route.request();
+          return new URL(req.url()).origin===origin && ["GET","HEAD"].includes(req.method()) ? route.continue() : route.abort();
+        });
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        await cdp.send("Network.enable");
+        await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});
+        await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:profile.latency,downloadThroughput:profile.kbps*1000/8,uploadThroughput:64000/8,connectionType:profile.connectionType});
+        await cdp.send("Emulation.setCPUThrottlingRate",{rate:6});
+        await page.goto(origin+"/book",{waitUntil:"commit",timeout:90000});
+        const result=await page.waitForFunction(()=>{
+          const button=document.querySelector<HTMLButtonElement>('[data-book-intent="branch"]');
+          if(!button || button.disabled) return null;
+          const style=getComputedStyle(button), rect=button.getBoundingClientRect();
+          const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+          if(style.display!=="flex" || style.visibility!=="visible" || !rect.width || !rect.height || x<0 || y<0 || x>=innerWidth || y>=innerHeight || !button.contains(document.elementFromPoint(x,y)))return null;
+          for(let el:HTMLElement|null=button;el;el=el.parentElement)if(Number(getComputedStyle(el).opacity)<0.9)return null;
+          const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const transfer=(pattern:RegExp)=>resources.filter(r=>pattern.test(new URL(r.name).pathname)).reduce((sum,r)=>sum+r.transferSize,0);
+          return { intentMs:Math.round(performance.now()), completedCssBytes:transfer(/\.css$/), completedJsBytes:transfer(/\.js$/) };
+        },undefined,{timeout:90000});
+        const sample=await result.jsonValue();
+        if(!sample)throw new Error("Missing booking entry observation");
+        samples.push(sample.intentMs);
+        console.log("CUT_BOOK_PERF_SAMPLE "+JSON.stringify({profile,sample:i+1,...sample}));
+      } finally { await context.close(); }
+    }
+    samples.sort((a,b)=>a-b);
+    console.log("CUT_BOOK_PERF_MEDIAN "+JSON.stringify({profile,cpuSlowdown:6,medianIntentMs:samples[1]}));
+  });
+}
