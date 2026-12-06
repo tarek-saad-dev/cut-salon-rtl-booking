@@ -285,3 +285,106 @@ for (const profile of [{kbps:400, latency:400, connectionType:"cellular3g" as co
     console.log("CUT_BOOK_PERF_MEDIAN "+JSON.stringify({profile,cpuSlowdown:6,medianIntentMs:samples[1]}));
   });
 }
+
+test("mocked booking journey loads service, calendar, slot and review steps and permits editing", async ({ page }) => {
+  // Only synthetic responses at the reserved fixture origin. All other external
+  // requests and all unmatched non-GET/HEAD requests are blocked, including create.
+  const fixtureOrigin = "https://seo-fixture.invalid";
+  const service = { id: 902, name: "Fixture Haircut", nameAr: "حلاقة اختبار", nameEn: "Fixture Haircut", price: 237, durationMinutes: 45, categoryName: "Hair", isBookableOnline: true };
+  const branch = { branchCode: "GLEEM", branchName: "Fixture Gleem", timeZone: "Africa/Cairo" };
+  let availabilityReads = 0;
+  let planReads = 0;
+  let forbiddenWrites = 0;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    if (url.origin === origin && ["GET", "HEAD"].includes(method)) return route.continue();
+    if (url.origin !== fixtureOrigin) return route.abort();
+    const headers = {
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": request.headers()["access-control-request-headers"] || "content-type, accept",
+      "access-control-expose-headers": "x-booking-contract-version",
+      "x-booking-contract-version": "booking-public-v1",
+    };
+    const respond = (json: object) => route.fulfill({ status: 200, headers, json });
+    const path = url.pathname;
+    const supported = ["/api/public/booking/v2/bootstrap", "/api/public/booking/v2/availability", "/api/public/booking/plan"];
+    if (method === "OPTIONS" && supported.includes(path)) return route.fulfill({ status: 204, headers });
+    if (method === "GET" && path === supported[0]) {
+      return respond({ ok: true, branches: [branch], services: [service], employees: [{ employeeId: 901, name: "Fixture Barber", branchCodes: ["GLEEM"], serviceIds: [902], isBookableOnline: true }], settings: { allowSpecificBarber: true, allowNearestBarber: true, slotIntervalMinutes: 15, minNoticeMinutes: 0, maxBookingDaysAhead: 14 } });
+    }
+    if (method === "POST" && path === supported[1]) {
+      availabilityReads++;
+      const body = request.postDataJSON();
+      const from = new Date(body.fromBusinessDate + "T12:00:00Z");
+      const to = new Date(body.toBusinessDate + "T12:00:00Z");
+      const days = [];
+      for (let i = 0; i < 14; i++) {
+        const date = new Date(from.getTime() + i * 86400000);
+        if (!Number.isFinite(date.getTime()) || date > to) break;
+        days.push({ businessDate: date.toISOString().slice(0, 10), branchCode: "GLEEM", employeeId: 901, empName: "Fixture Barber", isAvailable: true, freeRanges: [{ startMin: 540, endMin: 1380 }] });
+      }
+      return respond({ ok: true, days, slotIntervalMinutes: 15, generatedAtMs: Date.now() });
+    }
+    if (method === "POST" && path === supported[2]) {
+      planReads++;
+      const body = request.postDataJSON();
+      expect(body.branchCode).toBe("GLEEM");
+      expect(body.serviceIds).toEqual([902]);
+      expect(body.customer.name).toBe("Fixture Customer");
+      expect(body.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(body.time).toMatch(/^\d{2}:\d{2}$/);
+      return respond({ ok: true, plan: { contractVersion: "booking-plan-v1", branch, barber: { empId: 901, nameAr: "Fixture Barber" }, date: body.date, time: body.time, dayOffset: body.dayOffset ?? 0, services: [{ serviceId: 902, nameAr: service.nameAr, price: 237, durationMinutes: 45 }], totalDurationMinutes: 45, total: 237, planToken: "fixture_only_plan", planFingerprint: "fixture_only_fingerprint" } });
+    }
+    if (method === "POST") forbiddenWrites++;
+    return route.abort();
+  });
+
+  await page.goto("/book?mode=nearest&branch=GLEEM", { waitUntil: "domcontentloaded" });
+  const services = page.locator('[data-service-step="ready"]');
+  await expect(services).toBeVisible();
+  const card = services.locator("[data-service-card]").first();
+  await expect(card).toBeVisible();
+  await card.click();
+  await expect(card).toHaveAttribute("data-selected", "true");
+  await services.locator("[data-cart-continue]:visible").click();
+  const schedule = page.locator('[data-book-step="schedule"]');
+  await expect(schedule).toBeVisible();
+  const day = schedule.locator('button[aria-pressed]:enabled').first();
+  // At month-end the available days may start next month.
+  await expect(schedule.locator('button[aria-label]').first()).toBeVisible();
+  if (await day.count() === 0) {
+    const next = schedule.locator('button[aria-label]:enabled').last();
+    await next.click();
+  }
+  await expect(day).toBeVisible();
+  await day.click();
+  const slot = page.locator('#book-o2-time-slots button[aria-pressed]:enabled').first();
+  await expect(slot).toBeVisible();
+  await slot.click();
+  const details = page.locator('[data-book-step="details"]');
+  await details.locator("#o2-phone").fill("01000000000");
+  await details.locator("#o2-name").fill("Fixture Customer");
+  await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
+  const review = page.locator('[data-booking-surface="review"]');
+  await expect(review).toBeVisible();
+  await expect(review.locator('[data-review-row="service"]')).toContainText("حلاقة اختبار");
+  await expect(review.locator('[data-review-row="customer"]')).toContainText("Fixture Customer");
+  await expect(review.locator('[data-review-row="appointment"]')).toContainText(/\d{2}:\d{2}/);
+  await expect(review).toContainText("237");
+  await review.locator('[data-review-row="customer"] button').click();
+  await expect(details.locator("#o2-name")).toHaveValue("Fixture Customer");
+  await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
+  await expect(review).toBeVisible();
+  await review.locator('[data-review-row="appointment"] button').click();
+  await expect(schedule).toBeVisible();
+  await expect(schedule.locator('button[aria-pressed]:enabled').first()).toBeVisible();
+  expect(availabilityReads).toBeGreaterThan(0);
+  expect(planReads).toBeGreaterThanOrEqual(2);
+  expect(forbiddenWrites).toBe(0);
+  // Intentionally never submit a booking.
+});
