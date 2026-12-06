@@ -1,19 +1,82 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
+import {rewardPurchaseRequest,rewardPurchaseResponse} from "@/lib/club/rewardPurchaseContract";
+import type {z} from "zod";
 import {Coins,Gift,LockKeyhole,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
 type Reward={
   id:number;nameAr:string;nameEn:string;description:string;priceCoins:number;
   serviceId:number|null;stockState:"available"|"out_of_stock";
   expiresAfterDays:number|null;canAfford:boolean|null;
-  serviceMappingReady:boolean;purchaseAvailable:false;
+  serviceMappingReady:boolean;purchaseAvailable:boolean;
 };
-type Catalog={ok:true;balance:number|null;purchaseEnabled:false;items:Reward[]};
+type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[]};
+type Attempt=z.infer<typeof rewardPurchaseRequest>&{nameAr:string};
+type Receipt=z.infer<typeof rewardPurchaseResponse>["receipt"];
+const canPurchase=(catalog:Catalog|null,item:Reward)=>catalog?.purchaseEnabled===true&&item.purchaseAvailable===true&&
+  item.serviceMappingReady===true&&item.stockState==="available"&&item.canAfford===true&&
+  catalog.balance!==null&&catalog.balance>=item.priceCoins&&
+  rewardPurchaseRequest.safeParse({itemId:item.id,expectedCoins:item.priceCoins,idempotencyKey:"CATALOG_VALIDATION_ONLY_1"}).success;
 const coins=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n);
 export default function RewardsMarketplace(){
   const [catalog,setCatalog]=useState<Catalog|null>(null);
   const [status,setStatus]=useState<"loading"|"ready"|"sign-in"|"error">("loading");
   const [selected,setSelected]=useState<number|null>(null);
   const [reload,setReload]=useState(0);
+  const [confirmation,setConfirmation]=useState<Reward|null>(null);
+  const [pending,setPending]=useState<Attempt|null>(null);
+  const [receipt,setReceipt]=useState<Receipt|null>(null);
+  const [revealed,setRevealed]=useState(false);
+  const [sending,setSending]=useState(false);
+  const [purchaseError,setPurchaseError]=useState(false);
+  const attemptRef=useRef<Attempt|null>(null);
+  const sendingRef=useRef(false);
+  const completedRef=useRef(false);
+  const locked=!!pending||!!receipt||sending;
+
+  // This UI is reachable only with future server-issued readiness.
+  // The current BFF catalog contract still rejects purchaseEnabled:true.
+  // Do not persist a voucher, session or pending command in browser storage.
+  async function sendPurchase(attempt:Attempt){
+    if(sendingRef.current||completedRef.current||attemptRef.current!==attempt)return;
+    sendingRef.current=true;setSending(true);setPurchaseError(false);
+    try{
+      const {itemId,expectedCoins,idempotencyKey}=attempt;
+      const r=await fetch("/api/club/rewards/purchase",{
+        method:"POST",credentials:"same-origin",cache:"no-store",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({itemId,expectedCoins,idempotencyKey}),
+      });
+      if(!r.ok)throw Error("PURCHASE_UNCONFIRMED");
+      const parsed=rewardPurchaseResponse.safeParse(await r.json());
+      if(!parsed.success||parsed.data.receipt.itemId!==itemId||parsed.data.receipt.coinsCharged!==expectedCoins)
+        throw Error("PURCHASE_UNCONFIRMED");
+      completedRef.current=true;
+      setReceipt(parsed.data.receipt);setPending(null);setConfirmation(null);setRevealed(false);
+    }catch{
+      // A lost response may follow a committed transaction. Keep the exact
+      // amount/item/key; no fresh attempt or automatic repeated spending.
+      setPurchaseError(true);
+    }finally{sendingRef.current=false;setSending(false);}
+  }
+  function confirmPurchase(){
+    if(!confirmation||attemptRef.current||!canPurchase(catalog,confirmation))return;
+    const current=catalog?.items.find(x=>x.id===confirmation.id);
+    if(!current||current.priceCoins!==confirmation.priceCoins||!canPurchase(catalog,current))return;
+    if(typeof globalThis.crypto?.randomUUID!=="function"){setPurchaseError(true);return;}
+    const data=rewardPurchaseRequest.safeParse({
+      itemId:current.id,expectedCoins:current.priceCoins,idempotencyKey:globalThis.crypto.randomUUID(),
+    });
+    if(!data.success){setPurchaseError(true);return;}
+    const attempt:Attempt={...data.data,nameAr:current.nameAr};
+    attemptRef.current=attempt;setPending(attempt);setConfirmation(null);
+    void sendPurchase(attempt);
+  }
+  function refreshCatalog(){
+    if(sendingRef.current||(attemptRef.current&&!completedRef.current))return;
+    attemptRef.current=null;completedRef.current=false;
+    setReceipt(null);setRevealed(false);setConfirmation(null);setPurchaseError(false);
+    setReload(n=>n+1);
+  }
   useEffect(()=>{
     const controller=new AbortController();
     setStatus("loading");
@@ -36,9 +99,9 @@ export default function RewardsMarketplace(){
       <div>
         <p dir="ltr" lang="en" className="text-xs font-black tracking-[.22em] text-[#dec1a8]">CUT CLUB / REWARDS</p>
         <h1 className="mt-2 text-2xl font-black sm:text-3xl">مكافآتك تستنى زيارتك</h1>
-        <p className="mt-3 text-sm leading-7 text-[#c4b1a2]">مكافآت CUT CLUB وأسعارها الحقيقية من الكاشير. استبدال النقاط بمكافآت هيتاح بعد اكتمال الربط المالي.</p>
+        <p className="mt-3 text-sm leading-7 text-[#c4b1a2]">مكافآت CUT CLUB وأسعارها الحقيقية من الكاشير. {catalog?.purchaseEnabled===true?"اختار مكافأتك وراجع عدد النقاط قبل التأكيد.":"استبدال النقاط بمكافآت هيتاح بعد اكتمال الربط المالي."}</p>
       </div>
-      <button type="button" onClick={()=>setReload(n=>n+1)}
+      <button type="button" onClick={refreshCatalog} disabled={!!pending||sending}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d5bba3]/25 px-4 text-sm font-bold text-[#ebd0b5] hover:bg-white/5">
         <RefreshCw size={16} className={status==="loading"?"animate-spin":""}/> تحديث
       </button>
@@ -48,8 +111,32 @@ export default function RewardsMarketplace(){
         <div><p className="text-xs text-[#c9b5a4]">رصيد CUT Coins</p>
           <p className="mt-1 text-2xl font-black tabular-nums">{catalog.balance===null?"غير متاح":coins(catalog.balance)+" CC"}</p></div>
       </div>
-      <span className="rounded-full border border-[#f0ca9a]/25 px-3 py-1.5 text-xs font-semibold text-[#eacaaa]">متجر للعرض — الشراء قيد التجهيز</span>
+      <span className="rounded-full border border-[#f0ca9a]/25 px-3 py-1.5 text-xs font-semibold text-[#eacaaa]">{catalog.purchaseEnabled===true?"المكافآت المتاحة":"متجر للعرض — الشراء قيد التجهيز"}</span>
     </div>}
+    {confirmation&&!locked&&<section aria-label="تأكيد شراء المكافأة" className="space-y-3 rounded-2xl border border-[#dec1a8]/25 bg-[#24141d] p-5">
+      <h2 className="text-lg font-bold">تأكيد شراء {confirmation.nameAr}</h2>
+      <p className="text-sm leading-6">هيتم خصم {coins(confirmation.priceCoins)} CC من رصيدك.</p>
+      {purchaseError&&<p role="alert">تعذر بدء الشراء بأمان. جرّب تحديث الصفحة.</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={confirmPurchase} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">تأكيد الخصم</button>
+        <button type="button" onClick={()=>{setConfirmation(null);setPurchaseError(false);}} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">إلغاء</button>
+      </div>
+    </section>}
+    {pending&&<section aria-label="متابعة عملية الشراء" className="space-y-3 rounded-2xl border border-[#dec1a8]/25 p-5">
+      <h2 className="font-bold">{pending.nameAr} — {coins(pending.expectedCoins)} CC</h2>
+      {sending?<p role="status">جاري التحقق من عملية الشراء…</p>:<><p role="alert">لم نتأكد من نتيجة الطلب. أعد التحقق من نفس العملية، ومتبدأش شراء جديد.</p>
+        <button type="button" disabled={sending} onClick={()=>void sendPurchase(pending)} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">إعادة التحقق من الطلب</button></>}
+    </section>}
+    {receipt&&<section aria-label="إيصال شراء المكافأة" className="space-y-3 rounded-2xl border border-[#dec1a8]/25 bg-[#24141d] p-5">
+      <h2 role="status" className="text-lg font-bold">تم شراء المكافأة</h2>
+      <p>تم خصم {coins(receipt.coinsCharged)} CC</p>
+      <p>رصيدك بعد العملية: {coins(receipt.balanceAfter)} CC</p>
+      <p className="text-xs text-[#c4b1a2]">الرصيد أعلاه هو نتيجة هذه العملية. حدّث المتجر لمعرفة الرصيد الحالي.</p>
+      <button type="button" onClick={()=>setRevealed(v=>!v)} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">{revealed?"إخفاء كود القسيمة":"إظهار كود القسيمة"}</button>
+      {revealed&&<p dir="ltr" className="break-all select-all rounded-xl bg-black/25 p-3 font-mono text-sm">{receipt.voucherCode}</p>}
+      <p className="text-xs">اعرض الكود على موظف الكاشير عند استخدام المكافأة.</p>
+      <button type="button" onClick={refreshCatalog} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">تحديث الرصيد والمتجر</button>
+    </section>}
     {status==="loading"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-10 text-center text-sm text-[#dec1aa]">جاري تحميل المكافآت من CUT Salon…</div>}
     {status==="sign-in"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-8 text-center">
       <LockKeyhole className="mx-auto text-[#debd9e]" size={30}/>
@@ -84,16 +171,20 @@ export default function RewardsMarketplace(){
             {item.expiresAfterDays!==null&&<span className="block">صلاحية القسيمة بعد الشراء: {item.expiresAfterDays} يوم.</span>}
             {!item.serviceMappingReady&&<span className="block text-amber-200">ربط الخدمة بالكاشير تحت المراجعة.</span>}
           </p>}
+          {canPurchase(catalog,item)?<button type="button" disabled={locked||!!confirmation}
+            onClick={()=>{if(!attemptRef.current){setConfirmation(item);setPurchaseError(false);}}}
+            aria-label={"شراء "+item.nameAr}
+            className="min-h-11 w-full rounded-xl bg-[#ead1b7] px-4 text-sm font-bold text-[#27131b] disabled:opacity-50">شراء المكافأة</button>:
           <button type="button" disabled aria-label={"شراء "+item.nameAr+" غير متاح حاليًا"}
             className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#614a48]/50 px-4 text-sm font-bold text-[#d8c4b6]/70">
-            <LockKeyhole size={15}/> الشراء قريبًا
-          </button>
+            <LockKeyhole size={15}/> {catalog.purchaseEnabled===true?"غير متاح":"الشراء قريبًا"}
+          </button>}
         </div>
       </article>)}
     </div>}
     <div className="flex items-start gap-2 rounded-xl border border-[#d9bca4]/15 bg-[#d9bca4]/5 p-4 text-xs leading-6 text-[#c9b7a8]">
       <ShieldCheck size={18} className="mt-1 shrink-0"/>
-      لن يتم خصم أي Coins أو إنشاء قسيمة من الصفحة دي قبل اعتماد نظام الشراء الآمن وربطه بالفواتير.
+      {catalog?.purchaseEnabled===true?"راجع عدد النقاط قبل التأكيد. لا تعِد الشراء إذا كانت نتيجة طلبك غير مؤكدة.":"لن يتم خصم أي Coins أو إنشاء قسيمة من الصفحة دي قبل اعتماد نظام الشراء الآمن وربطه بالفواتير."}
     </div>
   </section>;
 }

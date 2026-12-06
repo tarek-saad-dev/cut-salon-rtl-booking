@@ -39,3 +39,48 @@ describe("CUT CLUB read-only reward storefront",()=>{
     expect(screen.queryByRole("heading",{name:"ماسك وجه"})).not.toBeInTheDocument();
   });
 });
+
+describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
+  const ready=()=>({ok:true,status:200,json:async()=>({ok:true,balance:250,purchaseEnabled:true,items:[{...reward,purchaseAvailable:true}]})});
+  const code="CUT-"+"B".repeat(40);
+  const receipt={ok:true,replayed:true,receipt:{itemId:15,inventoryId:8,coinsCharged:30,balanceAfter:220,voucherCode:code}};
+  const key="12345678-1234-4123-8123-123456789abc";
+  afterEach(()=>vi.unstubAllGlobals());
+  it("requires explicit consent; cancellation sends no mutation",async()=>{
+    const fetchMock=vi.fn().mockResolvedValue(ready());
+    vi.stubGlobal("fetch",fetchMock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"شراء ماسك وجه"}));
+    expect(screen.getByText("هيتم خصم ٣٠ CC من رصيدك.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"إلغاء"}));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("retains exactly the same command on a lost response; no new purchase while uncertain; reveals receipt code only on click",async()=>{
+    vi.stubGlobal("crypto",{randomUUID:vi.fn(()=>key)});
+    const fetchMock=vi.fn().mockResolvedValueOnce(ready()).mockRejectedValueOnce(Error("network"))
+      .mockResolvedValueOnce({ok:true,status:200,json:async()=>receipt});
+    vi.stubGlobal("fetch",fetchMock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"شراء ماسك وجه"}));
+    fireEvent.click(screen.getByRole("button",{name:"تأكيد الخصم"}));
+    const retry=await screen.findByRole("button",{name:"إعادة التحقق من الطلب"});
+    expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeDisabled();
+    expect(screen.getByRole("button",{name:"تحديث",exact:true})).toBeDisabled();
+    fireEvent.click(retry);
+    expect(await screen.findByText("تم شراء المكافأة")).toBeInTheDocument();
+    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[2][1].body);
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({itemId:15,expectedCoins:30,idempotencyKey:key});
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"إظهار كود القسيمة"}));
+    expect(screen.getByText(code)).toBeInTheDocument();
+  });
+  it("treats a mismatched success receipt as uncertain, not a completed purchase",async()=>{
+    vi.stubGlobal("crypto",{randomUUID:vi.fn(()=>key)});
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce({ok:true,status:200,json:async()=>({...receipt,receipt:{...receipt.receipt,coinsCharged:31}})}));
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"شراء ماسك وجه"}));
+    fireEvent.click(screen.getByRole("button",{name:"تأكيد الخصم"}));
+    expect(await screen.findByRole("button",{name:"إعادة التحقق من الطلب"})).toBeInTheDocument();
+    expect(screen.queryByText("تم شراء المكافأة")).not.toBeInTheDocument();
+  });
+});
