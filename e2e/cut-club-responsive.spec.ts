@@ -64,3 +64,67 @@ test("private club deep links require login and noindex", async ({ page }) => {
   await page.goto("/club/invalid-area");
   await expect(page.getByText(/404|not found/i)).toBeVisible();
 });
+
+/** Runs only against the isolated fixture server; real BFF and server-rendered gateway, synthetic upstream. */
+const fixtureBase = "http://127.0.0.1:3113";
+async function blockFixtureOutbound(page: Page) {
+  await page.context().route("**/*", route => new URL(route.request().url()).origin === fixtureBase ? route.continue() : route.abort());
+}
+async function fixtureMember(page: Page, tokenChar: string) {
+  await page.context().addCookies([{
+    name: "__Host-cutclub_session", value: tokenChar.repeat(43),
+    url: fixtureBase + "/", secure: true, httpOnly: true, sameSite: "Strict",
+  }]);
+}
+for (const [index, viewport] of [{width:360,height:640},{width:390,height:844},{width:1440,height:900}].entries()) {
+  test("@referral-fixture explicit activation, counts, sharing and layout " + viewport.width, async ({page, context}) => {
+    test.skip(!process.env.CUT_CLUB_BROWSER_TEST, "requires dedicated local fixture server");
+    await page.setViewportSize(viewport);
+    await blockFixtureOutbound(page);
+    await context.grantPermissions(["clipboard-read","clipboard-write"], {origin:fixtureBase});
+    await fixtureMember(page, ["A","B","C"][index]);
+    const requests: string[] = [];
+    page.on("request", req => { if (new URL(req.url()).pathname === "/api/club/referrals") requests.push(req.method()); });
+    await page.goto("/club/referrals");
+    const panel = page.getByRole("region",{name:"دعواتك وإحالاتك"});
+    await expect(panel.getByText("كود الإحالة غير مفعّل.")).toBeVisible();
+    expect(requests).toEqual(["GET"]);
+    await noOverflow(page);
+    const activation = panel.getByRole("button",{name:"تفعيل كود الإحالة"});
+    await activation.click();
+    const code = "CUT-" + "AB".repeat(12);
+    await expect(panel.getByText(code,{exact:true})).toBeVisible();
+    expect(requests).toEqual(["GET","POST"]);
+    await expect(panel.getByRole("button",{name:"تفعيل كود الإحالة"})).toHaveCount(0);
+    for (const [label,value] of [["الإحالات الناجحة","3"],["قسائم الإحالة المتاحة","2"],["قسائم الإحالة المستخدمة","1"]]) {
+      await expect(panel.locator("dl > div").filter({hasText:label}).locator("dd")).toHaveText(value);
+    }
+    await panel.getByRole("button",{name:"نسخ الكود"}).click();
+    await expect(panel.getByRole("button",{name:"تم النسخ"})).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+    const href = await panel.getByRole("link",{name:"مشاركة واتساب"}).getAttribute("href");
+    const share = new URL(href!);
+    expect(share.origin).toBe("https://wa.me");
+    expect(share.searchParams.get("text")).toContain(code);
+    await noOverflow(page);
+  });
+}
+test("@referral-fixture disabled program and guest never show financial promises or send mutations", async ({page}) => {
+  test.skip(!process.env.CUT_CLUB_BROWSER_TEST, "requires dedicated local fixture server");
+  await page.setViewportSize({width:390,height:844});
+  await blockFixtureOutbound(page);
+  const mutations: string[] = [];
+  page.on("request",req=>{if(new URL(req.url()).pathname==="/api/club/referrals" && req.method()!=="GET") mutations.push(req.method());});
+  await page.goto("/club/referrals");
+  await expect(page.getByLabel("رقم الموبايل")).toBeVisible();
+  await expect(page.getByText(/خصم 50%/)).toHaveCount(0);
+  await fixtureMember(page,"D");
+  await page.goto("/club/referrals");
+  const panel = page.getByRole("region",{name:"دعواتك وإحالاتك"});
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel.getByText(/خصم 50%/)).toHaveCount(0);
+  await expect(panel.getByRole("button",{name:"تفعيل كود الإحالة"})).toHaveCount(0);
+  await expect(panel.getByRole("link",{name:"مشاركة واتساب"})).toHaveCount(0);
+  expect(mutations).toEqual([]);
+  await noOverflow(page);
+});
