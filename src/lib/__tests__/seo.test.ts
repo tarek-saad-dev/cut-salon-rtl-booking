@@ -3,12 +3,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import ts from "typescript";
 import sitemap from "@/app/sitemap";
 import { CANONICAL_ORIGIN, publicPageMetadata } from "@/lib/seo";
+import { localizedRoutes, languageAlternates } from "@/lib/localizedRoutes";
 
 const source = (path: string) => readFileSync(`src/app/${path}`, "utf8");
 
 describe("technical SEO policy", () => {
   it("lists exactly the existing public canonical landing URLs without fake dates", () => {
-    expect(sitemap()).toEqual(["/", "/prices", "/book", "/offers/november-protein", "/cut-club"].map(path => ({
+    expect(sitemap()).toEqual(["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom", ...Object.values(localizedRoutes)].map(path => ({
       url: new URL(path, CANONICAL_ORIGIN).href,
     })));
   });
@@ -21,16 +22,17 @@ describe("technical SEO policy", () => {
   });
 
   it("gives each public page its own canonical and matching social copy", () => {
-    const routes = ["", "prices/", "book/", "offers/november-protein/", "cut-club/"];
+    const routes = ["", "prices/", "book/", "cut-club/", "branches/gleem/", "branches/camp-caesar/", "services/", "services/hair-protein/", "groom/"];
     for (const route of routes) {
       const page = source(`${route}page.tsx`);
       expect(page).toContain("publicPageMetadata(");
       expect(page).not.toContain("searchParams");
       expect(page).not.toContain("index: false");
     }
-    for (const path of ["/", "/prices", "/book", "/offers/november-protein", "/cut-club"]) {
+    for (const path of ["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom", ...Object.values(localizedRoutes)]) {
       const metadata = publicPageMetadata(path, `Title ${path}`, `Description ${path}`);
-      expect(metadata.alternates).toEqual({ canonical: path });
+      const languages = languageAlternates(path);
+      expect(metadata.alternates).toEqual({ canonical: path, ...(languages ? { languages } : {}) });
       expect(metadata.openGraph).toMatchObject({ url: path, title: `Title ${path}`, description: `Description ${path}` });
       expect(metadata.twitter).toMatchObject({ title: `Title ${path}`, description: `Description ${path}`, card: "summary_large_image" });
       expect(metadata.robots).toBeUndefined();
@@ -39,7 +41,8 @@ describe("technical SEO policy", () => {
     expect(source("cut-club/page.tsx")).toContain('publicPageMetadata("/cut-club",');
     expect(source("prices/page.tsx")).toContain('publicPageMetadata("/prices",');
     expect(source("book/page.tsx")).toContain('publicPageMetadata("/book",');
-    expect(source("offers/november-protein/page.tsx")).toContain("novemberProteinOffer.href,");
+    expect(source("offers/november-protein/page.tsx")).toContain("index: false, follow: true");
+    expect(source("offers/november-protein/page.tsx")).not.toContain("NovemberProteinClient");
     // Inspect metadata keys so favicon URLs cannot trigger the page-URL policy.
     const layout = ts.createSourceFile("layout.tsx", source("layout.tsx"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const metadataDeclaration = layout.statements

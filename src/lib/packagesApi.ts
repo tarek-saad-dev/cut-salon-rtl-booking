@@ -437,10 +437,11 @@ function packageQuery(branchCode?: string | null, kind?: "regular" | "groom"): s
   return qs ? `?${qs}` : "";
 }
 
-export async function getPackages(kind?: "regular" | "groom", branchCode?: string | null): Promise<ApiPackage[]> {
+export async function getPackages(kind?: "regular" | "groom", branchCode?: string | null, options?: { signal?: AbortSignal }): Promise<ApiPackage[]> {
   const qs = packageQuery(branchCode, kind);
   const response = await fetch(buildCasherPublicApiUrl(`/api/public/client/packages${qs}`), {
     cache: "no-store",
+    ...(options?.signal ? { signal: options.signal } : {}),
   });
   const data: PackagesResponse | null = await response.json().catch(() => null);
 
@@ -465,9 +466,10 @@ export async function getPackages(kind?: "regular" | "groom", branchCode?: strin
  * Optionals come from each package's `groom.optionalExtras` / `groom.optionalGroups`
  * (or the includes bridge on the same payload).
  */
-export async function getGroomExperience(branchCode?: string | null): Promise<GroomExperiencePayload> {
+export async function getGroomExperience(branchCode?: string | null, options?: { signal?: AbortSignal }): Promise<GroomExperiencePayload> {
   const response = await fetch(buildCasherPublicApiUrl(`/api/public/client/packages${packageQuery(branchCode, "groom")}`), {
     cache: "no-store",
+    ...(options?.signal ? { signal: options.signal } : {}),
   });
   const data: PackagesResponse | null = await response.json().catch(() => null);
 

@@ -7,6 +7,9 @@ export default {
     "./src/app/**/*.{ts,tsx}",
     "./src/components/**/*.{ts,tsx}",
     "./src/pages/**/*.{ts,tsx}",
+    // Test fixtures are never delivered as application UI.
+    "!./src/**/*.{test,spec}.{ts,tsx}",
+    "!./src/**/__tests__/**",
   ],
   prefix: "",
   theme: {

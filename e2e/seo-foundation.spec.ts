@@ -1,0 +1,218 @@
+import { expect, test } from "@playwright/test";
+
+const origin = "http://127.0.0.1:3112";
+const canonical = "https://cutsaloon.com";
+
+test.beforeEach(async ({ context }) => {
+  // No external network calls and no browser-originated mutations.
+  await context.route("**/*", route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    return url.origin === origin && ["GET", "HEAD"].includes(req.method())
+      ? route.continue()
+      : route.abort();
+  });
+});
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test("home hero serves one correctly sized asset at " + viewport.width, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const requested = new Set<string>();
+    page.on("request", req => {
+      const path = new URL(req.url()).pathname;
+      if (/^\/hero(?:[-_].*)?\.(png|webp)$/.test(path)) requested.add(path);
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).toContainText("الإسكندرية");
+    const picture = page.locator("picture").filter({ has: page.locator('img[src="/hero_vertical.png"]') });
+    await expect(picture).toHaveCount(1);
+    const img = picture.locator("img");
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    const current = await img.evaluate((el: HTMLImageElement) => new URL(el.currentSrc).pathname);
+    expect(current).toMatch(viewport.width < 768 ? /^\/hero_vertical-\d+\.webp$/ : /^\/hero-\d+\.webp$/);
+    // Wait for page load and allow a browser paint so speculative route prefetch is covered.
+    await page.waitForLoadState("load");
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect([...requested]).toEqual([current]);
+    await expect(page.locator("img:not([alt])")).toHaveCount(0);
+  });
+
+  test("booking uses a single semantic heading at " + viewport.width, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/book", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-book-shell]")).toHaveCount(1);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).not.toBeEmpty();
+    const artwork = page.locator(viewport.width < 768 ? '[data-book-artwork="mobile"]' : '[data-book-artwork="desktop"]');
+    await expect(artwork).toBeVisible();
+    await expect(artwork).toHaveCSS("background-image", new RegExp(viewport.width < 768 ? "hero_vertical-480\\.webp" : "hero_vertical-941\\.webp"));
+  });
+}
+
+test("branch pages publish real canonical identities and booking links", async ({ page }) => {
+  for (const [slug, id, code] of [
+    ["gleem", "gleem", "GLEEM"],
+    ["camp-caesar", "camp-caesar", "CAMP_CAESAR"],
+  ]) {
+    const path = "/branches/" + slug;
+    const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical + path);
+    await expect(page.locator("h1")).toHaveCount(1);
+    const raw = await page.locator('script[type="application/ld+json"]').first().textContent();
+    const graph = JSON.parse(raw ?? "{}")["@graph"];
+    expect(graph.find((n: { "@type": string; url?: string }) => n["@type"] === "WebPage")).toMatchObject({
+      url: canonical + path, about: { "@id": canonical + "/#" + id },
+    });
+    await expect(page.locator('a[href^="/book?"][href*="branch=' + code + '"]').first()).toBeVisible();
+  }
+});
+
+test("sitemap excludes historical offer and management remains noindex", async ({ page, request }) => {
+  const response = await request.get("/sitemap.xml");
+  expect(response.ok()).toBeTruthy();
+  const urls = Array.from((await response.text()).matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]);
+  expect(urls.sort()).toEqual(["/", "/book", "/prices", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom", "/en", "/en/prices", "/en/branches/gleem", "/en/branches/camp-caesar", "/en/services", "/en/services/hair-protein", "/en/groom"].map(path => canonical + path).sort());
+  for (const path of ["/booking", "/offers/november-protein"]) {
+    const pageResponse = await page.goto(path, { waitUntil: "domcontentloaded" });
+    expect(pageResponse?.status()).toBe(200);
+    expect(new URL(page.url()).pathname).toBe(path);
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+  }
+  await expect(page.locator("h1")).toContainText("انتهى عرض");
+});
+
+test.describe("first screen without hydration", () => {
+  test.use({ javaScriptEnabled: false });
+  for (const width of [360, 767, 768, 1280]) {
+    test("home heading and booking anchor visible at " + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("h1")).toContainText("الإسكندرية");
+      const link = page.locator('[data-mobile-nav-overlay] a[data-book-now="true"]');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", "/book");
+      const raw = await page.locator('script[type="application/ld+json"]').first().textContent();
+      expect(JSON.parse(raw ?? "{}")["@graph"]).toBeTruthy();
+    });
+  }
+});
+
+/** Report reproducible local lab observations, not field Web Vitals or timing budgets. */
+test.describe("cold mobile first paint diagnostics", () => {
+  for (const profile of [
+    { kbps: 400, latency: 400, connectionType: "cellular3g" as const },
+    { kbps: 128, latency: 800, connectionType: "cellular2g" as const },
+  ]) {
+    test("reports three fresh navigation samples at " + profile.kbps + " Kbps", async ({ browser }) => {
+      test.setTimeout(300_000);
+      const samples = [];
+      for (let i = 0; i < 3; i++) {
+        const context = await browser.newContext({
+          viewport: { width: 360, height: 800 },
+          deviceScaleFactor: 2,
+          isMobile: true,
+          hasTouch: true,
+          serviceWorkers: "block",
+        });
+        try {
+          await context.route("**/*", route => {
+            const request = route.request();
+            return new URL(request.url()).origin === origin && ["GET", "HEAD"].includes(request.method())
+              ? route.continue()
+              : route.abort();
+          });
+          const page = await context.newPage();
+          const cdp = await context.newCDPSession(page);
+          await cdp.send("Network.enable");
+          await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+          await cdp.send("Network.emulateNetworkConditions", {
+            offline: false,
+            latency: profile.latency,
+            downloadThroughput: profile.kbps * 1000 / 8,
+            uploadThroughput: 64000 / 8,
+            connectionType: profile.connectionType,
+          });
+          await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+          await cdp.send("DOM.enable");
+          const sheets = new Map<string, { sourceURL: string; length: number }>();
+          cdp.on("CSS.styleSheetAdded", ({ header }) => sheets.set(header.styleSheetId, { sourceURL: header.sourceURL, length: header.length }));
+          await cdp.send("CSS.enable");
+          await cdp.send("CSS.startRuleUsageTracking");
+          await page.goto(origin + "/", { waitUntil: "commit", timeout: 90_000 });
+          // Wait until the actual styled CTA occupies the viewport, not just until HTML exists.
+          const result = await page.waitForFunction(() => {
+            const link = document.querySelector<HTMLAnchorElement>('[data-mobile-nav-overlay] a[data-book-now="true"]');
+            const heading = document.querySelector("h1");
+            if (!link || !heading || link.getAttribute("href") !== "/book") return null;
+            const style = getComputedStyle(link);
+            const rect = link.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            if (!["inline-flex", "flex"].includes(style.display) || style.visibility !== "visible" || Number(style.opacity) < 0.9 ||
+                !rect.width || !rect.height || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ||
+                !link.contains(document.elementFromPoint(x, y))) return null;
+            const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+            const summarize = (pattern: RegExp) => {
+              const matches = resources.filter(resource => pattern.test(new URL(resource.name).pathname));
+              return { count: matches.length, transferBytes: matches.reduce((n, resource) => n + resource.transferSize, 0) };
+            };
+            const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+            return {
+              ctaMs: Math.round(performance.now()),
+              navigation: navigation ? { responseStartMs: Math.round(navigation.responseStart), responseEndMs: Math.round(navigation.responseEnd), transferBytes: navigation.transferSize, encodedBodyBytes: navigation.encodedBodySize } : null,
+              completedCSS: summarize(/\.css$/),
+              completedJS: summarize(/\.js$/),
+              completedHero: summarize(/^\/hero(?:[-_].*)?\.(webp|png)$/),
+            };
+          }, undefined, { timeout: 90_000 });
+          const sample = await result.jsonValue();
+          if (!sample) throw new Error("Missing first-paint observation");
+          samples.push(sample);
+          const coverage = await cdp.send("CSS.stopRuleUsageTracking");
+          const observedRules = coverage.ruleUsage.length;
+          const usedRules = coverage.ruleUsage.filter(rule => rule.used).length;
+          const usage = [...sheets.entries()]
+            .filter(([, sheet]) => /\\.css(?:\\?|$)/.test(sheet.sourceURL))
+            .map(([id, sheet]) => {
+              const ranges = coverage.ruleUsage.filter(rule => rule.styleSheetId === id && rule.used)
+                .map(rule => [rule.startOffset, rule.endOffset]).sort((a, b) => a[0] - b[0]);
+              let used = 0, end = 0;
+              for (const [start, stop] of ranges) {
+                used += Math.max(0, stop - Math.max(start, end));
+                end = Math.max(end, stop);
+              }
+              return { path: new URL(sheet.sourceURL).pathname, length: sheet.length, usedOffsets: used };
+            });
+          console.log("CUT_PERF_SAMPLE " + JSON.stringify({ profile, sample: i + 1, ...sample, cssRules: { observedRules, usedRules }, stylesheetUsage: usage }));
+        } finally {
+          await context.close();
+        }
+      }
+      const timings = samples.map(sample => sample.ctaMs).sort((a, b) => a - b);
+      console.log("CUT_PERF_MEDIAN " + JSON.stringify({ profile, cpuSlowdown: 6, medianCtaMs: timings[1] }));
+    });
+  }
+});
+
+test("mobile navigation opens on demand, closes with Escape and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const trigger = page.locator('[data-global-mobile-nav] button[aria-controls="global-mobile-navigation"]');
+  const dialog = page.locator("#global-mobile-navigation");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toHaveCount(0);
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('a[href="/book"]').first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});
