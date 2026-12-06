@@ -75,8 +75,10 @@ function config() {
 }
 export async function casherMemberRequest(
   path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/rewards/purchases'|`/wallet/activity?${string}`,
-  options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string}={},
+  options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string;rewardRequestKey?:string}={},
 ):Promise<unknown>{
+  if(options.rewardRequestKey!==undefined&&(path!=='/rewards/purchases'||(options.method??'GET')!=='GET'||!/^[A-Za-z0-9_-]{20,64}$/.test(options.rewardRequestKey)))
+    throw new UpstreamClubError(400,'INVALID_REQUEST');
   const {url,key}=config();
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15_000);
@@ -87,7 +89,8 @@ export async function casherMemberRequest(
         Authorization:'Bearer '+key,
         Accept:'application/json',
         ...(options.body===undefined?{}:{'Content-Type':'application/json'}),
-        ...(options.sessionToken?{'X-Cut-Club-Session':options.sessionToken}:{})
+        ...(options.sessionToken?{'X-Cut-Club-Session':options.sessionToken}:{}),
+        ...(options.rewardRequestKey?{'X-Cut-Club-Request-Key':options.rewardRequestKey}:{})
       },
       body:options.body===undefined?undefined:JSON.stringify(options.body),
       cache:'no-store',signal:controller.signal,

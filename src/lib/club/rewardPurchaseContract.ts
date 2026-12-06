@@ -18,11 +18,17 @@ export const rewardPurchaseResponse=z.object({
 }).strict();
 
 /** Historical committed purchase summaries, intentionally without voucher secrets. */
-export const rewardPurchaseHistoryResponse=z.object({
-  ok:z.literal(true),
-  receipts:z.array(z.object({
+export const rewardPurchaseHistoryEntry=z.object({
     itemId,inventoryId:z.number().int().positive().safe(),
     coinsCharged:positiveCoins,balanceAfter:coins,
     createdAtUtc:z.string().datetime(),
-  }).strict()).max(20),
+}).strict();
+export const rewardPurchaseHistoryResponse=z.object({
+  ok:z.literal(true),receipts:z.array(rewardPurchaseHistoryEntry).max(20),
 }).strict().refine(value=>new Set(value.receipts.map(r=>r.inventoryId)).size===value.receipts.length);
+
+/** A missing committed receipt is NOT proof that the purchase failed. */
+export const rewardPurchaseRecoveryResponse=z.discriminatedUnion('status',[
+  z.object({ok:z.literal(true),status:z.literal('COMMITTED'),receipt:rewardPurchaseHistoryEntry}).strict(),
+  z.object({ok:z.literal(true),status:z.literal('UNCONFIRMED')}).strict(),
+]);

@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {casherMemberRequest,clubCookieNames,UpstreamClubError} from '@/lib/club/serverCasher';
-import {rewardPurchaseHistoryResponse} from '@/lib/club/rewardPurchaseContract';
+import {rewardPurchaseHistoryResponse,rewardPurchaseRecoveryResponse} from '@/lib/club/rewardPurchaseContract';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -14,10 +14,13 @@ export async function GET(req:NextRequest){
   const site=req.headers.get('sec-fetch-site');
   if(site&&site!=='same-origin')return reply({ok:false,code:'ORIGIN_REQUIRED'},403);
   if(req.nextUrl.search)return reply({ok:false,code:'INVALID_REQUEST'},400);
+  const requestKey=req.headers.get('x-cut-club-request-key');
+  if(requestKey!==null&&!/^[A-Za-z0-9_-]{20,64}$/.test(requestKey))return reply({ok:false,code:'INVALID_REQUEST'},400);
   const token=req.cookies.get(clubCookieNames.session)?.value;
   if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return reply({ok:false,code:'SESSION_REQUIRED'},401);
   try{
-    const result=rewardPurchaseHistoryResponse.safeParse(await casherMemberRequest('/rewards/purchases',{sessionToken:token}));
+    const upstream=await casherMemberRequest('/rewards/purchases',requestKey===null?{sessionToken:token}:{sessionToken:token,rewardRequestKey:requestKey});
+    const result=(requestKey===null?rewardPurchaseHistoryResponse:rewardPurchaseRecoveryResponse).safeParse(upstream);
     if(!result.success)return reply({ok:false,code:'UPSTREAM_INVALID'},502);
     return reply(result.data);
   }catch(e){
