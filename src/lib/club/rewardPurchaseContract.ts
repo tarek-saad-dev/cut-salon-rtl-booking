@@ -16,3 +16,13 @@ export const rewardPurchaseResponse=z.object({
     voucherCode:z.string().regex(/^CUT-[A-F0-9]{40}$/),
   }).strict(),
 }).strict();
+
+/** Historical committed purchase summaries, intentionally without voucher secrets. */
+export const rewardPurchaseHistoryResponse=z.object({
+  ok:z.literal(true),
+  receipts:z.array(z.object({
+    itemId,inventoryId:z.number().int().positive().safe(),
+    coinsCharged:positiveCoins,balanceAfter:coins,
+    createdAtUtc:z.string().datetime(),
+  }).strict()).max(20),
+}).strict().refine(value=>new Set(value.receipts.map(r=>r.inventoryId)).size===value.receipts.length);

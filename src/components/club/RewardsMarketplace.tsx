@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {rewardPurchaseRequest,rewardPurchaseResponse} from "@/lib/club/rewardPurchaseContract";
 import type {z} from "zod";
+import RewardPurchaseHistory from "./RewardPurchaseHistory";
 import {Coins,Gift,LockKeyhole,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
 type Reward={
   id:number;nameAr:string;nameEn:string;description:string;priceCoins:number;
@@ -137,6 +138,7 @@ export default function RewardsMarketplace(){
       <p className="text-xs">اعرض الكود على موظف الكاشير عند استخدام المكافأة.</p>
       <button type="button" onClick={refreshCatalog} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">تحديث الرصيد والمتجر</button>
     </section>}
+    {status==="ready"&&catalog?.purchaseEnabled===true&&<RewardPurchaseHistory key={reload} items={catalog.items}/>}
     {status==="loading"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-10 text-center text-sm text-[#dec1aa]">جاري تحميل المكافآت من CUT Salon…</div>}
     {status==="sign-in"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-8 text-center">
       <LockKeyhole className="mx-auto text-[#debd9e]" size={30}/>
