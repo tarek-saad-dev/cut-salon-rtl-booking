@@ -1,6 +1,6 @@
 {
-  "action": "EXECUTE",
-  "number": 106,
+  "action": "FIX_FINDINGS",
+  "number": 119,
   "requested_by": "tarek-saad-dev",
-  "request_id": "issue-106-execute-browser-3"
+  "request_id": "pr-119-fix-secure-cookie-fixture-2"
 }
