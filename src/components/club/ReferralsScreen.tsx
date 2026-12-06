@@ -9,13 +9,13 @@ export default function ReferralsScreen({linked}:{linked:boolean}){
  const [loading,setLoading]=useState(false);
  const [copied,setCopied]=useState(false);
  const load=useCallback(async(method:'GET'|'POST'='GET')=>{
-  setLoading(true);setError('');
+  setLoading(true);setError('');setReferral(null);
   try{
    const res=await fetch('/api/club/referrals',{method,cache:'no-store',...(method==='POST'?{headers:{'Content-Type':'application/json'}}:{})});
    const data=await res.json();
    if(!res.ok||!data.ok)throw new Error(data.code);
    setReferral(data.referral);
-  }catch(e){setError(messages[e instanceof Error?e.message:'']||'تعذر تحميل الإحالات مؤقتًا. حاول مرة أخرى.');}
+  }catch(e){setReferral(null);setError(messages[e instanceof Error?e.message:'']||'تعذر تحميل الإحالات مؤقتًا. حاول مرة أخرى.');}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{if(linked)void load();},[linked,load]);
@@ -24,7 +24,7 @@ export default function ReferralsScreen({linked}:{linked:boolean}){
  const share=code?`https://wa.me/?text=${encodeURIComponent(`جرّب CUT Salon بكود الإحالة ${code}. صديقي يحصل على خصم 50% في أول زيارة مدفوعة مؤهلة، وصاحب الكود يحصل على قسيمة 20% بعد إتمام الدفع المؤهل. لا يمكن الجمع مع عروض أخرى.`)}`:null;
  return <section className="rounded-2xl border border-[#d9c0ad]/20 bg-[#1c121a] p-5 sm:p-8" aria-labelledby="referrals-title">
   <h1 id="referrals-title" className="text-2xl font-black">دعواتك وإحالاتك</h1>
-  <p className="mt-3 text-sm leading-7 text-[#cbb6a7]">صديقك يحصل على خصم 50% في أول زيارة مدفوعة مؤهلة، وتحصل أنت على قسيمة 20% بعد إتمام الدفع المؤهل. لا يمكن الجمع مع عروض أخرى. قسائم الإحالة منفصلة عن CUT Coins.</p>
+  {linked&&referral&&<p className="mt-3 text-sm leading-7 text-[#cbb6a7]">صديقك يحصل على خصم 50% في أول زيارة مدفوعة مؤهلة، وتحصل أنت على قسيمة 20% بعد إتمام الدفع المؤهل. لا يمكن الجمع مع عروض أخرى. قسائم الإحالة منفصلة عن CUT Coins.</p>}
   {!linked?<p className="mt-5" role="status">سجّل دخولك واربط عضويتك لعرض الإحالات.</p>:<>
    {loading&&<p className="mt-5" role="status">جارٍ التحميل...</p>}
    {error&&<div className="mt-5" role="alert"><p>{error}</p><button type="button" className={button+' mt-3'} onClick={()=>void load()} disabled={loading}>إعادة المحاولة</button></div>}
