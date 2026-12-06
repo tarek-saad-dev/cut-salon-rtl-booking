@@ -71,10 +71,18 @@ async function blockFixtureOutbound(page: Page) {
   await page.context().route("**/*", route => new URL(route.request().url()).origin === fixtureBase ? route.continue() : route.abort());
 }
 async function fixtureMember(page: Page, tokenChar: string) {
+  const value = tokenChar.repeat(43);
   await page.context().addCookies([{
-    name: "__Host-cutclub_session", value: tokenChar.repeat(43),
-    url: fixtureBase + "/", secure: true, httpOnly: true, sameSite: "Strict",
+    name: "__Host-cutclub_session", value,
+    url: "https://127.0.0.1:3113/", secure: true, httpOnly: true, sameSite: "Strict",
   }]);
+  expect(await page.context().cookies(fixtureBase)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: "__Host-cutclub_session", value, domain: "127.0.0.1", path: "/", secure: true, httpOnly: true, sameSite: "Strict" }),
+  ]));
+}
+async function gotoFixtureMember(page: Page, tokenChar: string) {
+  const response = await page.goto("/club/referrals");
+  expect((await response!.request().allHeaders()).cookie).toContain(`__Host-cutclub_session=${tokenChar.repeat(43)}`);
 }
 for (const [index, viewport] of [{width:360,height:640},{width:390,height:844},{width:1440,height:900}].entries()) {
   test("@referral-fixture explicit activation, counts, sharing and layout " + viewport.width, async ({page, context}) => {
@@ -85,7 +93,7 @@ for (const [index, viewport] of [{width:360,height:640},{width:390,height:844},{
     await fixtureMember(page, ["A","B","C"][index]);
     const requests: string[] = [];
     page.on("request", req => { if (new URL(req.url()).pathname === "/api/club/referrals") requests.push(req.method()); });
-    await page.goto("/club/referrals");
+    await gotoFixtureMember(page, ["A","B","C"][index]);
     const panel = page.getByRole("region",{name:"دعواتك وإحالاتك"});
     await expect(panel.getByText("كود الإحالة غير مفعّل.")).toBeVisible();
     expect(requests).toEqual(["GET"]);
@@ -119,7 +127,7 @@ test("@referral-fixture disabled program and guest never show financial promises
   await expect(page.getByLabel("رقم الموبايل")).toBeVisible();
   await expect(page.getByText(/خصم 50%/)).toHaveCount(0);
   await fixtureMember(page,"D");
-  await page.goto("/club/referrals");
+  await gotoFixtureMember(page, "D");
   const panel = page.getByRole("region",{name:"دعواتك وإحالاتك"});
   await expect(panel.getByRole("alert")).toBeVisible();
   await expect(panel.getByText(/خصم 50%/)).toHaveCount(0);
