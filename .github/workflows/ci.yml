@@ -35,7 +35,7 @@ jobs:
       - name: Test
         run: |
           npm test
-          node --test scripts/indexnow.test.mjs scripts/seo-monitor.test.mjs scripts/delivery-audit.test.mjs
+          node --test scripts/indexnow.test.mjs scripts/seo-monitor.test.mjs scripts/public-delivery-probe.test.mjs
 
       - name: Build
         if: always()

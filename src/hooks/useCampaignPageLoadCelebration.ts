@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { shouldAvoidSpeculativeWork } from "@/lib/performance/deviceBudget";
 import { playCampaignCelebrationSound } from "@/lib/campaignCelebrationSound";
 
 export type CelebrationVariant = "particles" | "sweep" | "fragments";
@@ -19,13 +20,14 @@ export { INTRO_LINES };
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 }
 /**
  * Runs on every full page load / refresh (root layout mount).
  * Safe under React Strict Mode — no sticky ref that blocks the second effect pass.
  */
-export function useCampaignPageLoadCelebration() {
+export function useCampaignPageLoadCelebration(enabled = true) {
+  const started = useRef(false);
   const [loadKey] = useState(
     () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   );
@@ -44,57 +46,57 @@ export function useCampaignPageLoadCelebration() {
       timers.push(setTimeout(fn, ms));
     };
 
-    if (prefersReducedMotion()) {
-      schedule(() => {
-        if (!cancelled) setLoadCelebrationComplete(true);
-      }, 0);
-      return () => {
-        cancelled = true;
-        timers.forEach(clearTimeout);
-      };
-    }
-
-    const picked = VARIANTS[Math.floor(Math.random() * VARIANTS.length)]!;
-    setVariant(picked);
     setActive(false);
     setIntroPhase("done");
-    setLoadCelebrationComplete(false);
 
-    const startDelay = 200 + Math.random() * 200;
-
-    schedule(() => {
+    const skip = () => !enabled || started.current || prefersReducedMotion() || shouldAvoidSpeculativeWork();
+    const start = () => {
       if (cancelled) return;
-      setActive(true);
-      setIntroPhase(0);
-      playCampaignCelebrationSound();
-
-      schedule(() => {
-        if (!cancelled) setIntroPhase(1);
-      }, 480);
-
-      schedule(() => {
-        if (!cancelled) setIntroPhase(2);
-      }, 960);
-
+      if (skip()) {
+        setLoadCelebrationComplete(true);
+        return;
+      }
+      const startDelay = 200 + Math.random() * 200;
       schedule(() => {
         if (cancelled) return;
-        setActive(false);
-        setIntroPhase("done");
-        setLoadCelebrationComplete(true);
-      }, 2200);
-    }, startDelay);
+        if (skip()) {
+          setLoadCelebrationComplete(true);
+          return;
+        }
+        started.current = true;
+        setVariant(VARIANTS[Math.floor(Math.random() * VARIANTS.length)]!);
+        setActive(true);
+        setIntroPhase(0);
+        // Do not block navigation on optional sound or animation.
+        playCampaignCelebrationSound();
+
+        schedule(() => { if (!cancelled) setIntroPhase(1); }, 480);
+        schedule(() => { if (!cancelled) setIntroPhase(2); }, 960);
+        schedule(() => {
+          if (cancelled) return;
+          setActive(false);
+          setIntroPhase("done");
+          setLoadCelebrationComplete(true);
+        }, 2200);
+      }, startDelay);
+    };
+
+    if (skip()) setLoadCelebrationComplete(true);
+    else if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
 
     return () => {
       cancelled = true;
+      window.removeEventListener("load", start);
       timers.forEach(clearTimeout);
     };
-  }, [loadKey]);
+  }, [loadKey, enabled]);
 
   return {
-    active,
+    active: enabled && active,
     variant,
-    introPhase,
-    introActive,
+    introPhase: enabled ? introPhase : "done" as const,
+    introActive: enabled && introActive,
     loadCelebrationComplete,
     loadKey,
   };
