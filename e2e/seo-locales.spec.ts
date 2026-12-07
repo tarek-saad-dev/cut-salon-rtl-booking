@@ -16,6 +16,8 @@ test("translated routes are reachable with reciprocal hreflang and English serve
     const en = ar === "/" ? "/en" : "/en" + ar;
     for (const path of [ar,en]) {
       expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("lang", path === en ? "en" : "ar");
+      await expect(page.locator("html")).toHaveAttribute("dir", path === en ? "ltr" : "rtl");
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href",exactUrl(path));
       await expect(page.locator('link[rel="alternate"][hreflang="ar-EG"]')).toHaveAttribute("href",exactUrl(ar));
       await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute("href",exactUrl(en));
@@ -38,4 +40,24 @@ test("English catalog, prices and packages are readable with JS disabled", async
   await page.goto("/en/groom");
   await expect(page.getByRole("heading",{name:"Fixture Groom",exact:true})).toBeVisible();
   await expect(page.getByRole("link",{name:"Customize your groom package"})).toHaveAttribute("href","/en/prices#groom");
+});
+
+test("legacy branch redirects preserve attribution and booking management remains reachable", async ({page, request}) => {
+  for (const [legacy, canonical] of [["/gleem", "/branches/gleem"], ["/camp-caesar", "/branches/camp-caesar"]]) {
+    const query = "?utm_source=google&utm_medium=organic&utm_campaign=gbp_test&utm_content=booking_button";
+    const response = await request.get(origin + legacy + query, {maxRedirects: 0});
+    expect(response.status()).toBe(308);
+    const location = new URL(response.headers()["location"], origin);
+    expect(location.origin).toBe(origin);
+    expect(location.pathname).toBe(canonical);
+    expect(location.searchParams.get("utm_source")).toBe("google");
+    expect(location.searchParams.get("utm_medium")).toBe("organic");
+    expect(location.searchParams.get("utm_campaign")).toBe("gbp_test");
+    expect(location.searchParams.get("utm_content")).toBe("booking_button");
+    expect((await page.goto(legacy + query))?.status()).toBe(200);
+    expect(new URL(page.url()).pathname).toBe(canonical);
+  }
+  expect((await page.goto("/booking"))?.status()).toBe(200);
+  expect(new URL(page.url()).pathname).toBe("/booking");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
