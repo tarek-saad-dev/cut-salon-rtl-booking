@@ -28,7 +28,7 @@ export default function BranchPage({ branch, other }: { branch: Branch; other: B
           <h2 id="location" className="text-2xl font-bold text-cut-warm-beige">الوصول إلى فرع {branch.name}</h2>
           <div className="mt-4"><BranchDetails branch={branch} locale="ar" /></div>
           <p className="my-5 leading-loose text-cut-ivory/80">{branch.visit}</p>
-          <a href={branch.map} className={linkStyle}>موقع فرع {branch.name} على الخريطة</a><BranchMap branch={branch} locale="ar" />
+          <a href={branch.map} className={linkStyle}>موقع فرع {branch.name} على الخريطة</a>{branch.mapCoordinatesVerified && <BranchMap branch={branch} locale="ar" />}
         </section>
         <section aria-labelledby="services" className="border-t border-cut-bronze/25 py-10">
           <h2 id="services" className="text-2xl font-bold text-cut-warm-beige">الشعر واللحية — جهّز لزيارتك</h2>

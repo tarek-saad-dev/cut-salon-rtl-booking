@@ -43,7 +43,7 @@ export function buildStructuredData(path: StructuredPublicPath) {
     alternateName: "CUT Salon — " + b.name, url: url(b.path),
     parentOrganization: ref(organizationId), hasMap: b.map,
     telephone: b.telephone,
-    geo: { "@type": "GeoCoordinates", latitude: b.latitude, longitude: b.longitude },
+    ...(b.mapCoordinatesVerified ? { geo: { "@type": "GeoCoordinates", latitude: b.latitude, longitude: b.longitude } } : {}),
     openingHoursSpecification: b.hours.map(h => ({ "@type": "OpeningHoursSpecification", dayOfWeek: h.days, opens: h.opens, closes: h.closes })),
     address: { "@type": "PostalAddress", streetAddress: b.street, addressLocality: "Alexandria", addressRegion: "Alexandria", addressCountry: "EG" },
     areaServed: { "@type": "Place", name: b.address },

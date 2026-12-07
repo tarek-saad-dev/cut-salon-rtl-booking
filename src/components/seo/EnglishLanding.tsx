@@ -68,7 +68,7 @@ export function EnglishBranch({ branch }: { branch: Branch }) {
   const path = ("/en" + branch.path) as EnglishLandingPath;
   return <EnglishLanding path={path}>
     <section className="py-10"><h2 className="text-2xl font-bold">Find this branch</h2><div className="mt-4"><BranchDetails branch={branch} locale="en" /></div>
-      <div className="mt-5 flex flex-wrap gap-3"><a href={branch.map} className={secondary}>Open branch map</a><Link href={buildBookHref({ mode: "branch", branch: branch.code })} className={primary}>Book this branch</Link></div><BranchMap branch={branch} locale="en" />
+      <div className="mt-5 flex flex-wrap gap-3"><a href={branch.map} className={secondary}>Open branch map</a><Link href={buildBookHref({ mode: "branch", branch: branch.code })} className={primary}>Book this branch</Link></div>{branch.mapCoordinatesVerified && <BranchMap branch={branch} locale="en" />}
     </section>
     <section className="border-t border-cut-bronze/25 pt-8"><h2 className="text-2xl font-bold">Plan your visit</h2><p className="mt-4 max-w-2xl leading-8 text-cut-ivory/80">Review the current salon catalog, choose the service you need and select an available barber and time. Confirm the branch and appointment details before booking.</p><Link href="/en/services" className={secondary + " mt-5"}>Explore services</Link></section>
   </EnglishLanding>;

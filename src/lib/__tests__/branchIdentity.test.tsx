@@ -13,17 +13,24 @@ describe("branch identity", () => {
     expect(branches.campCaesar.hours[0].closes).toBe("00:00");
   });
   for (const locale of ["ar", "en"] as const) {
-    it(`shows identity and loads the ${locale} map only on request`, () => {
+    it(`shows ${locale} identity but does not mount unverified maps`, () => {
       for (const branch of Object.values(branches)) {
-      const view = render(<><BranchDetails branch={branch} locale={locale} /><BranchMap branch={branch} locale={locale} /></>);
-      expect(screen.getByText(branch.address)).toBeTruthy();
-      expect(screen.getByText(branch.addressEn)).toBeTruthy();
-      expect(screen.getByText(locale === "ar" ? branch.hoursAr : branch.hoursEn)).toBeTruthy();
+        const view = render(<><BranchDetails branch={branch} locale={locale} /><BranchMap branch={branch} locale={locale} /></>);
+        expect(screen.getByText(branch.address)).toBeTruthy();
+        expect(screen.getByText(branch.addressEn)).toBeTruthy();
+        expect(screen.getByText(locale === "ar" ? branch.hoursAr : branch.hoursEn)).toBeTruthy();
+        expect(view.container.querySelector("iframe")).toBeNull();
+        if (!branch.mapCoordinatesVerified) expect(screen.queryByRole("button")).toBeNull();
+        view.unmount();
+      }
+    });
+    it(`loads a synthetic verified ${locale} map only after explicit interaction`, () => {
+      const branch = {...branches.gleem, mapCoordinatesVerified: true};
+      const view = render(<BranchMap branch={branch} locale={locale} />);
       expect(view.container.querySelector("iframe")).toBeNull();
       fireEvent.click(screen.getByRole("button"));
       expect(screen.getByTitle(locale === "ar" ? `خريطة فرع ${branch.name}` : `Map of ${branch.englishName}`).getAttribute("src")).toContain(`${branch.latitude},${branch.longitude}`);
       view.unmount();
-      }
     });
   }
 });
