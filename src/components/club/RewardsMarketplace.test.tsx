@@ -130,6 +130,38 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
     expect(JSON.parse(mock.mock.calls[3][1].body)).toEqual({action:"acknowledge",requestKey:key});
     expect(screen.queryByText(code)).not.toBeInTheDocument();
   });
+  it("account remount discards a late purchase response from the previous account",async()=>{
+    let finish!:(value:unknown)=>void;
+    const late=new Promise(resolve=>{finish=resolve;});
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent(saved))
+      .mockReturnValueOnce(late).mockResolvedValueOnce(ready()).mockResolvedValueOnce(none());
+    vi.stubGlobal("fetch",mock);
+    const view=render(<RewardsMarketplace key="original-account"/>);
+    fireEvent.click(await screen.findByRole("button",{name:"تنفيذ الشراء"}));
+    await waitFor(()=>expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(1));
+    const oldSignal=mock.mock.calls[2][1].signal as AbortSignal;
+    view.rerender(<RewardsMarketplace key="replacement-account"/>);
+    await waitFor(()=>expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeEnabled());
+    expect(oldSignal.aborted).toBe(true);
+    await act(async()=>{finish(json(receipt));await late;});
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+    expect(screen.queryByText("تم شراء المكافأة")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"تنفيذ الشراء"})).not.toBeInTheDocument();
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(1);
+  });
+  it("bfcache restoration clears revealed voucher and revalidates current session",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
+      .mockResolvedValueOnce(json(receipt)).mockResolvedValueOnce({ok:false,status:401});
+    vi.stubGlobal("fetch",mock);render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"استرجاع إيصال الشراء"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    expect(screen.getByText(code)).toBeInTheDocument();
+    const restore=new Event("pageshow");Object.defineProperty(restore,"persisted",{value:true});
+    await act(async()=>window.dispatchEvent(restore));
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+    expect(await screen.findByRole("link",{name:"تسجيل الدخول"})).toBeInTheDocument();
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(1);
+  });
   it("rejects mismatched receipt and clears data on lost authorization",async()=>{
     const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent(saved))
       .mockResolvedValueOnce(json({...receipt,receipt:{...receipt.receipt,coinsCharged:31}}))
