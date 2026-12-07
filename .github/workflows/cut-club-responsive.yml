@@ -4,7 +4,15 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'tailwind.config.ts'
+      - 'postcss.config.js'
+      - 'src/app/globals.css'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/legacy-css-guard*'
       - src/app/cut-club/**
+      - src/app/club/**
+      - src/components/club/**
       - src/components/MainNav.tsx
       - src/components/GlobalMobileNav.tsx
       - src/components/MobileMenuSheet.tsx
