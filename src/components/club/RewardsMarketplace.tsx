@@ -206,7 +206,7 @@ export default function RewardsMarketplace(){
       <button type="button" onClick={()=>setRevealed(v=>!v)} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">{revealed?"إخفاء كود القسيمة":"إظهار كود القسيمة"}</button>
       {revealed&&<p dir="ltr" className="break-all select-all rounded-xl bg-black/25 p-3 font-mono text-sm">{receipt.voucherCode}</p>}
       <p className="text-xs">اعرض الكود على موظف الكاشير عند استخدام المكافأة.</p>
-      <p className="text-xs">احتفظ بالكود لاستخدامه. بعد إغلاق الطلب يظل الإيصال في سجل العمليات المؤكدة، لكن الكود لا يظهر في السجل الحالي.</p>
+      <p className="text-xs">بعد إغلاق الطلب، تقدر ترجع لسجل العمليات المؤكدة وتظهر كود القسيمة طالما لسه صالحة وغير مستخدمة.</p>
       <button type="button" disabled={sending||!revealed||!intent} onClick={()=>{if(intent)void run(signal=>manage({action:"acknowledge",requestKey:intent.requestKey},signal));}} className={actionClass}>استلمت الكود — إغلاق الطلب</button>
     </section>}
     {status==="ready"&&catalog?.purchaseEnabled===true&&<RewardPurchaseHistory key={reload} items={catalog.items}/>}
