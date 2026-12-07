@@ -1,5 +1,6 @@
 import {beforeEach,afterEach,describe,expect,it,vi} from 'vitest';
 import {NextRequest} from 'next/server';
+vi.mock('server-only',()=>({}));
 const mock=vi.hoisted(()=>({upstream:vi.fn()}));
 vi.mock('@/lib/club/serverCasher',()=>({
   clubCookieNames:{session:'cutclub_session'},casherMemberRequest:mock.upstream,
