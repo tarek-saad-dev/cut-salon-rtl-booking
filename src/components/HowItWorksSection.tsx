@@ -46,15 +46,7 @@ const HowItWorksSection = () => {
           })}
         </div>
 
-        <div className="mt-10 md:mt-14 max-w-xl mx-auto text-center">
-          <div className="rounded-2xl border border-white/[0.06] bg-cut-surface px-6 py-4">
-            <p className="text-cut-ivory/55 text-xs md:text-sm leading-relaxed">
-              {tx(t.waitNoteBefore, lang)}
-              <span className="text-cut-gold font-bold">{tx(t.waitNoteAccent, lang)}</span>
-              {tx(t.waitNoteAfter, lang)}
-            </p>
-          </div>
-        </div>
+
       </div>
     </section>
   );

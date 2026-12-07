@@ -129,7 +129,7 @@ describe("BookingLookupSecurity", () => {
   it("token never enters URL helpers; code is normalized", () => {
     expect(normalizeBookingCode(" bk-abc ")).toBe("BK-ABC");
     const src = fs.readFileSync(
-      path.resolve(__dirname, "../../app/booking/page.tsx"),
+      path.resolve(__dirname, "../../app/(arabic)/booking/page.tsx"),
       "utf8",
     );
     expect(src).toMatch(/searchParams\.get\("code"\)/);

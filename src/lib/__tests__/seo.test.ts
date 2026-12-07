@@ -5,7 +5,7 @@ import sitemap from "@/app/sitemap";
 import { CANONICAL_ORIGIN, publicPageMetadata } from "@/lib/seo";
 import { localizedRoutes, languageAlternates } from "@/lib/localizedRoutes";
 
-const source = (path: string) => readFileSync(`src/app/${path}`, "utf8");
+const source = (path: string) => readFileSync(`src/app/(arabic)/${path}`, "utf8");
 
 describe("technical SEO policy", () => {
   it("lists exactly the existing public canonical landing URLs without fake dates", () => {
@@ -44,7 +44,7 @@ describe("technical SEO policy", () => {
     expect(source("offers/november-protein/page.tsx")).toContain("index: false, follow: true");
     expect(source("offers/november-protein/page.tsx")).not.toContain("NovemberProteinClient");
     // Inspect metadata keys so favicon URLs cannot trigger the page-URL policy.
-    const layout = ts.createSourceFile("layout.tsx", source("layout.tsx"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const layout = ts.createSourceFile("layout.tsx", readFileSync("src/app/RootDocument.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const metadataDeclaration = layout.statements
       .filter(ts.isVariableStatement)
       .flatMap(statement => [...statement.declarationList.declarations])
@@ -62,7 +62,7 @@ describe("technical SEO policy", () => {
   });
 
   it("protects private routes and every booking step with server layouts", () => {
-    const steps = readdirSync("src/app/book", { withFileTypes: true })
+    const steps = readdirSync("src/app/(arabic)/book", { withFileTypes: true })
       .filter(entry => entry.isDirectory() && entry.name !== "__tests__")
       .map(entry => `book/${entry.name}`);
     for (const segment of ["client", "booking", "dev", ...steps]) {
@@ -71,7 +71,7 @@ describe("technical SEO policy", () => {
       expect(layout).toContain("export const metadata");
       expect(layout).toContain("index: false, follow: true");
     }
-    expect(readdirSync("src/app/book")).not.toContain("layout.tsx");
+    expect(readdirSync("src/app/(arabic)/book")).not.toContain("layout.tsx");
     for (const route of ["october-333", "october-package"]) {
       expect(source(`offers/${route}/page.tsx`)).toContain("index: false, follow: true");
     }

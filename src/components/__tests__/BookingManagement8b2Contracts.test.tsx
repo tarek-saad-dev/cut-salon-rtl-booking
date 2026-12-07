@@ -10,7 +10,7 @@ const roots = {
   lookup: path.resolve(__dirname, "../booking-management/BookingLookupPanel.tsx"),
   cancel: path.resolve(__dirname, "../booking-management/CancelBookingDialog.tsx"),
   card: path.resolve(__dirname, "../booking-management/BookingManagementCard.tsx"),
-  page: path.resolve(__dirname, "../../app/booking/page.tsx"),
+  page: path.resolve(__dirname, "../../app/(arabic)/booking/page.tsx"),
   modal: path.resolve(__dirname, "../BookingModal.tsx"),
   profile: path.resolve(__dirname, "../ClientProfileWidget.tsx"),
 };

@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      { source: "/gleem", destination: "/branches/gleem", permanent: true },
+      { source: "/camp-caesar", destination: "/branches/camp-caesar", permanent: true },
+    ];
+  },
   async headers() {
     return [
       // Stable public filenames are deliberately not immutable. No HTML or API caching.
