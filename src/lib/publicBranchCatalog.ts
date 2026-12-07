@@ -1,3 +1,4 @@
+import { proteinType, proteinLength } from "@/lib/proteinPresentation";
 import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getGroomExperience, getPackageCoreIncludes, type ApiPackage } from "@/lib/packagesApi";
@@ -12,7 +13,31 @@ const validId = (v: unknown): v is number => typeof v === "number" && Number.isS
 const validPrice = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const duration = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
 
+function normalizeProteinCatalog(categories: ServiceCatalogCategory[], language: "ar" | "en"): PublicGroup[] {
+  const seen = new Set<number>();
+  const rows: { service: PublicService; type: number; length: number; index: number }[] = [];
+  for (const group of categories) {
+    if (!group || !validId(group.id) || !Array.isArray(group.services)) continue;
+    for (const item of group.services) {
+      if (!item || item.isActive !== true || !validId(item.id) || seen.has(item.id) || !validPrice(item.price)) continue;
+      const names = text(item.nameAr) + " " + text(item.nameEn);
+      if (!/protein|بروتين/i.test(names)) continue;
+      const name = language === "en" ? text(item.nameEn) || text(item.nameAr) : text(item.nameAr) || text(item.nameEn);
+      if (!name) continue;
+      seen.add(item.id);
+      rows.push({ service: { id: item.id, name, price: item.price, duration: duration(item.durationMinutes) }, type: proteinType(names), length: proteinLength(names), index: rows.length });
+    }
+  }
+  rows.sort ( (a, b) => a.type - b.type || a.length - b.length || a.index - b.index );
+  const labels = language === "ar" ? ["أرجان أونيكس", "كافيار أونيكس", "أورجانيك", "خدمات بروتين أخرى"] : ["Argan Onyx", "Caviar Onyx", "Organic", "Other protein services"];
+  return labels.flatMap((name, type) => {
+    const services = rows.filter(row => row.type === type).map(row => row.service);
+    return services.length ? [{ id: type + 1, name, services }] : [];
+  });
+}
+
 export function normalizePublicCatalog(categories: ServiceCatalogCategory[], proteinOnly = false, language: "ar" | "en" = "ar"): PublicGroup[] {
+  if (proteinOnly) return normalizeProteinCatalog(categories, language);
   const seen = new Set<number>();
   return categories.flatMap(group => {
     if (!group || !validId(group.id) || !Array.isArray(group.services)) return [];

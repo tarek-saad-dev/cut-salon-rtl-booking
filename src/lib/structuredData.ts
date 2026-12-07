@@ -1,3 +1,4 @@
+import { serviceAnswersCopy } from "@/lib/serviceAnswersCopy";
 import { CANONICAL_ORIGIN, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
 import { branches, publicContact } from "@/lib/branches";
 import { englishCopy, localizedPair, localeForPath, type ArabicLandingPath, type EnglishLandingPath } from "@/lib/localizedRoutes";
@@ -44,7 +45,8 @@ export function buildStructuredData(path: StructuredPublicPath) {
     address: { "@type": "PostalAddress", addressLocality: "Alexandria", addressCountry: "EG" },
     areaServed: { "@type": "Place", name: b.address },
   }));
-  return { "@context": "https://schema.org", "@graph": [organization, website, ...salons, ...(serviceNode ? [serviceNode] : []), page] };
+  const faq = servicePath === "/services/hair-protein" ? { "@type": "FAQPage", ...ref(path + "#faq"), mainEntity: serviceAnswersCopy[english ? "en" : "ar"].protein.questions.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) } : null;
+  return { "@context": "https://schema.org", "@graph": [organization, website, ...salons, ...(serviceNode ? [serviceNode] : []), page, ...(faq ? [faq] : [])] };
 }
 
 export function serializeStructuredData(data: unknown): string {
