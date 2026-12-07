@@ -66,7 +66,7 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          if git diff --name-only HEAD^1 HEAD | grep -E '^(src/(app/(club/|api/club/)|components/club/|lib/club/)|e2e/(cut-club-responsive\.spec\.ts|fixtures/cut-club-referrals\.cjs)|playwright\.cut-club-referrals\.config\.ts|\.github/workflows/ci\.yml)' > /dev/null; then
+          if git diff --name-only HEAD^1 HEAD | grep -E '^(src/(app/(club/|api/club/)|components/club/|lib/club/)|e2e/(cut-club-responsive\.spec\.ts|fixtures/cut-club-referrals(-https)?\.cjs)|playwright\.cut-club-referrals\.config\.ts|\.github/workflows/ci\.yml)' > /dev/null; then
             npx playwright install --with-deps --only-shell chromium
             CUT_CLUB_BROWSER_TEST=1 npx playwright test -c playwright.cut-club-referrals.config.ts
           else

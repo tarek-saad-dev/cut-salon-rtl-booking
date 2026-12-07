@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { resolve } from "node:path";
 
-const origin = "http://127.0.0.1:3113";
+const origin = "https://127.0.0.1:3113";
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/cut-club-responsive.spec.ts",
@@ -11,12 +11,14 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 12_000 },
   reporter: "list",
-  use: { baseURL: origin, browserName: "chromium", headless: true, serviceWorkers: "block" },
+  use: { baseURL: origin, browserName: "chromium", headless: true, serviceWorkers: "block", ignoreHTTPSErrors: true },
   webServer: {
-    command: "npm run start -- --hostname 127.0.0.1 -p 3113",
+    command: "node e2e/fixtures/cut-club-referrals-https.cjs",
     url: origin + "/club",
     timeout: 120_000,
     reuseExistingServer: false,
+    ignoreHTTPSErrors: true, // ephemeral loopback certificate only
+    gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     env: {
       NODE_ENV: "production",
       CUT_CLUB_BROWSER_FIXTURE: "1",
