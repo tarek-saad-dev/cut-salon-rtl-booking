@@ -73,7 +73,7 @@ export async function EnglishCatalog({ proteinOnly = false }: { proteinOnly?: bo
   const groups = await loadPublicCatalog(proteinOnly, "en");
   return <section className="py-10" aria-labelledby="catalog-title">
     <h2 id="catalog-title" className="text-2xl font-bold">Current services and prices</h2>
-    <p className="mt-3 leading-7 text-cut-ivory/70">Prices in Egyptian pounds from the CUT Salon catalog. Confirm service availability and final price when booking.</p>
+    <p className="mt-3 leading-7 text-cut-ivory/70">{proteinOnly ? "Prices in Egyptian pounds from one available branch catalog. Availability and prices may differ by branch; confirm both when booking." : "Prices in Egyptian pounds from the CUT Salon catalog. Confirm service availability and final price when booking."}</p>
     {groups?.length ? <div className="mt-6 grid gap-4 md:grid-cols-2">{groups.map(group => <article key={group.id} className={card}>
       <h3 className="font-bold text-cut-warm-beige" dir="auto">{group.name}</h3>
       <ul className="mt-3 divide-y divide-cut-bronze/15">{group.services.map(service => <li key={service.id} className="flex items-start justify-between gap-4 py-4"><div><p dir="auto" className="font-semibold">{service.name}</p>{service.duration && <p className="mt-1 text-sm text-cut-ivory/65">{service.duration} min</p>}<Link href={buildBookHref({ mode: "nearest", serviceIds: [service.id] })} className="mt-2 inline-block text-sm font-bold text-cut-warm-beige underline">Book service</Link></div><strong className="shrink-0">{money(service.price)}</strong></li>)}</ul>

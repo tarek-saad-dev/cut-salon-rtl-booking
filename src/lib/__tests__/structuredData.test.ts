@@ -1,3 +1,4 @@
+import { serviceAnswersCopy } from "@/lib/serviceAnswersCopy";
 import { describe, expect, it } from "vitest";
 import { buildStructuredData, serializeStructuredData } from "@/lib/structuredData";
 import { branches } from "@/lib/branches";
@@ -35,4 +36,12 @@ describe("public JSON-LD", () => {
       expect(bytes.subarray(8, 12).toString()).toBe("WEBP");
     }
   });
+});
+
+ it("uses the visible protein answers for localized FAQ schema", () => {
+  for (const [path, language] of [["/services/hair-protein", "ar"], ["/en/services/hair-protein", "en"]] as const) {
+    const graph = buildStructuredData(path)["@graph"];
+    const faq = graph.find(node => node["@type"] === "FAQPage") as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] } | undefined;
+    expect(faq?.mainEntity.map(q => [q.name, q.acceptedAnswer.text])).toEqual(serviceAnswersCopy[language].protein.questions);
+  }
 });

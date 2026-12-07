@@ -31,7 +31,7 @@ export async function ServiceCatalog({ proteinOnly = false }: { proteinOnly?: bo
   const groups = await loadPublicCatalog(proteinOnly);
   return <section className="py-10" aria-labelledby="catalog-title">
     <h2 id="catalog-title" className="text-3xl font-black">الخدمات والأسعار الحالية</h2>
-    <p className="mt-3 text-sm leading-7 text-cut-ivory/70">الأسعار بالجنيه المصري من كتالوج CUT Salon. اختر الفرع والموعد، وتأكد من توافر الخدمة والسعر النهائي عند الحجز.</p>
+    <p className="mt-3 text-sm leading-7 text-cut-ivory/70">{proteinOnly ? "الأسعار بالجنيه المصري من كتالوج أحد الفروع المتاحة. قد يختلف التوافر والسعر حسب الفرع؛ تأكد منهما عند الحجز." : "الأسعار بالجنيه المصري من كتالوج CUT Salon. اختر الفرع والموعد، وتأكد من توافر الخدمة والسعر النهائي عند الحجز."}</p>
     {groups?.length ? <div className="mt-7 grid gap-5 md:grid-cols-2">{groups.map(group => <article key={group.id} className="rounded-xl border border-cut-bronze/25 bg-cut-espresso p-5 md:p-7">
       <h3 className="text-xl font-bold text-cut-warm-beige">{group.name}</h3>
       <ul className="mt-2 divide-y divide-cut-bronze/15">{group.services.map(service => <li key={service.id} className="flex items-start justify-between gap-4 py-4">
