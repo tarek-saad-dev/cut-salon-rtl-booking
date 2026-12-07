@@ -65,4 +65,3 @@ export const serviceAnswersCopy: Record<Language, Record<Topic, Copy>> = {
     },
   },
 };
-
