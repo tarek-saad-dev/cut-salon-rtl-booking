@@ -36,11 +36,13 @@ try {
 
 let child;
 let stopping = false;
+let appReady = false;
 const proxy = https.createServer(credentials, (req, res) => {
   if (req.headers.host !== authority || !req.url?.startsWith("/") || req.url.startsWith("//")) {
     res.writeHead(400).end();
     return;
   }
+  if (!appReady) { res.writeHead(503).end(); return; }
   const headers = { ...req.headers, host: authority, "x-forwarded-host": authority,
     "x-forwarded-proto": "https", "x-forwarded-port": String(tlsPort),
     "x-forwarded-for": host };
@@ -77,7 +79,14 @@ proxy.on("error", error => { console.error(error.message); stop(1); });
 // Bind before launching Next, so an occupied TLS port cannot be reused.
 proxy.listen(tlsPort, host, () => {
   child = spawn(process.execPath, [require.resolve("next/dist/bin/next"),
-    "start", "--hostname", host, "-p", String(appPort)], { stdio: "inherit" });
+    "start", "--hostname", host, "-p", String(appPort)], { stdio: ["ignore", "pipe", "inherit"] });
+  let output = "";
+  child.stdout.on("data", chunk => {
+    process.stdout.write(chunk);
+    output = (output + chunk.toString()).slice(-4096);
+    // Do not proxy to a possibly pre-existing listener on appPort.
+    if (/Ready in [0-9]/.test(output)) appReady = true;
+  });
   child.on("error", error => { console.error(error.message); stop(1); });
   child.on("exit", code => { if (!stopping) stop(code || 1); });
 });
