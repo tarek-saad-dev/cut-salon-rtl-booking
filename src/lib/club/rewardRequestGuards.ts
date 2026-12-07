@@ -1,4 +1,5 @@
-import 'server-only';
+// Pure request-validation helpers, imported by server route handlers only.
+// No secrets or upstream access; use a type-only NextRequest import.
 import type {NextRequest} from 'next/server';
 
 const MAX_BYTES=1024;

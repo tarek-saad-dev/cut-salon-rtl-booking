@@ -1,7 +1,6 @@
 import {beforeEach,afterEach,describe,expect,it,vi} from 'vitest';
 import {NextRequest} from 'next/server';
 const mock=vi.hoisted(()=>({upstream:vi.fn()}));
-vi.mock('server-only',()=>({}));
 vi.mock('@/lib/club/serverCasher',()=>({
   clubCookieNames:{session:'cutclub_session'},casherMemberRequest:mock.upstream,
   UpstreamClubError:class extends Error{constructor(public status:number,public code:string){super(code);}},
