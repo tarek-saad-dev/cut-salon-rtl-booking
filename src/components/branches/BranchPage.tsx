@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { type Branch, publicContact } from "@/lib/branches";
+import BranchDetails from "@/components/branches/BranchDetails";
+import BranchMap from "@/components/branches/BranchMap";
 import StructuredData from "@/components/StructuredData";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 
@@ -19,14 +21,14 @@ export default function BranchPage({ branch, other }: { branch: Branch; other: B
           <p lang="en" className="mb-4 tracking-widest text-cut-bronze">{branch.englishName} · Alexandria</p>
           <h1 className="font-heading text-3xl font-bold leading-relaxed md:text-5xl">CUT Salon — حلاق {branch.name} بالإسكندرية</h1>
           <p className="mt-6 text-lg leading-loose text-cut-ivory/80">{branch.intro}</p>
-          <Link href={bookHref} className={`${linkStyle} mt-6`}>احجز زيارة لفرع {branch.name}</Link>
+          <div className="mt-6 flex flex-wrap gap-3"><Link href={bookHref} className={linkStyle}>احجز زيارة لفرع {branch.name}</Link><a href={branch.map} className={linkStyle}>الاتجاهات</a></div>
           <p className="mt-3 leading-loose text-cut-ivory/70">اختر فرع {branch.name} داخل صفحة الحجز.</p>
         </header>
         <section aria-labelledby="location" className="py-10">
           <h2 id="location" className="text-2xl font-bold text-cut-warm-beige">الوصول إلى فرع {branch.name}</h2>
-          <address className="mt-4 not-italic leading-loose">{branch.address}</address>
+          <div className="mt-4"><BranchDetails branch={branch} locale="ar" /></div>
           <p className="my-5 leading-loose text-cut-ivory/80">{branch.visit}</p>
-          <a href={branch.map} className={linkStyle}>موقع فرع {branch.name} على الخريطة</a>
+          <a href={branch.map} className={linkStyle}>موقع فرع {branch.name} على الخريطة</a><BranchMap branch={branch} locale="ar" />
         </section>
         <section aria-labelledby="services" className="border-t border-cut-bronze/25 py-10">
           <h2 id="services" className="text-2xl font-bold text-cut-warm-beige">الشعر واللحية — جهّز لزيارتك</h2>

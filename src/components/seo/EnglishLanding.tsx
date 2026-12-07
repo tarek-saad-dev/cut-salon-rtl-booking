@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import BranchDetails from "@/components/branches/BranchDetails";
+import BranchMap from "@/components/branches/BranchMap";
 import StructuredData from "@/components/StructuredData";
 import HeroPicture from "@/components/HeroPicture";
 import { branches, publicContact, type Branch } from "@/lib/branches";
@@ -25,6 +27,7 @@ export function EnglishNavigation({ path }: { path: EnglishLandingPath }) {
 }
 export function EnglishLanding({ path, children }: { path: EnglishLandingPath; children: ReactNode }) {
   const copy = englishCopy[path];
+  const branch = Object.values(branches).find(item => "/en" + item.path === path);
   return <main lang="en" dir="ltr" className="min-h-screen bg-cut-black text-cut-ivory">
     <StructuredData path={path} />
     <EnglishNavigation path={path} />
@@ -33,7 +36,7 @@ export function EnglishLanding({ path, children }: { path: EnglishLandingPath; c
         <p className="text-xs font-bold tracking-[0.22em] text-cut-bronze">CUT SALON / ALEXANDRIA</p>
         <h1 className="mt-5 max-w-4xl text-4xl font-black leading-tight md:text-6xl">{copy.heading}</h1>
         <p className="mt-5 max-w-2xl leading-8 text-cut-ivory/80">{copy.description}</p>
-        <div className="mt-8 flex flex-wrap gap-3"><Link href="/book" className={primary}>Book an appointment</Link><a href={publicContact.whatsapp} className={secondary}>Ask on WhatsApp</a></div>
+        <div className="mt-8 flex flex-wrap gap-3"><Link href={branch ? buildBookHref({ mode: "branch", branch: branch.code }) : "/book"} className={primary}>Book an appointment</Link>{branch && <a href={branch.map} className={secondary}>Directions</a>}<a href={publicContact.whatsapp} className={secondary}>Ask on WhatsApp</a></div>
       </header>
       {children}
       <section className="mt-10 border-t border-cut-bronze/25 pt-8">
@@ -43,6 +46,7 @@ export function EnglishLanding({ path, children }: { path: EnglishLandingPath; c
     </div>
     <footer className="border-t border-cut-bronze/25 px-5 py-8 text-center text-sm text-cut-ivory/70">
       <p>CUT Salon · Alexandria, Egypt · <a href={`tel:${publicContact.telephone}`}>{publicContact.display}</a></p>
+      <div className="mx-auto mt-5 grid max-w-4xl gap-5 text-start md:grid-cols-2">{Object.values(branches).map(branch => <div key={branch.code}><Link href={"/en" + branch.path} className="font-bold">{branch.englishName}</Link><BranchDetails branch={branch} locale="en" /></div>)}</div>
       <nav aria-label="Explore CUT Salon" className="mt-4 flex flex-wrap justify-center gap-4"><Link href="/en/services/hair-protein">Hair protein</Link><Link href="/en/groom">Groom packages</Link><Link href="/en/prices">Current prices</Link></nav>
     </footer>
   </main>;
@@ -63,8 +67,8 @@ export function EnglishHome() {
 export function EnglishBranch({ branch }: { branch: Branch }) {
   const path = ("/en" + branch.path) as EnglishLandingPath;
   return <EnglishLanding path={path}>
-    <section className="py-10"><h2 className="text-2xl font-bold">Find this branch</h2><address className="mt-4 not-italic text-lg">{branch.addressEn}</address><p className="mt-4 max-w-2xl leading-8 text-cut-ivory/80">Use the branch map for directions. Contact CUT Salon before travelling if you need opening hours or more detailed directions.</p>
-      <div className="mt-5 flex flex-wrap gap-3"><a href={branch.map} className={secondary}>Open branch map</a><Link href={buildBookHref({ mode: "branch", branch: branch.code })} className={primary}>Book this branch</Link></div>
+    <section className="py-10"><h2 className="text-2xl font-bold">Find this branch</h2><div className="mt-4"><BranchDetails branch={branch} locale="en" /></div>
+      <div className="mt-5 flex flex-wrap gap-3"><a href={branch.map} className={secondary}>Open branch map</a><Link href={buildBookHref({ mode: "branch", branch: branch.code })} className={primary}>Book this branch</Link></div><BranchMap branch={branch} locale="en" />
     </section>
     <section className="border-t border-cut-bronze/25 pt-8"><h2 className="text-2xl font-bold">Plan your visit</h2><p className="mt-4 max-w-2xl leading-8 text-cut-ivory/80">Review the current salon catalog, choose the service you need and select an available barber and time. Confirm the branch and appointment details before booking.</p><Link href="/en/services" className={secondary + " mt-5"}>Explore services</Link></section>
   </EnglishLanding>;

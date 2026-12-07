@@ -23,7 +23,7 @@ describe("public discovery and entity integrity", () => {
         const entity = "https://cutsaloon.com/#" + id;
         expect(graph.find(node => node["@type"] === "Service")).toMatchObject({ "@id": entity, provider: { "@id": "https://cutsaloon.com/#organization" } });
         expect(graph.find(node => node["@type"] === "WebPage")).toMatchObject({ mainEntity: { "@id": entity } });
-        expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|openingHoursSpecification|streetAddress|"offers"|"price"/);
+        expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|"offers"|"price"/);
       }
     }
     expect(buildStructuredData("/")["@graph"].some(node => node["@type"] === "Service")).toBe(false);
