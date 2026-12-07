@@ -13,7 +13,8 @@ const failure=(code:string,status:number)=>reply({ok:false,code},status);
  * Casher still independently requires its exact staging DB/login and feature flag.
  */
 export async function POST(req:NextRequest){
-  if(process.env.CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED!=='true')
+  if(process.env.CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED!=='true'||
+     process.env.CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED!=='true')
     return failure('REWARD_PURCHASE_NOT_RELEASED',403);
   if(!sameOrigin(req))return failure('ORIGIN_REQUIRED',403);
   const token=req.cookies.get(clubCookieNames.session)?.value;

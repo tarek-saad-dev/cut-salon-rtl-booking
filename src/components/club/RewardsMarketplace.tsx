@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {rewardPurchaseRequest,rewardPurchaseResponse} from "@/lib/club/rewardPurchaseContract";
+import {rewardPurchaseRequest,rewardPurchaseResponse,rewardIntentAction,rewardIntentResponse} from "@/lib/club/rewardPurchaseContract";
 import type {z} from "zod";
 import RewardPurchaseHistory from "./RewardPurchaseHistory";
 import {Coins,Gift,LockKeyhole,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
@@ -11,7 +11,8 @@ type Reward={
   serviceMappingReady:boolean;purchaseAvailable:boolean;
 };
 type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[]};
-type Attempt=z.infer<typeof rewardPurchaseRequest>&{nameAr:string};
+type Intent=Extract<z.infer<typeof rewardIntentResponse>['intent'],{requestKey:string}>;
+type Action=z.infer<typeof rewardIntentAction>;
 type Receipt=z.infer<typeof rewardPurchaseResponse>["receipt"];
 const canPurchase=(catalog:Catalog|null,item:Reward)=>catalog?.purchaseEnabled===true&&item.purchaseAvailable===true&&
   item.serviceMappingReady===true&&item.stockState==="available"&&item.canAfford===true&&
@@ -24,77 +25,137 @@ export default function RewardsMarketplace(){
   const [selected,setSelected]=useState<number|null>(null);
   const [reload,setReload]=useState(0);
   const [confirmation,setConfirmation]=useState<Reward|null>(null);
-  const [pending,setPending]=useState<Attempt|null>(null);
+  const [intent,setIntent]=useState<Intent|null>(null);
+  const [intentReady,setIntentReady]=useState(false);
   const [receipt,setReceipt]=useState<Receipt|null>(null);
   const [revealed,setRevealed]=useState(false);
   const [sending,setSending]=useState(false);
   const [purchaseError,setPurchaseError]=useState(false);
-  const attemptRef=useRef<Attempt|null>(null);
+  const active=useRef<AbortController|null>(null);
   const sendingRef=useRef(false);
-  const completedRef=useRef(false);
-  const locked=!!pending||!!receipt||sending;
+  const locked=!intentReady||!!intent||!!receipt||sending;
+  const actionClass="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b] disabled:opacity-50";
+  const secondaryClass="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4 disabled:opacity-50";
 
-  // This UI is reachable only with future server-issued readiness.
-  // The current BFF catalog contract still rejects purchaseEnabled:true.
-  // Do not persist a voucher, session or pending command in browser storage.
-  async function sendPurchase(attempt:Attempt){
-    if(sendingRef.current||completedRef.current||attemptRef.current!==attempt)return;
+  // No browser persistence and no automatic financial POST. The server issues
+  // the only valid key; recovery always reads the current cookie-owned intent.
+  function resetAndReload(){
+    active.current?.abort();active.current=null;sendingRef.current=false;
+    setSending(false);setIntent(null);setIntentReady(false);setReceipt(null);
+    setRevealed(false);setConfirmation(null);setPurchaseError(false);
+    setCatalog(null);setStatus("loading");setReload(n=>n+1);
+  }
+  function refreshCatalog(){if(!sendingRef.current)resetAndReload();}
+  async function run(work:(signal:AbortSignal)=>Promise<void>){
+    if(sendingRef.current)return;
+    active.current?.abort();
+    const controller=new AbortController();active.current=controller;
     sendingRef.current=true;setSending(true);setPurchaseError(false);
-    try{
-      const {itemId,expectedCoins,idempotencyKey}=attempt;
+    try{await work(controller.signal);}
+    catch{
+      if(!controller.signal.aborted){
+        // A POST may have committed before the response disappeared. Block new
+        // purchases and clear secret data until a fresh current-session GET.
+        setIntent(null);setIntentReady(false);setReceipt(null);setRevealed(false);
+        setConfirmation(null);setPurchaseError(true);
+      }
+    }finally{
+      if(active.current===controller){active.current=null;sendingRef.current=false;setSending(false);}
+    }
+  }
+  async function manage(action:Action,signal:AbortSignal){
+    const r=await fetch("/api/club/rewards/intent",{
+      method:"POST",credentials:"same-origin",cache:"no-store",signal,
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(action),
+    });
+    if(!r.ok)throw Error("INTENT_UNCONFIRMED");
+    const parsed=rewardIntentResponse.safeParse(await r.json());
+    if(signal.aborted)return;
+    if(!parsed.success)throw Error("INTENT_UNCONFIRMED");
+    const state=parsed.data.intent;
+    if(action.action==="prepare"){
+      if(!("requestKey" in state)||state.itemId!==action.itemId||state.expectedCoins!==action.expectedCoins)
+        throw Error("INTENT_MISMATCH");
+      setIntent(state);setIntentReady(true);setConfirmation(null);
+    }else{
+      if(state.status!==(action.action==="cancel"?"CANCELLED":"ACKNOWLEDGED"))throw Error("INTENT_UNCONFIRMED");
+      resetAndReload();
+    }
+  }
+  function confirmPurchase(){
+    if(!confirmation||locked||sendingRef.current)return;
+    const current=catalog?.items.find(x=>x.id===confirmation.id);
+    if(!current||current.priceCoins!==confirmation.priceCoins||!canPurchase(catalog,current))return;
+    const action=rewardIntentAction.safeParse({action:"prepare",itemId:current.id,expectedCoins:current.priceCoins});
+    if(!action.success)return;
+    // Save consent only; a separate explicit click is required to spend.
+    void run(signal=>manage(action.data,signal));
+  }
+  function sendPurchase(attempt:Intent){
+    if(!intentReady||intent?.requestKey!==attempt.requestKey||
+       (attempt.status!=="PENDING"&&attempt.status!=="COMMITTED")||receipt)return;
+    void run(async signal=>{
+      const request=rewardPurchaseRequest.parse({itemId:attempt.itemId,expectedCoins:attempt.expectedCoins,idempotencyKey:attempt.requestKey});
       const r=await fetch("/api/club/rewards/purchase",{
-        method:"POST",credentials:"same-origin",cache:"no-store",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({itemId,expectedCoins,idempotencyKey}),
+        method:"POST",credentials:"same-origin",cache:"no-store",signal,
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(request),
       });
       if(!r.ok)throw Error("PURCHASE_UNCONFIRMED");
       const parsed=rewardPurchaseResponse.safeParse(await r.json());
-      if(!parsed.success||parsed.data.receipt.itemId!==itemId||parsed.data.receipt.coinsCharged!==expectedCoins)
-        throw Error("PURCHASE_UNCONFIRMED");
-      completedRef.current=true;
-      setReceipt(parsed.data.receipt);setPending(null);setConfirmation(null);setRevealed(false);
-    }catch{
-      // A lost response may follow a committed transaction. Keep the exact
-      // amount/item/key; no fresh attempt or automatic repeated spending.
-      setPurchaseError(true);
-    }finally{sendingRef.current=false;setSending(false);}
-  }
-  function confirmPurchase(){
-    if(!confirmation||attemptRef.current||!canPurchase(catalog,confirmation))return;
-    const current=catalog?.items.find(x=>x.id===confirmation.id);
-    if(!current||current.priceCoins!==confirmation.priceCoins||!canPurchase(catalog,current))return;
-    if(typeof globalThis.crypto?.randomUUID!=="function"){setPurchaseError(true);return;}
-    const data=rewardPurchaseRequest.safeParse({
-      itemId:current.id,expectedCoins:current.priceCoins,idempotencyKey:globalThis.crypto.randomUUID(),
+      if(signal.aborted)return;
+      if(!parsed.success||parsed.data.receipt.itemId!==attempt.itemId||
+         parsed.data.receipt.coinsCharged!==attempt.expectedCoins||
+         (attempt.status==="COMMITTED"&&!parsed.data.replayed))throw Error("PURCHASE_UNCONFIRMED");
+      setIntent({...attempt,status:"COMMITTED"});setReceipt(parsed.data.receipt);setRevealed(false);
     });
-    if(!data.success){setPurchaseError(true);return;}
-    const attempt:Attempt={...data.data,nameAr:current.nameAr};
-    attemptRef.current=attempt;setPending(attempt);setConfirmation(null);
-    void sendPurchase(attempt);
-  }
-  function refreshCatalog(){
-    if(sendingRef.current||(attemptRef.current&&!completedRef.current))return;
-    attemptRef.current=null;completedRef.current=false;
-    setReceipt(null);setRevealed(false);setConfirmation(null);setPurchaseError(false);
-    setReload(n=>n+1);
   }
   useEffect(()=>{
-    const controller=new AbortController();
-    setStatus("loading");
-    setCatalog(null);
-    setSelected(null);
-    fetch("/api/club/rewards",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
-      .then(async r=>{
+    const controller=new AbortController();active.current=controller;
+    setStatus("loading");setCatalog(null);setSelected(null);setIntentReady(false);
+    async function load(){
+      try{
+        const r=await fetch("/api/club/rewards",{credentials:"same-origin",cache:"no-store",signal:controller.signal});
         if(controller.signal.aborted)return;
         if(r.status===401||r.status===403){setStatus("sign-in");return;}
         if(!r.ok)throw Error("CATALOG_UNAVAILABLE");
         const data=await r.json() as Catalog;
         if(controller.signal.aborted)return;
-        if(!data.ok||!Array.isArray(data.items))throw Error("CATALOG_INVALID");
+        if(data.ok!==true||!Array.isArray(data.items))throw Error("CATALOG_INVALID");
         setCatalog(data);setStatus("ready");
-      }).catch(e=>{if(!controller.signal.aborted)setStatus("error");});
-    return ()=>controller.abort();
+        // The production catalog is intentionally read-only. Only future
+        // server-issued purchase readiness triggers an intent recovery call.
+        if(data.purchaseEnabled!==true)return;
+        const recovery=await fetch("/api/club/rewards/intent",{credentials:"same-origin",cache:"no-store",signal:controller.signal});
+        if(controller.signal.aborted)return;
+        if(recovery.status===401){setCatalog(null);setStatus("sign-in");return;}
+        if(!recovery.ok)throw Error("INTENT_UNAVAILABLE");
+        const parsed=rewardIntentResponse.safeParse(await recovery.json());
+        if(controller.signal.aborted)return;
+        if(!parsed.success)throw Error("INTENT_INVALID");
+        const state=parsed.data.intent;
+        if(state.status!=="NONE"&&!("requestKey" in state))throw Error("INTENT_INVALID");
+        setIntent("requestKey" in state?state:null);setIntentReady(true);
+      }catch{
+        if(!controller.signal.aborted){setPurchaseError(true);setIntentReady(false);setStatus(old=>old==="ready"?"ready":"error");}
+      }finally{if(active.current===controller)active.current=null;}
+    }
+    void load();
+    return ()=>{controller.abort();active.current?.abort();active.current=null;sendingRef.current=false;};
   },[reload]);
+  useEffect(()=>{
+    // Clear any account-specific receipt immediately when the page is hidden,
+    // and revalidate current ownership on return (including bfcache restore).
+    const clear=()=>{
+      active.current?.abort();active.current=null;sendingRef.current=false;
+      setSending(false);setReceipt(null);setRevealed(false);setIntent(null);
+      setIntentReady(false);setConfirmation(null);setCatalog(null);setStatus("loading");
+    };
+    const visibility=()=>{if(document.visibilityState==="hidden")clear();else resetAndReload();};
+    const restored=(event:PageTransitionEvent)=>{if(event.persisted)resetAndReload();};
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("pageshow",restored);
+    return ()=>{document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pageshow",restored);};
+  },[]);
   return <section dir="rtl" lang="ar" aria-label="كتالوج المكافآت" className="space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div>
@@ -102,7 +163,7 @@ export default function RewardsMarketplace(){
         <h1 className="mt-2 text-2xl font-black sm:text-3xl">مكافآتك تستنى زيارتك</h1>
         <p className="mt-3 text-sm leading-7 text-[#c4b1a2]">مكافآت CUT CLUB وأسعارها الحقيقية من الكاشير. {catalog?.purchaseEnabled===true?"اختار مكافأتك وراجع عدد النقاط قبل التأكيد.":"استبدال النقاط بمكافآت هيتاح بعد اكتمال الربط المالي."}</p>
       </div>
-      <button type="button" onClick={refreshCatalog} disabled={!!pending||sending}
+      <button type="button" onClick={refreshCatalog} disabled={sending}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d5bba3]/25 px-4 text-sm font-bold text-[#ebd0b5] hover:bg-white/5">
         <RefreshCw size={16} className={status==="loading"?"animate-spin":""}/> تحديث
       </button>
@@ -119,14 +180,23 @@ export default function RewardsMarketplace(){
       <p className="text-sm leading-6">هيتم خصم {coins(confirmation.priceCoins)} CC من رصيدك.</p>
       {purchaseError&&<p role="alert">تعذر بدء الشراء بأمان. جرّب تحديث الصفحة.</p>}
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={confirmPurchase} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">تأكيد الخصم</button>
+        <button type="button" onClick={confirmPurchase} disabled={sending} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">حفظ طلب الشراء</button>
         <button type="button" onClick={()=>{setConfirmation(null);setPurchaseError(false);}} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">إلغاء</button>
       </div>
     </section>}
-    {pending&&<section aria-label="متابعة عملية الشراء" className="space-y-3 rounded-2xl border border-[#dec1a8]/25 p-5">
-      <h2 className="font-bold">{pending.nameAr} — {coins(pending.expectedCoins)} CC</h2>
-      {sending?<p role="status">جاري التحقق من عملية الشراء…</p>:<><p role="alert">لم نتأكد من نتيجة الطلب. أعد التحقق من نفس العملية، ومتبدأش شراء جديد.</p>
-        <button type="button" disabled={sending} onClick={()=>void sendPurchase(pending)} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">إعادة التحقق من الطلب</button></>}
+    {catalog?.purchaseEnabled===true&&!intentReady&&<div className="space-y-3 rounded-2xl border border-[#dec1a8]/25 p-5">
+      {purchaseError?<><p role="alert">مش قادرين نتأكد من آخر طلب. حدّث حالة الطلب قبل أي شراء جديد.</p>
+        <button type="button" disabled={sending} onClick={refreshCatalog} className={actionClass}>إعادة التحقق من الطلب</button></>:<p role="status">جاري التحقق من طلباتك الحالية…</p>}
+    </div>}
+    {intentReady&&intent&&!receipt&&<section aria-label="متابعة عملية الشراء" className="space-y-3 rounded-2xl border border-[#dec1a8]/25 p-5">
+      <h2 className="font-bold">{catalog?.items.find(i=>i.id===intent.itemId)?.nameAr??"مكافأة CUT CLUB"} — {coins(intent.expectedCoins)} CC</h2>
+      {intent.status==="PENDING"&&<><p>طلبك محفوظ. مفيش خصم جديد إلا بعد تأكيدك لتنفيذ الشراء.</p>
+        <button type="button" disabled={sending} onClick={()=>sendPurchase(intent)} className={actionClass}>تنفيذ الشراء</button></>}
+      {intent.status==="COMMITTED"&&<><p role="status">عملية الشراء مؤكدة. استرجع إيصالك وكود القسيمة.</p>
+        <button type="button" disabled={sending} onClick={()=>sendPurchase(intent)} className={actionClass}>استرجاع إيصال الشراء</button></>}
+      {intent.status==="EXPIRED_UNCONFIRMED"&&<p role="alert">انتهت صلاحية تأكيد السعر. يمكنك إلغاء الطلب غير المؤكد بعد التحقق من السيرفر.</p>}
+      {intent.status!=="COMMITTED"&&<button type="button" disabled={sending} onClick={()=>void run(signal=>manage({action:"cancel",requestKey:intent.requestKey},signal))} className={secondaryClass}>إلغاء الطلب المحفوظ</button>}
+      {sending&&<p role="status">جاري التحقق من العملية…</p>}
     </section>}
     {receipt&&<section aria-label="إيصال شراء المكافأة" className="space-y-3 rounded-2xl border border-[#dec1a8]/25 bg-[#24141d] p-5">
       <h2 role="status" className="text-lg font-bold">تم شراء المكافأة</h2>
@@ -136,7 +206,8 @@ export default function RewardsMarketplace(){
       <button type="button" onClick={()=>setRevealed(v=>!v)} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">{revealed?"إخفاء كود القسيمة":"إظهار كود القسيمة"}</button>
       {revealed&&<p dir="ltr" className="break-all select-all rounded-xl bg-black/25 p-3 font-mono text-sm">{receipt.voucherCode}</p>}
       <p className="text-xs">اعرض الكود على موظف الكاشير عند استخدام المكافأة.</p>
-      <button type="button" onClick={refreshCatalog} className="min-h-11 rounded-xl bg-[#ead1b7] px-4 font-bold text-[#27131b]">تحديث الرصيد والمتجر</button>
+      <p className="text-xs">احتفظ بالكود لاستخدامه. بعد إغلاق الطلب يظل الإيصال في سجل العمليات المؤكدة، لكن الكود لا يظهر في السجل الحالي.</p>
+      <button type="button" disabled={sending||!revealed||!intent} onClick={()=>{if(intent)void run(signal=>manage({action:"acknowledge",requestKey:intent.requestKey},signal));}} className={actionClass}>استلمت الكود — إغلاق الطلب</button>
     </section>}
     {status==="ready"&&catalog?.purchaseEnabled===true&&<RewardPurchaseHistory key={reload} items={catalog.items}/>}
     {status==="loading"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-10 text-center text-sm text-[#dec1aa]">جاري تحميل المكافآت من CUT Salon…</div>}
@@ -174,7 +245,7 @@ export default function RewardsMarketplace(){
             {!item.serviceMappingReady&&<span className="block text-amber-200">ربط الخدمة بالكاشير تحت المراجعة.</span>}
           </p>}
           {canPurchase(catalog,item)?<button type="button" disabled={locked||!!confirmation}
-            onClick={()=>{if(!attemptRef.current){setConfirmation(item);setPurchaseError(false);}}}
+            onClick={()=>{if(!locked){setConfirmation(item);setPurchaseError(false);}}}
             aria-label={"شراء "+item.nameAr}
             className="min-h-11 w-full rounded-xl bg-[#ead1b7] px-4 text-sm font-bold text-[#27131b] disabled:opacity-50">شراء المكافأة</button>:
           <button type="button" disabled aria-label={"شراء "+item.nameAr+" غير متاح حاليًا"}

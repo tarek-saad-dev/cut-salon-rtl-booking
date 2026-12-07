@@ -45,42 +45,102 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
   const code="CUT-"+"B".repeat(40);
   const receipt={ok:true,replayed:true,receipt:{itemId:15,inventoryId:8,coinsCharged:30,balanceAfter:220,voucherCode:code}};
   const key="12345678-1234-4123-8123-123456789abc";
+  const saved={status:"PENDING",requestKey:key,itemId:15,expectedCoins:30,consentExpiresAtUtc:"2030-01-01T00:00:00.000Z"};
+  const json=(body:unknown)=>({ok:true,status:200,json:async()=>body});
+  const intent=(value:unknown)=>json({ok:true,intent:value});
+  const none=()=>intent({status:"NONE"});
+  const calls=(mock:ReturnType<typeof vi.fn>,path:string)=>mock.mock.calls.filter(c=>c[0]===path);
   afterEach(()=>vi.unstubAllGlobals());
-  it("requires explicit consent; cancellation sends no mutation",async()=>{
-    const fetchMock=vi.fn().mockResolvedValue(ready());
-    vi.stubGlobal("fetch",fetchMock);
+  it("reads current owner intent before enabling checkout; initial cancellation sends no mutation",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(none());
+    vi.stubGlobal("fetch",mock);
     render(<RewardsMarketplace/>);
-    fireEvent.click(await screen.findByRole("button",{name:"شراء ماسك وجه"}));
+    const buy=await screen.findByRole("button",{name:"شراء ماسك وجه"});
+    await waitFor(()=>expect(buy).toBeEnabled());
+    fireEvent.click(buy);
     expect(screen.getByText("هيتم خصم ٣٠ CC من رصيدك.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button",{name:"إلغاء"}));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(mock.mock.calls.every(c=>c[1]?.method===undefined)).toBe(true);
   });
-  it("retains exactly the same command on a lost response; no new purchase while uncertain; reveals receipt code only on click",async()=>{
-    vi.stubGlobal("crypto",{randomUUID:vi.fn(()=>key)});
-    const fetchMock=vi.fn().mockResolvedValueOnce(ready()).mockRejectedValueOnce(Error("network"))
-      .mockResolvedValueOnce({ok:true,status:200,json:async()=>receipt});
-    vi.stubGlobal("fetch",fetchMock);
+  it("prepares server key then requires explicit spend; lost response recovers without new debit",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(intent(saved)).mockRejectedValueOnce(Error("network"))
+      .mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
+      .mockResolvedValueOnce(json(receipt));
+    vi.stubGlobal("fetch",mock);
     render(<RewardsMarketplace/>);
-    fireEvent.click(await screen.findByRole("button",{name:"شراء ماسك وجه"}));
-    fireEvent.click(screen.getByRole("button",{name:"تأكيد الخصم"}));
-    const retry=await screen.findByRole("button",{name:"إعادة التحقق من الطلب"});
-    expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeDisabled();
-    expect(screen.getByRole("button",{name:"تحديث",exact:true})).toBeDisabled();
-    fireEvent.click(retry);
+    const buy=await screen.findByRole("button",{name:"شراء ماسك وجه"});
+    await waitFor(()=>expect(buy).toBeEnabled());fireEvent.click(buy);
+    fireEvent.click(screen.getByRole("button",{name:"حفظ طلب الشراء"}));
+    const spend=await screen.findByRole("button",{name:"تنفيذ الشراء"});
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
+    expect(JSON.parse(mock.mock.calls[2][1].body)).toEqual({action:"prepare",itemId:15,expectedCoins:30});
+    fireEvent.click(spend);
+    fireEvent.click(await screen.findByRole("button",{name:"إعادة التحقق من الطلب"}));
+    const recover=await screen.findByRole("button",{name:"استرجاع إيصال الشراء"});
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(1);
+    fireEvent.click(recover);
     expect(await screen.findByText("تم شراء المكافأة")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[2][1].body);
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({itemId:15,expectedCoins:30,idempotencyKey:key});
+    const posts=calls(mock,"/api/club/rewards/purchase");
+    expect(posts).toHaveLength(2);
+    expect(posts[0][1].body).toBe(posts[1][1].body);
+    expect(JSON.parse(posts[0][1].body)).toEqual({itemId:15,expectedCoins:30,idempotencyKey:key});
     expect(screen.queryByText(code)).not.toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"})).toBeDisabled();
     fireEvent.click(screen.getByRole("button",{name:"إظهار كود القسيمة"}));
     expect(screen.getByText(code)).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"})).toBeEnabled();
   });
-  it("treats a mismatched success receipt as uncertain, not a completed purchase",async()=>{
-    vi.stubGlobal("crypto",{randomUUID:vi.fn(()=>key)});
-    vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce({ok:true,status:200,json:async()=>({...receipt,receipt:{...receipt.receipt,coinsCharged:31}})}));
+  it("recovers pending on remount with no automatic purchase; cancels exact saved key",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent(saved))
+      .mockResolvedValueOnce(intent({status:"CANCELLED"})).mockResolvedValueOnce(ready()).mockResolvedValueOnce(none());
+    vi.stubGlobal("fetch",mock);
     render(<RewardsMarketplace/>);
-    fireEvent.click(await screen.findByRole("button",{name:"شراء ماسك وجه"}));
-    fireEvent.click(screen.getByRole("button",{name:"تأكيد الخصم"}));
-    expect(await screen.findByRole("button",{name:"إعادة التحقق من الطلب"})).toBeInTheDocument();
+    await screen.findByRole("button",{name:"تنفيذ الشراء"});
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button",{name:"إلغاء الطلب المحفوظ"}));
+    await waitFor(()=>expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeEnabled());
+    expect(JSON.parse(mock.mock.calls[2][1].body)).toEqual({action:"cancel",requestKey:key});
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
+  });
+  it("expired intent is never spendable; failed recovery blocks all new purchases",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"EXPIRED_UNCONFIRMED"}))
+      .mockRejectedValueOnce(Error("network"));
+    vi.stubGlobal("fetch",mock);
+    render(<RewardsMarketplace/>);
+    await screen.findByText(/انتهت صلاحية تأكيد السعر/);
+    expect(screen.queryByRole("button",{name:"تنفيذ الشراء"})).not.toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeDisabled();
+    fireEvent.click(screen.getByRole("button",{name:"إلغاء الطلب المحفوظ"}));
+    await screen.findByRole("button",{name:"إعادة التحقق من الطلب"});
+    expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeDisabled();
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
+  });
+  it("acknowledges confirmed receipt only after explicit reveal; refreshes catalog",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
+      .mockResolvedValueOnce(json(receipt)).mockResolvedValueOnce(intent({status:"ACKNOWLEDGED"}))
+      .mockResolvedValueOnce(ready()).mockResolvedValueOnce(none());
+    vi.stubGlobal("fetch",mock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"استرجاع إيصال الشراء"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    fireEvent.click(screen.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"}));
+    await waitFor(()=>expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeEnabled());
+    expect(JSON.parse(mock.mock.calls[3][1].body)).toEqual({action:"acknowledge",requestKey:key});
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+  });
+  it("rejects mismatched receipt and clears data on lost authorization",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent(saved))
+      .mockResolvedValueOnce(json({...receipt,receipt:{...receipt.receipt,coinsCharged:31}}))
+      .mockResolvedValueOnce({ok:false,status:401});
+    vi.stubGlobal("fetch",mock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"تنفيذ الشراء"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إعادة التحقق من الطلب"}));
+    expect(await screen.findByRole("link",{name:"تسجيل الدخول"})).toBeInTheDocument();
     expect(screen.queryByText("تم شراء المكافأة")).not.toBeInTheDocument();
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+    expect(screen.queryByText("٢٥٠ CC")).not.toBeInTheDocument();
   });
 });

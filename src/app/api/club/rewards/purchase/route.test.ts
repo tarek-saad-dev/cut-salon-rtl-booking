@@ -20,10 +20,15 @@ function req(data:unknown=body,opts:{origin?:string;cookie?:string;site?:string;
     body:JSON.stringify(data)});
 }
 describe('staged purchase BFF boundary',()=>{
-  beforeEach(()=>{vi.stubEnv('CUT_CLUB_PUBLIC_ORIGIN','https://cutsaloon.com');vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED','true');mock.upstream.mockReset();});
+  beforeEach(()=>{vi.stubEnv('CUT_CLUB_PUBLIC_ORIGIN','https://cutsaloon.com');vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED','true');vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED','true');mock.upstream.mockReset();});
   afterEach(()=>vi.unstubAllEnvs());
   it('is disabled by default, including when cookie is valid',async()=>{
     vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED','');
+    expect((await POST(req())).status).toBe(403);
+    expect(mock.upstream).not.toHaveBeenCalled();
+  });
+  it('requires the durable intent flag independently',async()=>{
+    vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED','false');
     expect((await POST(req())).status).toBe(403);
     expect(mock.upstream).not.toHaveBeenCalled();
   });
