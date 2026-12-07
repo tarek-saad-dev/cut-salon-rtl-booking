@@ -5,7 +5,7 @@ const code = "CUT-" + "AB".repeat(12);
 if (process.env.CUT_CLUB_BROWSER_FIXTURE !== "1" ||
     process.env.CUT_CLUB_CASHER_ORIGIN !== fixtureOrigin ||
     process.env.CUT_CLUB_BFF_SHARED_KEY !== key ||
-    process.env.CUT_CLUB_PUBLIC_ORIGIN !== "http://127.0.0.1:3113") {
+    process.env.CUT_CLUB_PUBLIC_ORIGIN !== "https://127.0.0.1:3113") {
   throw new Error("CUT CLUB browser fixture requires exact synthetic configuration");
 }
 const originalFetch = globalThis.fetch;
@@ -18,7 +18,7 @@ globalThis.fetch = async function(input, init) {
   const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
   const method = (init?.method || input?.method || "GET").toUpperCase();
   if (url.origin !== fixtureOrigin) {
-    if (url.origin === "http://127.0.0.1:3113" && ["GET","HEAD"].includes(method)) return originalFetch(input, init);
+    if (url.origin === "http://127.0.0.1:3114" && ["GET","HEAD"].includes(method)) return originalFetch(input, init);
     throw new Error("CUT CLUB fixture forbids non-fixture outbound fetch");
   }
   const headers = new Headers(init?.headers || input?.headers);

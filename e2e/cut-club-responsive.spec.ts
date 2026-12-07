@@ -66,7 +66,7 @@ test("private club deep links require login and noindex", async ({ page }) => {
 });
 
 /** Runs only against the isolated fixture server; real BFF and server-rendered gateway, synthetic upstream. */
-const fixtureBase = "http://127.0.0.1:3113";
+const fixtureBase = "https://127.0.0.1:3113";
 async function blockFixtureOutbound(page: Page) {
   await page.context().route("**/*", route => new URL(route.request().url()).origin === fixtureBase ? route.continue() : route.abort());
 }
@@ -74,7 +74,7 @@ async function fixtureMember(page: Page, tokenChar: string) {
   const value = tokenChar.repeat(43);
   await page.context().addCookies([{
     name: "__Host-cutclub_session", value,
-    url: "https://127.0.0.1:3113/", secure: true, httpOnly: true, sameSite: "Strict",
+    url: fixtureBase + "/", secure: true, httpOnly: true, sameSite: "Strict",
   }]);
   expect(await page.context().cookies(fixtureBase)).toEqual(expect.arrayContaining([
     expect.objectContaining({ name: "__Host-cutclub_session", value, domain: "127.0.0.1", path: "/", secure: true, httpOnly: true, sameSite: "Strict" }),
