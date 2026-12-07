@@ -4,7 +4,7 @@ import { join } from "path";
 
 describe("book route cache policy", () => {
   it("forces dynamic book entry so branch enable/disable is not frozen for a year", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/book/page.tsx"), "utf8");
+    const page = readFileSync(join(process.cwd(), "src/app/(arabic)/book/page.tsx"), "utf8");
     expect(page).toContain('export const dynamic = "force-dynamic"');
     expect(page).toContain("export const revalidate = 0");
 

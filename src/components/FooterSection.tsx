@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BranchDetails from "@/components/branches/BranchDetails";
 import { MapPin, Phone, ExternalLink, Sparkles } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { branches, publicContact } from "@/lib/branches";
@@ -76,9 +77,9 @@ const FooterSection = () => {
                 </div>
                 <div>
                   <Link href={branches.gleem.path} className="block text-cut-ivory text-sm font-medium mb-0.5 hover:underline">{tx(t.branchName, lang)}</Link>
-                  <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
-                    {tx(t.branchAddress, lang)}
-                  </p>
+                  <div className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
+                    <BranchDetails branch={branches.gleem} locale={lang} />
+                  </div>
                   <a
                     href={branches.gleem.map}
                     target="_blank"
@@ -113,9 +114,9 @@ const FooterSection = () => {
                     <Link href={branches.campCaesar.path} className="block mb-0.5 text-sm font-bold text-cut-ivory hover:underline">
                       {tx(t.campBranchName, lang)}
                     </Link>
-                    <p className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
-                      {tx(t.campBranchAddress, lang)}
-                    </p>
+                    <div className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
+                      <BranchDetails branch={branches.campCaesar} locale={lang} />
+                    </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                       <a
                         href={campMapUrl}

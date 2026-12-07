@@ -1,3 +1,4 @@
+import { orderProteinRows } from "@/lib/proteinPresentation";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getPackages, getGroomExperience, type ApiPackage, type GroomExperiencePayload } from "@/lib/packagesApi";
 import { normalizeServiceSteps } from "@/lib/serviceStepsApi";
@@ -37,7 +38,7 @@ export function sanitizePriceCategories(input: ServiceCatalogCategory[]): Servic
         steps: normalizeServiceSteps(item.steps),
       }];
     });
-    return services.length ? [{ id: group.id, name: text(group.name), type: text(group.type), sortOrder: finite(group.sortOrder) ?? 0, serviceCount: services.length, services }] : [];
+    return services.length ? [{ id: group.id, name: text(group.name), type: text(group.type), sortOrder: finite(group.sortOrder) ?? 0, serviceCount: services.length, services: orderProteinRows(services) }] : [];
   });
 }
 

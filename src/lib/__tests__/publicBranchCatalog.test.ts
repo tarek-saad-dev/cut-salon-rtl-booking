@@ -18,8 +18,23 @@ const group = { id: 1, name: "الشعر", type: "serv", sortOrder: 0, serviceCo
 
 describe("branch public revenue catalog", () => {
   it("filters inactive, duplicate, invalid prices and unrelated protein services", () => {
-    expect(normalizePublicCatalog([group], true)).toEqual([{ id: 1, name: "الشعر", services: [{ id: 15, name: "بروتين شعر", price: 700, duration: 60 }] }]);
+    expect(normalizePublicCatalog([group], true)).toEqual([{ id: 4, name: "خدمات بروتين أخرى", services: [{ id: 15, name: "بروتين شعر", price: 700, duration: 60 }] }]);
     expect(normalizePublicCatalog([group])[0].services.map(s => s.id)).toEqual([15, 18]);
+  });
+  it("orders identified types and lengths without inventing missing variants, prices or durations", () => {
+    const variant = (id: number, nameEn: string, price: number, durationMinutes: number | null = null) => ({ ...service, id, nameAr: null, nameEn, price, durationMinutes });
+    const variants = { ...group, services: [
+      variant(1, "Organic Protein Long", 1800), variant(2, "Caviar Onyx Protein Medium", 1020, 90),
+      variant(3, "Argan Onyx Protein Long", 1500), variant(4, "Argan Onyx Protein Short", 710, 45),
+      variant(5, "Argan Onyx Protein Special", 900), variant(6, "Unknown Protein", 400),
+      { ...variant(7, "Organic Protein Short", 850), isActive: false }, variant(8, "Organic Protein Medium", -1),
+    ] };
+    const result = normalizePublicCatalog([variants], true, "en");
+    expect(result.map(g => g.name)).toEqual(["Argan Onyx", "Caviar Onyx", "Organic", "Other protein services"]);
+    expect(result.flatMap(g => g.services.map(s => s.id))).toEqual([4, 3, 5, 2, 1, 6]);
+    expect(result[0].services[0]).toMatchObject({ price: 710, duration: 45 });
+    expect(result[2].services[0]).toMatchObject({ price: 1800, duration: null });
+    expect(normalizePublicCatalog([], true)).toEqual([]);
   });
   it("loads the tenant catalog once with the verified public branch and no invented prices", async () => {
     vi.mocked(resolvePublicCatalogBranch).mockResolvedValue("GLEEM");

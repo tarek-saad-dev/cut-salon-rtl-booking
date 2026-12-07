@@ -65,10 +65,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
-  children,
+export default function RootDocument({
+  children, language,
 }: Readonly<{
   children: React.ReactNode;
+  language: "ar" | "en";
 }>) {
   const campaignActive = Boolean(getActiveCampaign());
   const campaignBarHeight = campaignActive
@@ -77,8 +78,8 @@ export default function RootLayout({
 
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={language}
+      dir={language === "ar" ? "rtl" : "ltr"}
       suppressHydrationWarning
       style={
         {

@@ -83,7 +83,21 @@ test("GEO decision answers are visible in both languages without JavaScript", as
     const answers = page.locator('section[aria-labelledby="service-answers"]');
     await expect(answers.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expect(answers.getByRole("heading", { name: question, exact: true })).toBeVisible();
-    await expect(answers.locator('article')).toHaveCount(5);
+    const protein = path.endsWith("/hair-protein");
+    await expect(answers.locator("article")).toHaveCount(protein ? 6 : 5);
+    if (protein) {
+      const visible = await answers.locator("article").evaluateAll(nodes => nodes.map(node => ({
+        name: node.querySelector("h3")?.textContent,
+        text: node.querySelector("p")?.textContent,
+      })));
+      const graphs = await page.locator('script[type="application/ld+json"]').evaluateAll(nodes =>
+        nodes.flatMap(node => JSON.parse(node.textContent || "{}")["@graph"] || []));
+      const faq = graphs.filter(node => node["@type"] === "FAQPage");
+      expect(faq).toHaveLength(1);
+      expect(faq[0].mainEntity.map((item: {name: string; acceptedAnswer: {text: string}}) => ({
+        name: item.name, text: item.acceptedAnswer.text,
+      }))).toEqual(visible);
+    }
     await expect(answers.locator('a[href="' + priceLink + '"]')).toBeVisible();
     for (const branch of ["/branches/gleem", "/branches/camp-caesar"]) {
       await expect(answers.locator('a[href="' + branchPrefix + branch + '"]')).toBeVisible();

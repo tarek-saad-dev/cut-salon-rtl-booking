@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 describe("localized public SEO", () => {
   it("registers only real routes with self canonical and reciprocal alternates", () => {
     for (const [ar,en] of Object.entries(localizedRoutes)) {
-      expect(existsSync("src/app" + (ar === "/" ? "" : ar) + "/page.tsx")).toBe(true);
+      expect(existsSync("src/app/(arabic)" + (ar === "/" ? "" : ar) + "/page.tsx")).toBe(true);
       expect(existsSync("src/app" + en + "/page.tsx")).toBe(true);
       expect(languageAlternates(ar)).toEqual({ "ar-EG": ar, en, "x-default": ar });
       expect(languageAlternates(en)).toEqual(languageAlternates(ar));

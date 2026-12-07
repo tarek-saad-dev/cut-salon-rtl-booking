@@ -16,7 +16,7 @@ describe("booking heading and image semantics", () => {
     }
   });
   it("provides a meaningful heading while the public booking shell loads", () => {
-    expect(read("src/app/book/page.tsx")).toContain('<h1 className="sr-only">احجز حلاقك في الإسكندرية</h1>');
+    expect(read("src/app/(arabic)/book/page.tsx")).toContain('<h1 className="sr-only">احجز حلاقك في الإسكندرية</h1>');
   });
   it("keeps descriptive barber photo alt text and async decoding", () => {
     const photo = read("src/components/BarberPhoto.tsx");
