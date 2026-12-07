@@ -1,6 +1,6 @@
 {
-  "action": "FIX_FINDINGS",
+  "action": "REVIEW",
   "number": 129,
   "requested_by": "tarek-saad-dev",
-  "request_id": "growth-06-fix-review-87ec61f"
+  "request_id": "growth-06-review-0daed45"
 }
