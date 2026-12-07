@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {rewardPurchaseRequest,rewardPurchaseResponse,rewardIntentAction,rewardIntentResponse} from "@/lib/club/rewardPurchaseContract";
+import {rewardPurchaseRequest,rewardPurchaseResponse,rewardIntentAction,rewardIntentResponse,rewardPurchaseRecoveryResponse,rewardVoucherResponse} from "@/lib/club/rewardPurchaseContract";
 import type {z} from "zod";
 import RewardPurchaseHistory from "./RewardPurchaseHistory";
 import {Coins,Gift,LockKeyhole,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
@@ -13,7 +13,7 @@ type Reward={
 type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[]};
 type Intent=Extract<z.infer<typeof rewardIntentResponse>['intent'],{requestKey:string}>;
 type Action=z.infer<typeof rewardIntentAction>;
-type Receipt=z.infer<typeof rewardPurchaseResponse>["receipt"];
+type Receipt=Omit<z.infer<typeof rewardPurchaseResponse>["receipt"],"voucherCode">;
 const canPurchase=(catalog:Catalog|null,item:Reward)=>catalog?.purchaseEnabled===true&&item.purchaseAvailable===true&&
   item.serviceMappingReady===true&&item.stockState==="available"&&item.canAfford===true&&
   catalog.balance!==null&&catalog.balance>=item.priceCoins&&
@@ -28,7 +28,8 @@ export default function RewardsMarketplace(){
   const [intent,setIntent]=useState<Intent|null>(null);
   const [intentReady,setIntentReady]=useState(false);
   const [receipt,setReceipt]=useState<Receipt|null>(null);
-  const [revealed,setRevealed]=useState(false);
+  const [voucherCode,setVoucherCode]=useState<string|null>(null);
+  const [voucherUnavailable,setVoucherUnavailable]=useState(false);
   const [sending,setSending]=useState(false);
   const [purchaseError,setPurchaseError]=useState(false);
   const active=useRef<AbortController|null>(null);
@@ -42,7 +43,7 @@ export default function RewardsMarketplace(){
   function resetAndReload(){
     active.current?.abort();active.current=null;sendingRef.current=false;
     setSending(false);setIntent(null);setIntentReady(false);setReceipt(null);
-    setRevealed(false);setConfirmation(null);setPurchaseError(false);
+    setVoucherCode(null);setVoucherUnavailable(false);setConfirmation(null);setPurchaseError(false);
     setCatalog(null);setStatus("loading");setReload(n=>n+1);
   }
   function refreshCatalog(){if(!sendingRef.current)resetAndReload();}
@@ -56,7 +57,7 @@ export default function RewardsMarketplace(){
       if(!controller.signal.aborted){
         // A POST may have committed before the response disappeared. Block new
         // purchases and clear secret data until a fresh current-session GET.
-        setIntent(null);setIntentReady(false);setReceipt(null);setRevealed(false);
+        setIntent(null);setIntentReady(false);setReceipt(null);setVoucherCode(null);setVoucherUnavailable(false);
         setConfirmation(null);setPurchaseError(true);
       }
     }finally{
@@ -93,7 +94,7 @@ export default function RewardsMarketplace(){
   }
   function sendPurchase(attempt:Intent){
     if(!intentReady||intent?.requestKey!==attempt.requestKey||
-       (attempt.status!=="PENDING"&&attempt.status!=="COMMITTED")||receipt)return;
+       attempt.status!=="PENDING"||receipt)return;
     void run(async signal=>{
       const request=rewardPurchaseRequest.parse({itemId:attempt.itemId,expectedCoins:attempt.expectedCoins,idempotencyKey:attempt.requestKey});
       const r=await fetch("/api/club/rewards/purchase",{
@@ -104,9 +105,44 @@ export default function RewardsMarketplace(){
       const parsed=rewardPurchaseResponse.safeParse(await r.json());
       if(signal.aborted)return;
       if(!parsed.success||parsed.data.receipt.itemId!==attempt.itemId||
-         parsed.data.receipt.coinsCharged!==attempt.expectedCoins||
-         (attempt.status==="COMMITTED"&&!parsed.data.replayed))throw Error("PURCHASE_UNCONFIRMED");
-      setIntent({...attempt,status:"COMMITTED"});setReceipt(parsed.data.receipt);setRevealed(false);
+         parsed.data.receipt.coinsCharged!==attempt.expectedCoins)throw Error("PURCHASE_UNCONFIRMED");
+      const {itemId,inventoryId,coinsCharged,balanceAfter}=parsed.data.receipt;
+      setIntent({...attempt,status:"COMMITTED"});setReceipt({itemId,inventoryId,coinsCharged,balanceAfter});
+      setVoucherCode(null);setVoucherUnavailable(false);
+    });
+  }
+  function recoverPurchase(attempt:Intent){
+    if(!intentReady||intent?.requestKey!==attempt.requestKey||attempt.status!=="COMMITTED"||receipt)return;
+    void run(async signal=>{
+      const r=await fetch("/api/club/rewards/purchases",{
+        credentials:"same-origin",cache:"no-store",signal,
+        headers:{"X-Cut-Club-Request-Key":attempt.requestKey},
+      });
+      if(!r.ok)throw Error("RECEIPT_UNCONFIRMED");
+      const parsed=rewardPurchaseRecoveryResponse.safeParse(await r.json());
+      if(signal.aborted)return;
+      if(!parsed.success||parsed.data.status!=="COMMITTED"||
+         parsed.data.receipt.itemId!==attempt.itemId||parsed.data.receipt.coinsCharged!==attempt.expectedCoins)
+        throw Error("RECEIPT_UNCONFIRMED");
+      const {itemId,inventoryId,coinsCharged,balanceAfter}=parsed.data.receipt;
+      setReceipt({itemId,inventoryId,coinsCharged,balanceAfter});
+      setVoucherCode(null);setVoucherUnavailable(false);
+    });
+  }
+  function revealVoucher(){
+    if(!receipt||intent?.status!=="COMMITTED"||sendingRef.current)return;
+    if(voucherCode){setVoucherCode(null);return;}
+    setVoucherUnavailable(false);
+    void run(async signal=>{
+      const r=await fetch("/api/club/rewards/voucher",{credentials:"same-origin",cache:"no-store",signal,
+        headers:{"X-Cut-Club-Inventory-Id":String(receipt.inventoryId)}});
+      if(signal.aborted)return;
+      if(r.status===404){setVoucherUnavailable(true);return;}
+      if(!r.ok)throw Error("VOUCHER_UNAVAILABLE");
+      const parsed=rewardVoucherResponse.safeParse(await r.json());
+      if(signal.aborted)return;
+      if(!parsed.success||parsed.data.voucher.inventoryId!==receipt.inventoryId)throw Error("VOUCHER_MISMATCH");
+      setVoucherCode(parsed.data.voucher.voucherCode);
     });
   }
   useEffect(()=>{
@@ -147,7 +183,7 @@ export default function RewardsMarketplace(){
     // and revalidate current ownership on return (including bfcache restore).
     const clear=()=>{
       active.current?.abort();active.current=null;sendingRef.current=false;
-      setSending(false);setReceipt(null);setRevealed(false);setIntent(null);
+      setSending(false);setReceipt(null);setVoucherCode(null);setVoucherUnavailable(false);setIntent(null);
       setIntentReady(false);setConfirmation(null);setCatalog(null);setStatus("loading");
     };
     const visibility=()=>{if(document.visibilityState==="hidden")clear();else resetAndReload();};
@@ -193,7 +229,7 @@ export default function RewardsMarketplace(){
       {intent.status==="PENDING"&&<><p>طلبك محفوظ. مفيش خصم جديد إلا بعد تأكيدك لتنفيذ الشراء.</p>
         <button type="button" disabled={sending} onClick={()=>sendPurchase(intent)} className={actionClass}>تنفيذ الشراء</button></>}
       {intent.status==="COMMITTED"&&<><p role="status">عملية الشراء مؤكدة. استرجع إيصالك وكود القسيمة.</p>
-        <button type="button" disabled={sending} onClick={()=>sendPurchase(intent)} className={actionClass}>استرجاع إيصال الشراء</button></>}
+        <button type="button" disabled={sending} onClick={()=>recoverPurchase(intent)} className={actionClass}>استرجاع إيصال الشراء</button></>}
       {intent.status==="EXPIRED_UNCONFIRMED"&&<p role="alert">انتهت صلاحية تأكيد السعر. يمكنك إلغاء الطلب غير المؤكد بعد التحقق من السيرفر.</p>}
       {intent.status!=="COMMITTED"&&<button type="button" disabled={sending} onClick={()=>void run(signal=>manage({action:"cancel",requestKey:intent.requestKey},signal))} className={secondaryClass}>إلغاء الطلب المحفوظ</button>}
       {sending&&<p role="status">جاري التحقق من العملية…</p>}
@@ -203,11 +239,12 @@ export default function RewardsMarketplace(){
       <p>تم خصم {coins(receipt.coinsCharged)} CC</p>
       <p>رصيدك بعد العملية: {coins(receipt.balanceAfter)} CC</p>
       <p className="text-xs text-[#c4b1a2]">الرصيد أعلاه هو نتيجة هذه العملية. حدّث المتجر لمعرفة الرصيد الحالي.</p>
-      <button type="button" onClick={()=>setRevealed(v=>!v)} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">{revealed?"إخفاء كود القسيمة":"إظهار كود القسيمة"}</button>
-      {revealed&&<p dir="ltr" className="break-all select-all rounded-xl bg-black/25 p-3 font-mono text-sm">{receipt.voucherCode}</p>}
+      <button type="button" disabled={sending} onClick={revealVoucher} className="min-h-11 rounded-xl border border-[#d5bba3]/40 px-4">{voucherCode?"إخفاء كود القسيمة":"إظهار كود القسيمة"}</button>
+      {voucherCode&&<p dir="ltr" className="break-all select-all rounded-xl bg-black/25 p-3 font-mono text-sm">{voucherCode}</p>}
+      {voucherUnavailable&&<p role="alert" className="text-xs">القسيمة غير متاحة حاليًا. ممكن تكون مستخدمة أو منتهية. عملية الشراء نفسها مؤكدة ويمكنك إغلاق الطلب.</p>}
       <p className="text-xs">اعرض الكود على موظف الكاشير عند استخدام المكافأة.</p>
       <p className="text-xs">بعد إغلاق الطلب، تقدر ترجع لسجل العمليات المؤكدة وتظهر كود القسيمة طالما لسه صالحة وغير مستخدمة.</p>
-      <button type="button" disabled={sending||!revealed||!intent} onClick={()=>{if(intent)void run(signal=>manage({action:"acknowledge",requestKey:intent.requestKey},signal));}} className={actionClass}>استلمت الكود — إغلاق الطلب</button>
+      <button type="button" disabled={sending||(!voucherCode&&!voucherUnavailable)||!intent} onClick={()=>{if(intent)void run(signal=>manage({action:"acknowledge",requestKey:intent.requestKey},signal));}} className={actionClass}>{voucherUnavailable?"إغلاق الطلب المؤكد":"استلمت الكود — إغلاق الطلب"}</button>
     </section>}
     {status==="ready"&&catalog?.purchaseEnabled===true&&<RewardPurchaseHistory key={reload} items={catalog.items}/>}
     {status==="loading"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-10 text-center text-sm text-[#dec1aa]">جاري تحميل المكافآت من CUT Salon…</div>}

@@ -44,6 +44,8 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
   const ready=()=>({ok:true,status:200,json:async()=>({ok:true,balance:250,purchaseEnabled:true,items:[{...reward,purchaseAvailable:true}]})});
   const code="CUT-"+"B".repeat(40);
   const receipt={ok:true,replayed:true,receipt:{itemId:15,inventoryId:8,coinsCharged:30,balanceAfter:220,voucherCode:code}};
+  const recovered={ok:true,status:"COMMITTED",receipt:{itemId:15,inventoryId:8,coinsCharged:30,balanceAfter:220,createdAtUtc:"2026-12-07T00:00:00.000Z"}};
+  const voucher={ok:true,voucher:{inventoryId:8,voucherCode:code}};
   const key="12345678-1234-4123-8123-123456789abc";
   const saved={status:"PENDING",requestKey:key,itemId:15,expectedCoins:30,consentExpiresAtUtc:"2030-01-01T00:00:00.000Z"};
   const json=(body:unknown)=>({ok:true,status:200,json:async()=>body});
@@ -67,7 +69,7 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
     const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(none())
       .mockResolvedValueOnce(intent(saved)).mockRejectedValueOnce(Error("network"))
       .mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
-      .mockResolvedValueOnce(json(receipt));
+      .mockResolvedValueOnce(json(recovered)).mockResolvedValueOnce(json(voucher));
     vi.stubGlobal("fetch",mock);
     render(<RewardsMarketplace/>);
     const buy=await screen.findByRole("button",{name:"شراء ماسك وجه"});
@@ -83,13 +85,16 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
     fireEvent.click(recover);
     expect(await screen.findByText("تم شراء المكافأة")).toBeInTheDocument();
     const posts=calls(mock,"/api/club/rewards/purchase");
-    expect(posts).toHaveLength(2);
-    expect(posts[0][1].body).toBe(posts[1][1].body);
+    expect(posts).toHaveLength(1);
+    const reads=calls(mock,"/api/club/rewards/purchases");
+    expect(reads).toHaveLength(1);
+    expect(reads[0][1].method).toBeUndefined();
+    expect(reads[0][1].headers).toEqual({"X-Cut-Club-Request-Key":key});
     expect(JSON.parse(posts[0][1].body)).toEqual({itemId:15,expectedCoins:30,idempotencyKey:key});
     expect(screen.queryByText(code)).not.toBeInTheDocument();
     expect(screen.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"})).toBeDisabled();
-    fireEvent.click(screen.getByRole("button",{name:"إظهار كود القسيمة"}));
-    expect(screen.getByText(code)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    expect(await screen.findByText(code)).toBeInTheDocument();
     expect(screen.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"})).toBeEnabled();
   });
   it("recovers pending on remount with no automatic purchase; cancels exact saved key",async()=>{
@@ -119,15 +124,17 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
   });
   it("acknowledges confirmed receipt only after explicit reveal; refreshes catalog",async()=>{
     const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
-      .mockResolvedValueOnce(json(receipt)).mockResolvedValueOnce(intent({status:"ACKNOWLEDGED"}))
+      .mockResolvedValueOnce(json(recovered)).mockResolvedValueOnce(json(voucher)).mockResolvedValueOnce(intent({status:"ACKNOWLEDGED"}))
       .mockResolvedValueOnce(ready()).mockResolvedValueOnce(none());
     vi.stubGlobal("fetch",mock);
     render(<RewardsMarketplace/>);
     fireEvent.click(await screen.findByRole("button",{name:"استرجاع إيصال الشراء"}));
     fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    await screen.findByText(code);
     fireEvent.click(screen.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"}));
     await waitFor(()=>expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeEnabled());
-    expect(JSON.parse(mock.mock.calls[3][1].body)).toEqual({action:"acknowledge",requestKey:key});
+    expect(JSON.parse(mock.mock.calls[4][1].body)).toEqual({action:"acknowledge",requestKey:key});
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
     expect(screen.queryByText(code)).not.toBeInTheDocument();
   });
   it("account remount discards a late purchase response from the previous account",async()=>{
@@ -151,16 +158,28 @@ describe("CUT CLUB checkout UI — synthetic future server readiness only",()=>{
   });
   it("bfcache restoration clears revealed voucher and revalidates current session",async()=>{
     const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
-      .mockResolvedValueOnce(json(receipt)).mockResolvedValueOnce({ok:false,status:401});
+      .mockResolvedValueOnce(json(recovered)).mockResolvedValueOnce(json(voucher)).mockResolvedValueOnce({ok:false,status:401});
     vi.stubGlobal("fetch",mock);render(<RewardsMarketplace/>);
     fireEvent.click(await screen.findByRole("button",{name:"استرجاع إيصال الشراء"}));
     fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
-    expect(screen.getByText(code)).toBeInTheDocument();
+    expect(await screen.findByText(code)).toBeInTheDocument();
     const restore=new Event("pageshow");Object.defineProperty(restore,"persisted",{value:true});
     await act(async()=>window.dispatchEvent(restore));
     expect(screen.queryByText(code)).not.toBeInTheDocument();
     expect(await screen.findByRole("link",{name:"تسجيل الدخول"})).toBeInTheDocument();
-    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(1);
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
+  });
+  it("a used or expired voucher does not force another purchase to close a confirmed intent",async()=>{
+    const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent({...saved,status:"COMMITTED"}))
+      .mockResolvedValueOnce(json(recovered)).mockResolvedValueOnce({ok:false,status:404})
+      .mockResolvedValueOnce(intent({status:"ACKNOWLEDGED"})).mockResolvedValueOnce(ready()).mockResolvedValueOnce(none());
+    vi.stubGlobal("fetch",mock);render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"استرجاع إيصال الشراء"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إغلاق الطلب المؤكد"}));
+    await waitFor(()=>expect(screen.getByRole("button",{name:"شراء ماسك وجه"})).toBeEnabled());
+    expect(calls(mock,"/api/club/rewards/purchase")).toHaveLength(0);
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
   });
   it("rejects mismatched receipt and clears data on lost authorization",async()=>{
     const mock=vi.fn().mockResolvedValueOnce(ready()).mockResolvedValueOnce(intent(saved))
