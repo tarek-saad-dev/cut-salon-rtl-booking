@@ -175,7 +175,7 @@ test.describe("cold mobile first paint diagnostics", () => {
           const observedRules = coverage.ruleUsage.length;
           const usedRules = coverage.ruleUsage.filter(rule => rule.used).length;
           const usage = [...sheets.entries()]
-            .filter(([, sheet]) => /\\.css(?:\\?|$)/.test(sheet.sourceURL))
+            .filter(([, sheet]) => /\.css(?:\?|$)/.test(sheet.sourceURL))
             .map(([id, sheet]) => {
               const ranges = coverage.ruleUsage.filter(rule => rule.styleSheetId === id && rule.used)
                 .map(rule => [rule.startOffset, rule.endOffset]).sort((a, b) => a[0] - b[0]);
@@ -215,4 +215,204 @@ test("mobile navigation opens on demand, closes with Escape and restores focus",
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+test("public hero assets have bounded cache lifetime while booking stays private", async ({ request }) => {
+  for (const path of ["/hero-1280.webp", "/hero-1672.webp", "/hero_vertical-480.webp", "/hero_vertical-941.webp"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(/^image\/webp/);
+    const cache = response.headers()["cache-control"] ?? "";
+    expect(cache).toContain("public");
+    expect(cache).toMatch(/(?:^|,\s*)max-age=86400(?:,|$)/);
+    expect(cache).not.toContain("immutable");
+  }
+  const booking = await request.get("/book", { maxRedirects: 0 });
+  expect(booking.status()).toBe(200);
+  expect(booking.headers()["cache-control"]).toContain("no-store");
+});
+
+test("booking intent remains available and branch navigation does not require later UI", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/book", { waitUntil: "domcontentloaded" });
+  const intent = page.locator('[data-book-step="intent"]');
+  await expect(intent.locator("[data-book-intent]")).toHaveCount(3);
+  await expect(intent.locator('[data-book-intent="branch"]')).toBeVisible();
+  await intent.locator('[data-book-intent="branch"]').click();
+  await expect(page).toHaveURL(/mode=branch/);
+  await expect(page.locator('[data-book-step="branch"]')).toBeVisible();
+  await page.goto("/book?mode=nearest&branch=GLEEM", { waitUntil: "domcontentloaded" });
+  await expect(page.locator('[data-book-step="services"]')).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
+});
+
+for (const profile of [{kbps:400, latency:400, connectionType:"cellular3g" as const}, {kbps:128, latency:800, connectionType:"cellular2g" as const}]) {
+  test("cold booking entry diagnostics at " + profile.kbps + " Kbps", async ({ browser }) => {
+    test.setTimeout(300_000);
+    const samples: number[] = [];
+    for (let i=0; i<3; i++) {
+      const context=await browser.newContext({ viewport:{width:360,height:800}, deviceScaleFactor:2, isMobile:true, hasTouch:true, serviceWorkers:"block" });
+      try {
+        await context.route("**/*", route => {
+          const req=route.request();
+          return new URL(req.url()).origin===origin && ["GET","HEAD"].includes(req.method()) ? route.continue() : route.abort();
+        });
+        const page=await context.newPage();
+        const cdp=await context.newCDPSession(page);
+        await cdp.send("Network.enable");
+        await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});
+        await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:profile.latency,downloadThroughput:profile.kbps*1000/8,uploadThroughput:64000/8,connectionType:profile.connectionType});
+        await cdp.send("Emulation.setCPUThrottlingRate",{rate:6});
+        await page.goto(origin+"/book",{waitUntil:"commit",timeout:90000});
+        const result=await page.waitForFunction(()=>{
+          const button=document.querySelector<HTMLButtonElement>('[data-book-intent="branch"]');
+          if(!button || button.disabled) return null;
+          const style=getComputedStyle(button), rect=button.getBoundingClientRect();
+          const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+          if(style.display!=="flex" || style.visibility!=="visible" || !rect.width || !rect.height || x<0 || y<0 || x>=innerWidth || y>=innerHeight || !button.contains(document.elementFromPoint(x,y)))return null;
+          for(let el:HTMLElement|null=button;el;el=el.parentElement)if(Number(getComputedStyle(el).opacity)<0.9)return null;
+          const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const transfer=(pattern:RegExp)=>resources.filter(r=>pattern.test(new URL(r.name).pathname)).reduce((sum,r)=>sum+r.transferSize,0);
+          return { intentMs:Math.round(performance.now()), completedCssBytes:transfer(/\.css$/), completedJsBytes:transfer(/\.js$/) };
+        },undefined,{timeout:90000});
+        const sample=await result.jsonValue();
+        if(!sample)throw new Error("Missing booking entry observation");
+        samples.push(sample.intentMs);
+        console.log("CUT_BOOK_PERF_SAMPLE "+JSON.stringify({profile,sample:i+1,...sample}));
+      } finally { await context.close(); }
+    }
+    samples.sort((a,b)=>a-b);
+    console.log("CUT_BOOK_PERF_MEDIAN "+JSON.stringify({profile,cpuSlowdown:6,medianIntentMs:samples[1]}));
+  });
+}
+
+test("mocked booking journey loads service, calendar, slot and review steps and permits editing", async ({ page }) => {
+  // Only synthetic responses at the reserved fixture origin. All other external
+  // requests and all unmatched non-GET/HEAD requests are blocked, including create.
+  const fixtureOrigin = "https://seo-fixture.invalid";
+  const service = { id: 902, name: "Fixture Haircut", nameAr: "حلاقة اختبار", nameEn: "Fixture Haircut", price: 237, durationMinutes: 45, categoryName: "Hair", isBookableOnline: true };
+  const branch = { branchCode: "GLEEM", branchName: "Fixture Gleem", timeZone: "Africa/Cairo" };
+  let availabilityReads = 0;
+  let planReads = 0;
+  let forbiddenWrites = 0;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    if (url.origin === origin && ["GET", "HEAD"].includes(method)) return route.continue();
+    if (url.origin !== fixtureOrigin) return route.abort();
+    const headers = {
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": request.headers()["access-control-request-headers"] || "content-type, accept",
+      "access-control-expose-headers": "x-booking-contract-version",
+      "x-booking-contract-version": "booking-public-v1",
+    };
+    const respond = (json: object) => route.fulfill({ status: 200, headers, json });
+    const path = url.pathname;
+    const supported = ["/api/public/booking/v2/bootstrap", "/api/public/booking/v2/availability", "/api/public/booking/plan"];
+    if (method === "OPTIONS" && supported.includes(path)) return route.fulfill({ status: 204, headers });
+    if (method === "GET" && path === supported[0]) {
+      return respond({ ok: true, branches: [branch], services: [service], employees: [{ employeeId: 901, name: "Fixture Barber", branchCodes: ["GLEEM"], serviceIds: [902], isBookableOnline: true }], settings: { allowSpecificBarber: true, allowNearestBarber: true, slotIntervalMinutes: 15, minNoticeMinutes: 0, maxBookingDaysAhead: 14 } });
+    }
+    if (method === "POST" && path === supported[1]) {
+      availabilityReads++;
+      const body = request.postDataJSON();
+      const from = new Date(body.fromBusinessDate + "T12:00:00Z");
+      const to = new Date(body.toBusinessDate + "T12:00:00Z");
+      const days = [];
+      for (let i = 0; i < 14; i++) {
+        const date = new Date(from.getTime() + i * 86400000);
+        if (!Number.isFinite(date.getTime()) || date > to) break;
+        days.push({ businessDate: date.toISOString().slice(0, 10), branchCode: "GLEEM", employeeId: 901, empName: "Fixture Barber", isAvailable: true, freeRanges: [{ startMin: 540, endMin: 1380 }] });
+      }
+      return respond({ ok: true, days, slotIntervalMinutes: 15, generatedAtMs: Date.now() });
+    }
+    if (method === "POST" && path === supported[2]) {
+      planReads++;
+      const body = request.postDataJSON();
+      expect(body.branchCode).toBe("GLEEM");
+      expect(body.serviceIds).toEqual([902]);
+      expect(body.customer.name).toBe("Fixture Customer");
+      expect(body.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(body.time).toMatch(/^\d{2}:\d{2}$/);
+      return respond({ ok: true, plan: { contractVersion: "booking-plan-v1", branch, barber: { empId: 901, nameAr: "Fixture Barber" }, date: body.date, time: body.time, dayOffset: body.dayOffset ?? 0, services: [{ serviceId: 902, nameAr: service.nameAr, price: 237, durationMinutes: 45 }], totalDurationMinutes: 45, total: 237, planToken: "fixture_only_plan", planFingerprint: "fixture_only_fingerprint" } });
+    }
+    if (method === "POST") forbiddenWrites++;
+    return route.abort();
+  });
+
+  await page.goto("/book?mode=nearest&branch=GLEEM", { waitUntil: "domcontentloaded" });
+  const services = page.locator('[data-service-step="ready"]');
+  await expect(services).toBeVisible();
+  const card = services.locator("[data-service-card]").first();
+  await expect(card).toBeVisible();
+  await card.click();
+  await expect(card).toHaveAttribute("data-selected", "true");
+  await services.locator("[data-cart-continue]:visible").click();
+  const schedule = page.locator('[data-book-step="schedule"]');
+  await expect(schedule).toBeVisible();
+  const day = schedule.locator('button[aria-pressed]:enabled').first();
+  // At month-end the available days may start next month.
+  await expect(schedule.locator('button[aria-label]').first()).toBeVisible();
+  if (await day.count() === 0) {
+    const next = schedule.locator('button[aria-label]:enabled').last();
+    await next.click();
+  }
+  await expect(day).toBeVisible();
+  await day.click();
+  const slot = page.locator('#book-o2-time-slots button[aria-pressed]:enabled').first();
+  await expect(slot).toBeVisible();
+  await slot.click();
+  const details = page.locator('[data-book-step="details"]');
+  await details.locator("#o2-phone").fill("01000000000");
+  await details.locator("#o2-name").fill("Fixture Customer");
+  await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
+  const review = page.locator('[data-booking-surface="review"]');
+  await expect(review).toBeVisible();
+  await expect(review.locator('[data-review-row="service"]')).toContainText("حلاقة اختبار");
+  await expect(review.locator('[data-review-row="customer"]')).toContainText("Fixture Customer");
+  await expect(review.locator('[data-review-row="appointment"]')).toContainText(/\d{2}:\d{2}/);
+  await expect(review).toContainText("237");
+  await review.locator('[data-review-row="customer"] button').click();
+  await expect(details.locator("#o2-name")).toHaveValue("Fixture Customer");
+  await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
+  await expect(review).toBeVisible();
+  await review.locator('[data-review-row="appointment"] button').click();
+  await expect(schedule).toBeVisible();
+  await expect(schedule.locator('button[aria-pressed]:enabled').first()).toBeVisible();
+  expect(availabilityReads).toBeGreaterThan(0);
+  expect(planReads).toBeGreaterThanOrEqual(2);
+  expect(forbiddenWrites).toBe(0);
+  // Intentionally never submit a booking.
+});
+
+test("constrained visitor keeps the campaign announcement without decorative startup", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: { effectiveType: "2g", saveData: true } });
+  });
+  await page.goto("/", { waitUntil: "load" });
+  const announcement = page.locator("[data-cut-campaign-bar]");
+  await expect(announcement).toBeVisible();
+  await expect(announcement).toBeEnabled();
+  await page.waitForTimeout(2800);
+  await expect(page.locator("[data-campaign-celebration]")).toHaveCount(0);
+  await expect(announcement).toBeEnabled();
+});
+
+test("capable visitor retains optional decorative animation after load", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: { effectiveType: "4g", saveData: false } });
+    Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 8 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 8 });
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "load" });
+  const celebration = page.locator("[data-campaign-celebration]");
+  await expect(celebration).toBeVisible({ timeout: 8000 });
+  await expect(celebration).toHaveCSS("position", "fixed");
+  await expect(celebration).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator("[data-cut-campaign-bar]")).toBeEnabled();
 });

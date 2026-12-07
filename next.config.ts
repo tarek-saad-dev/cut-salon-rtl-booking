@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Stable public filenames are deliberately not immutable. No HTML or API caching.
+      ...["/hero-1280.webp", "/hero-1672.webp", "/hero_vertical-480.webp", "/hero_vertical-941.webp"].map(source => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, must-revalidate" }],
+      })),
       {
         // Public booking entry must never be frozen for a year in the CDN/RSC cache.
         source: "/book",

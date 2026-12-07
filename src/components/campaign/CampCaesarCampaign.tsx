@@ -10,7 +10,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useCampaignPageLoadCelebration } from "@/hooks/useCampaignPageLoadCelebration";
 import CampaignAnnouncement from "./CampaignAnnouncement";
 import { useLanguage } from "@/context/LanguageContext";
-import CampaignPageLoadCelebration from "./CampaignPageLoadCelebration";
+const CampaignPageLoadCelebration = lazy(() => import("./CampaignPageLoadCelebration"));
 
 const CampCaesarOpeningSheet = lazy(() => import("./CampCaesarOpeningSheet"));
 const CampCaesarExperience = lazy(() => import("./CampCaesarExperience"));
@@ -41,7 +41,7 @@ export default function CampCaesarCampaign() {
     introPhase,
     introActive,
     loadKey,
-  } = useCampaignPageLoadCelebration();
+  } = useCampaignPageLoadCelebration(Boolean(config) && !isBookRoute);
 
   const [openingOpen, setOpeningOpen] = useState(false);
   const [experienceOpen, setExperienceOpen] = useState(false);
@@ -158,12 +158,16 @@ export default function CampCaesarCampaign() {
 
   return (
     <>
-      <CampaignPageLoadCelebration
-        key={loadKey}
-        active={celebrationActive}
-        variant={variant}
-        loadKey={loadKey}
-      />
+      {celebrationActive && (
+        <Suspense fallback={null}>
+          <CampaignPageLoadCelebration
+            key={loadKey}
+            active={true}
+            variant={variant}
+            loadKey={loadKey}
+          />
+        </Suspense>
+      )}
 
       <CampaignAnnouncement
         config={config}

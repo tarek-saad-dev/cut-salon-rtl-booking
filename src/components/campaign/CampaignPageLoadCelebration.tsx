@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import styles from "./celebration.module.css";
 import type { CSSProperties } from "react";
 import type { CelebrationVariant } from "@/hooks/useCampaignPageLoadCelebration";
 import { generateConfetti } from "@/lib/campaignConfetti";
@@ -37,38 +38,39 @@ export default function CampaignPageLoadCelebration({
 
   return (
     <div
-      className="campaign-page-celebration"
+      className={styles["campaign-page-celebration"]}
+      data-campaign-celebration
       data-variant={variant}
       aria-hidden="true"
     >
-      <div className="campaign-page-celebration__color-wash" />
-      <div className="campaign-page-celebration__glow" />
-      <div className="campaign-page-celebration__burst-ring" />
+      <div className={styles["campaign-page-celebration__color-wash"]} />
+      <div className={styles["campaign-page-celebration__glow"]} />
+      <div className={styles["campaign-page-celebration__burst-ring"]} />
 
-      <div className="campaign-page-celebration__confetti">
+      <div className={styles["campaign-page-celebration__confetti"]}>
         {confetti.map((p) => (
           <span
             key={p.id}
-            className={`campaign-page-celebration__confetti-piece campaign-page-celebration__confetti-piece--${p.shape}${p.burst ? " is-burst" : ""}`}
+            className={[styles["campaign-page-celebration__confetti-piece"], styles[`campaign-page-celebration__confetti-piece--${p.shape}`], p.burst ? styles["is-burst"] : ""].filter(Boolean).join(" ")}
             style={pieceStyle(p)}
           />
         ))}
       </div>
 
       {variant === "particles" && (
-        <div className="campaign-page-celebration__particles">
+        <div className={styles["campaign-page-celebration__particles"]}>
           {Array.from({ length: 14 }, (_, i) => (
-            <span key={i} className="campaign-page-celebration__dot" style={{ "--i": i } as CSSProperties} />
+            <span key={i} className={styles["campaign-page-celebration__dot"]} style={{ "--i": i } as CSSProperties} />
           ))}
         </div>
       )}
 
       {variant === "sweep" && (
         <>
-          <div className="campaign-page-celebration__sweep" />
-          <div className="campaign-page-celebration__sparks">
+          <div className={styles["campaign-page-celebration__sweep"]} />
+          <div className={styles["campaign-page-celebration__sparks"]}>
             {Array.from({ length: 10 }, (_, i) => (
-              <span key={i} className="campaign-page-celebration__spark" style={{ "--i": i } as CSSProperties} />
+              <span key={i} className={styles["campaign-page-celebration__spark"]} style={{ "--i": i } as CSSProperties} />
             ))}
           </div>
         </>
@@ -76,10 +78,10 @@ export default function CampaignPageLoadCelebration({
 
       {variant === "fragments" && (
         <>
-          <div className="campaign-page-celebration__shimmer-band" />
-          <div className="campaign-page-celebration__fragments">
+          <div className={styles["campaign-page-celebration__shimmer-band"]} />
+          <div className={styles["campaign-page-celebration__fragments"]}>
             {Array.from({ length: 12 }, (_, i) => (
-              <span key={i} className="campaign-page-celebration__fragment" style={{ "--i": i } as CSSProperties} />
+              <span key={i} className={styles["campaign-page-celebration__fragment"]} style={{ "--i": i } as CSSProperties} />
             ))}
           </div>
         </>
