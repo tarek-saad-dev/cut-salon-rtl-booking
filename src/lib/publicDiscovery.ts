@@ -1,5 +1,5 @@
 import { CANONICAL_ORIGIN } from "@/lib/seo";
-import { branches } from "@/lib/branches";
+import { branches, publicContact } from "@/lib/branches";
 import { localizedRoutes } from "@/lib/localizedRoutes";
 
 /** Optional public directory: no customer data, offers, live prices, or inferred hours. */
@@ -10,7 +10,13 @@ export function buildPublicDiscoveryText() {
     "",
     "> Men's barbershop in Alexandria, Egypt, with locations in Gleem – Saba Pasha and Camp Caesar.",
     "",
-    "Use the official pages for current services, prices and booking options. Confirm availability and final prices during booking. Branch hours and detailed directions should be confirmed with CUT Salon.",
+    "Use the official pages for current services, prices and booking options. Confirm availability and final prices during booking. See the branch pages for directions.",
+    "",
+    "## Branches",
+    ...Object.values(branches).flatMap(branch => [
+      `- ${branch.englishName}: ${branch.addressEn}; ${branch.address}`,
+      `  Telephone: ${branch.telephone}; ${branch.hoursEn}. WhatsApp: ${publicContact.telephone}`,
+    ]),
     "",
     "## Official pages",
     "- [Arabic homepage](" + link("/") + ")",

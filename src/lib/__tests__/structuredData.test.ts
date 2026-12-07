@@ -12,7 +12,10 @@ describe("public JSON-LD", () => {
         "https://cutsaloon.com/#gleem", "https://cutsaloon.com/#camp-caesar",
       ]);
       expect(graph.find(node => node["@type"] === "WebPage")).toMatchObject({ url: "https://cutsaloon.com" + path });
-      expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|openingHoursSpecification|streetAddress|latitude|longitude/);
+      expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|priceRange/);
+      for (const branch of Object.values(branches)) {
+        expect(graph.find(node => node["@id"] === "https://cutsaloon.com" + branch.entityId)).toMatchObject({ telephone: branch.telephone, hasMap: branch.map, geo: { latitude: branch.latitude, longitude: branch.longitude }, address: { streetAddress: branch.street }, openingHoursSpecification: branch.hours.map(h => ({ dayOfWeek: h.days, opens: h.opens, closes: h.closes })) });
+      }
     }
     expect(buildStructuredData(branches.gleem.path)["@graph"].at(-1)).toMatchObject({ about: { "@id": "https://cutsaloon.com/#gleem" } });
   });

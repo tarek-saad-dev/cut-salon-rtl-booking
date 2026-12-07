@@ -41,7 +41,10 @@ export function buildStructuredData(path: StructuredPublicPath) {
     "@type": "HairSalon", ...ref(b.entityId), name: b.englishName,
     alternateName: "CUT Salon — " + b.name, url: url(b.path),
     parentOrganization: ref(organizationId), hasMap: b.map,
-    address: { "@type": "PostalAddress", addressLocality: "Alexandria", addressCountry: "EG" },
+    telephone: b.telephone,
+    geo: { "@type": "GeoCoordinates", latitude: b.latitude, longitude: b.longitude },
+    openingHoursSpecification: b.hours.map(h => ({ "@type": "OpeningHoursSpecification", dayOfWeek: h.days, opens: h.opens, closes: h.closes })),
+    address: { "@type": "PostalAddress", streetAddress: b.street, addressLocality: "Alexandria", addressRegion: "Alexandria", addressCountry: "EG" },
     areaServed: { "@type": "Place", name: b.address },
   }));
   return { "@context": "https://schema.org", "@graph": [organization, website, ...salons, ...(serviceNode ? [serviceNode] : []), page] };
