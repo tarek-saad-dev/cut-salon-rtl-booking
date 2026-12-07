@@ -37,3 +37,20 @@ describe("server price seed", () => {
     expect(sanitizePriceCategories(categories).flatMap(group => group.services.map(service => service.id))).toEqual([15]);
   });
 });
+
+describe("protein display order on the prices page", () => {
+  it("sorts protein variants only, preserves other service slots, prices, IDs and input", () => {
+    const services = [
+      {...row, id: 1, nameAr: "بروتين عضوي طويل", nameEn: null, price: 1700},
+      {...row, id: 2, nameAr: "قص", nameEn: "Haircut", price: 200},
+      {...row, id: 3, nameAr: "بروتين أرجان أونكس وسط", nameEn: null, price: 1000},
+      {...row, id: 4, nameAr: null, nameEn: "Caviar Onyx Protein Short", price: 700},
+      {...row, id: 5, nameAr: "بروتين أرجان أونكس قصير", nameEn: null, price: 700},
+      {...row, id: 6, nameAr: "بروتين آخر", nameEn: null, price: 500},
+    ];
+    const result = sanitizePriceCategories([{...categories[0], services}])[0].services;
+    expect(result.map(s => s.id)).toEqual([5, 2, 3, 4, 1, 6]);
+    expect(result.map(s => s.price)).toEqual([700, 200, 1000, 700, 1700, 500]);
+    expect(services.map(s => s.id)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});

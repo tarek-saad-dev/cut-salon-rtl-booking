@@ -1,3 +1,4 @@
+import { proteinType, proteinLength } from "@/lib/proteinPresentation";
 import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getGroomExperience, getPackageCoreIncludes, type ApiPackage } from "@/lib/packagesApi";
@@ -11,21 +12,6 @@ const text = (v: unknown): string => typeof v === "string" ? v.trim() : "";
 const validId = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 const validPrice = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const duration = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
-
-// Only name evidence from active catalog rows can identify a product type.
-function proteinType(value: string): number {
-  const normalized = value.toLowerCase();
-  if (/(argan|أرغان|ارجان|أرجان)/.test(normalized) && /onyx|أونيكس|اونكس|اونيكس/.test(normalized)) return 0;
-  if (/(caviar|كافيار)/.test(normalized) && /onyx|أونيكس|اونكس|اونيكس/.test(normalized)) return 1;
-  if (/organic|أورجانيك|اورجانيك|عضوي/.test(normalized)) return 2;
-  return 3;
-}
-function proteinLength(value: string): number {
-  if (/short|قصير/.test(value.toLowerCase())) return 0;
-  if (/medium|متوسط/.test(value.toLowerCase())) return 1;
-  if (/long|طويل/.test(value.toLowerCase())) return 2;
-  return 3;
-}
 
 function normalizeProteinCatalog(categories: ServiceCatalogCategory[], language: "ar" | "en"): PublicGroup[] {
   const seen = new Set<number>();
