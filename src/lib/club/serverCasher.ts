@@ -50,7 +50,21 @@ export const clubRewardCatalogResponse=z.object({
     purchaseAvailable:z.literal(false),
   }).strict()).max(4),
 }).strict();
-export type CasherRewardCatalog=Omit<z.infer<typeof clubRewardCatalogResponse>,'ok'>;
+// Separate opt-in schema: the production/default read-only contract stays literal false.
+export const clubStagingRewardCatalogResponse=clubRewardCatalogResponse.extend({
+  purchaseEnabled:z.boolean(),
+  items:z.array(clubRewardCatalogResponse.shape.items.element.extend({
+    purchaseAvailable:z.boolean(),
+  })).max(4),
+}).strict().superRefine((catalog,ctx)=>{
+  for(const [index,item] of catalog.items.entries()){
+    if(item.purchaseAvailable&&(!catalog.purchaseEnabled||catalog.balance===null||!item.serviceMappingReady||
+      item.stockState!=='available'||item.canAfford!==true||item.priceCoins<=0||catalog.balance<item.priceCoins||
+      item.serviceId===null||![15,16,17,18].includes(item.id)))
+      ctx.addIssue({code:z.ZodIssueCode.custom,path:['items',index,'purchaseAvailable'],message:'Invalid reward eligibility'});
+  }
+});
+export type CasherRewardCatalog=Omit<z.infer<typeof clubStagingRewardCatalogResponse>,'ok'>;
 
 
 const cookiesByEnv=()=>process.env.NODE_ENV==='production'
