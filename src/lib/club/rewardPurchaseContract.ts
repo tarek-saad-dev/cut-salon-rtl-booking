@@ -32,3 +32,20 @@ export const rewardPurchaseRecoveryResponse=z.discriminatedUnion('status',[
   z.object({ok:z.literal(true),status:z.literal('COMMITTED'),receipt:rewardPurchaseHistoryEntry}).strict(),
   z.object({ok:z.literal(true),status:z.literal('UNCONFIRMED')}).strict(),
 ]);
+
+const intentKey=z.string().regex(/^[A-Za-z0-9_-]{20,64}$/);
+export const rewardIntentAction=z.discriminatedUnion('action',[
+  z.object({action:z.literal('prepare'),itemId,expectedCoins:positiveCoins}).strict(),
+  z.object({action:z.literal('cancel'),requestKey:intentKey}).strict(),
+  z.object({action:z.literal('acknowledge'),requestKey:intentKey}).strict(),
+]);
+const intentFields={requestKey:intentKey,itemId,expectedCoins:positiveCoins,consentExpiresAtUtc:z.string().datetime()};
+export const rewardIntentState=z.discriminatedUnion('status',[
+  z.object({status:z.literal('NONE')}).strict(),
+  z.object({status:z.literal('CANCELLED')}).strict(),
+  z.object({status:z.literal('ACKNOWLEDGED')}).strict(),
+  z.object({status:z.literal('PENDING'),...intentFields}).strict(),
+  z.object({status:z.literal('COMMITTED'),...intentFields}).strict(),
+  z.object({status:z.literal('EXPIRED_UNCONFIRMED'),...intentFields}).strict(),
+]);
+export const rewardIntentResponse=z.object({ok:z.literal(true),intent:rewardIntentState}).strict();
