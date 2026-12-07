@@ -36,7 +36,7 @@ export function EnglishLanding({ path, children }: { path: EnglishLandingPath; c
         <p className="text-xs font-bold tracking-[0.22em] text-cut-bronze">CUT SALON / ALEXANDRIA</p>
         <h1 className="mt-5 max-w-4xl text-4xl font-black leading-tight md:text-6xl">{copy.heading}</h1>
         <p className="mt-5 max-w-2xl leading-8 text-cut-ivory/80">{copy.description}</p>
-        <div className="mt-8 flex flex-wrap gap-3"><Link href={branch ? buildBookHref({ mode: "branch", branch: branch.code }) : "/book"} className={primary}>Book an appointment</Link>{branch && <a href={branch.map} className={secondary}>Directions</a>}<a href={publicContact.whatsapp} className={secondary}>Ask on WhatsApp</a></div>
+        <div className="mt-8 flex flex-wrap gap-3"><Link href={branch ? buildBookHref({ mode: "branch", branch: branch.code }) : "/book"} className={primary}>Book an appointment</Link>{branch && <a href={branch.directions} target="_blank" rel="noopener noreferrer" className={secondary}>Get directions</a>}<a href={publicContact.whatsapp} className={secondary}>Ask on WhatsApp</a></div>
       </header>
       {children}
       <section className="mt-10 border-t border-cut-bronze/25 pt-8">

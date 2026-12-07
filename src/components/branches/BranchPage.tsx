@@ -21,7 +21,7 @@ export default function BranchPage({ branch, other }: { branch: Branch; other: B
           <p lang="en" className="mb-4 tracking-widest text-cut-bronze">{branch.englishName} · Alexandria</p>
           <h1 className="font-heading text-3xl font-bold leading-relaxed md:text-5xl">CUT Salon — حلاق {branch.name} بالإسكندرية</h1>
           <p className="mt-6 text-lg leading-loose text-cut-ivory/80">{branch.intro}</p>
-          <div className="mt-6 flex flex-wrap gap-3"><Link href={bookHref} className={linkStyle}>احجز زيارة لفرع {branch.name}</Link><a href={branch.map} className={linkStyle}>الاتجاهات</a></div>
+          <div className="mt-6 flex flex-wrap gap-3"><Link href={bookHref} className={linkStyle}>احجز زيارة لفرع {branch.name}</Link><a href={branch.directions} target="_blank" rel="noopener noreferrer" className={linkStyle}>الاتجاهات</a></div>
           <p className="mt-3 leading-loose text-cut-ivory/70">اختر فرع {branch.name} داخل صفحة الحجز.</p>
         </header>
         <section aria-labelledby="location" className="py-10">
