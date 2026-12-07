@@ -48,12 +48,14 @@ jobs:
           node --test scripts/performance-budget.test.mjs
           node scripts/performance-budget.mjs
 
+      - name: Install shared Chromium for browser acceptance
+        run: npx playwright install --with-deps --only-shell chromium
+
       - name: Read-only SEO browser smoke (affected public routes)
         if: success()
         run: |
           set -euo pipefail
           if git diff --name-only HEAD^1 HEAD | grep -E '^(src/app/(page|layout|sitemap|branches/|book/|booking/|prices/|services/|groom/|en/|llms\.txt/|offers/november-protein/)|src/components/(Hero|FooterSection|MainNav|GlobalMobileNav|SiteChrome|providers|HomePageClient|BarberPhoto|book/BookFlowChrome|book/BookO2Client|book/BookBranchesClient|branches/|prices/|seo/|StructuredData)|src/lib/(branches|seo|structuredData|pricesSnapshot|publicBranchCatalog|publicCatalogIdentity|localizedRoutes|publicDiscovery|serviceCatalogApi|packagesApi)|public/(hero|robots)|e2e/(seo-foundation|seo-revenue|seo-locales|seo-discovery|fixtures/seo-catalog)|playwright\.seo\.config|\.github/workflows/ci\.yml)' > /dev/null; then
-            npx playwright install --with-deps --only-shell chromium
             export SEO_CATALOG_FIXTURE_MODE_FILE="$(mktemp)"
             trap 'rm -f "$SEO_CATALOG_FIXTURE_MODE_FILE"' EXIT
             printf online > "$SEO_CATALOG_FIXTURE_MODE_FILE"
@@ -61,6 +63,14 @@ jobs:
           else
             echo "SEO browser smoke skipped: no affected paths"
           fi
+
+      # Mandatory for every PR reaching this gate. Never infer referral relevance
+      # from the latest commit: shared auth/UI/transport changes can break it.
+      - name: CUT CLUB referral responsive browser acceptance (synthetic only)
+        if: success()
+        env:
+          CUT_CLUB_BROWSER_TEST: '1'
+        run: npx playwright test -c playwright.cut-club-referrals.config.ts
 
       - name: Validate Codex control script syntax
         if: always()
