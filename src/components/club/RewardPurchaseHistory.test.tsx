@@ -26,6 +26,27 @@ describe("committed purchase history",()=>{
     expect(await screen.findByRole("link",{name:"سجّل دخولك مجددًا"})).toBeInTheDocument();
     await waitFor(()=>expect(screen.queryByText("ماسك وجه")).not.toBeInTheDocument());
   });
+  it("reveals a voucher only on explicit request and hides it when history is closed",async()=>{
+    const code="CUT-"+"A".repeat(40);
+    const fetcher=vi.fn().mockResolvedValueOnce(response([entry])).mockResolvedValueOnce({ok:true,status:200,json:async()=>({ok:true,voucher:{inventoryId:4,voucherCode:code}})});
+    vi.stubGlobal("fetch",fetcher);render(<RewardPurchaseHistory items={items}/>);
+    fireEvent.click(screen.getByRole("button",{name:"عرض العمليات المؤكدة"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    expect(await screen.findByText(code)).toBeInTheDocument();
+    expect(fetcher.mock.calls[1][0]).toBe("/api/club/rewards/voucher");
+    expect(fetcher.mock.calls[1][1].headers).toEqual({"X-Cut-Club-Inventory-Id":"4"});
+    fireEvent.click(screen.getByRole("button",{name:"إخفاء السجل"}));
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+  });
+  it("rejects a mismatched voucher and never exposes its code",async()=>{
+    const code="CUT-"+"B".repeat(40);
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(response([entry])).mockResolvedValueOnce({ok:true,status:200,json:async()=>({ok:true,voucher:{inventoryId:5,voucherCode:code}})}));
+    render(<RewardPurchaseHistory items={items}/>);
+    fireEvent.click(screen.getByRole("button",{name:"عرض العمليات المؤكدة"}));
+    fireEvent.click(await screen.findByRole("button",{name:"إظهار كود القسيمة"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("الكود غير متاح");
+    expect(screen.queryByText(code)).not.toBeInTheDocument();
+  });
   it("empty history does not claim a purchase failed",async()=>{
     vi.stubGlobal("fetch",vi.fn().mockResolvedValue(response([])));
     render(<RewardPurchaseHistory items={items}/>);

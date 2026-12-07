@@ -49,3 +49,5 @@ export const rewardIntentState=z.discriminatedUnion('status',[
   z.object({status:z.literal('EXPIRED_UNCONFIRMED'),...intentFields}).strict(),
 ]);
 export const rewardIntentResponse=z.object({ok:z.literal(true),intent:rewardIntentState}).strict();
+
+export const rewardVoucherResponse=z.object({ok:z.literal(true),voucher:z.object({inventoryId:z.number().int().min(1).max(2147483647),voucherCode:z.string().regex(/^CUT-[A-F0-9]{40}$/)}).strict()}).strict();
