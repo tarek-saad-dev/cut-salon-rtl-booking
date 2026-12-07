@@ -1,6 +1,6 @@
 {
-  "action": "FIX_FINDINGS",
-  "number": 119,
+  "action": "REVIEW",
+  "number": 114,
   "requested_by": "tarek-saad-dev",
-  "request_id": "pr-119-fix-secure-cookie-fixture-2"
+  "request_id": "pr-114-final-review-2"
 }
