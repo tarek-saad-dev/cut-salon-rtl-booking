@@ -5,7 +5,7 @@ const origin = "https://127.0.0.1:3113";
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/cut-club-responsive.spec.ts",
-  grep: /@referral-fixture/,
+  grep: /@(?:referral|reward)-fixture/,
   workers: 1,
   retries: 0,
   timeout: 45_000,
@@ -23,6 +23,8 @@ export default defineConfig({
       CUT_CLUB_BROWSER_FIXTURE: "1",
       CUT_CLUB_WEBSITE_AUTH_ENABLED: "true",
       CUT_CLUB_WEBSITE_REFERRALS_ENABLED: "true",
+      CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED: "true",
+      CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED: "true",
       CUT_CLUB_CASHER_ORIGIN: "https://cut-club-fixture.invalid",
       CUT_CLUB_BFF_SHARED_KEY: "synthetic-cut-club-browser-fixture-key-only",
       CUT_CLUB_PUBLIC_ORIGIN: origin,

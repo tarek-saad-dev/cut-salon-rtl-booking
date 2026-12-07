@@ -136,3 +136,42 @@ test("@referral-fixture disabled program and guest never show financial promises
   expect(mutations).toEqual([]);
   await noOverflow(page);
 });
+
+for(const [char,viewport] of [["E",{width:390,height:844}],["F",{width:1440,height:900}]] as const){
+  test("@reward-fixture committed-but-lost purchase response and read-only recovery "+char,async({page})=>{
+    test.skip(!process.env.CUT_CLUB_BROWSER_TEST,"requires dedicated local fixture server");
+    await page.setViewportSize(viewport);await blockFixtureOutbound(page);await fixtureMember(page,char);
+    const calls:{path:string;method:string}[]=[];
+    page.on("request",req=>{const path=new URL(req.url()).pathname;if(path.startsWith("/api/club/rewards"))calls.push({path,method:req.method()});});
+    const response=await page.goto("/club/rewards");
+    expect((await response!.request().allHeaders()).cookie).toContain("__Host-cutclub_session="+char.repeat(43));
+    const buy=page.getByRole("button",{name:"شراء ماسك وجه",exact:true});
+    await expect(buy).toBeEnabled();
+    await buy.click();
+    await page.getByRole("button",{name:"حفظ طلب الشراء"}).click();
+    const spend=page.getByRole("button",{name:"تنفيذ الشراء"});
+    await expect(spend).toBeEnabled();
+    expect(calls.filter(x=>x.path.endsWith("/purchase"))).toHaveLength(0);
+    await spend.click();
+    await page.getByRole("button",{name:"إعادة التحقق من الطلب"}).click();
+    await page.getByRole("button",{name:"استرجاع إيصال الشراء"}).click();
+    const receipt=page.getByRole("region",{name:"إيصال شراء المكافأة"});
+    await expect(receipt.getByText("تم شراء المكافأة")).toBeVisible();
+    const code="CUT-"+char.repeat(40);
+    await expect(receipt.getByText(code,{exact:true})).toHaveCount(0);
+    await receipt.getByRole("button",{name:"إظهار كود القسيمة"}).click();
+    if(char==="E"){
+      await expect(receipt.getByText(code,{exact:true})).toBeVisible();
+      await receipt.getByRole("button",{name:"استلمت الكود — إغلاق الطلب"}).click();
+    }else{
+      await expect(receipt.getByRole("alert")).toContainText("القسيمة غير متاحة");
+      await receipt.getByRole("button",{name:"إغلاق الطلب المؤكد"}).click();
+    }
+    await expect(page.getByRole("button",{name:"شراء ماسك وجه غير متاح حاليًا"})).toBeDisabled();
+    await expect(page.getByText("٢٢٠ CC",{exact:true})).toBeVisible();
+    expect(calls.filter(x=>x.path.endsWith("/purchase"))).toEqual([{path:"/api/club/rewards/purchase",method:"POST"}]);
+    expect(calls.filter(x=>x.path.endsWith("/purchases"))).toEqual([{path:"/api/club/rewards/purchases",method:"GET"}]);
+    expect(calls.filter(x=>x.path.endsWith("/voucher"))).toEqual([{path:"/api/club/rewards/voucher",method:"GET"}]);
+    await noOverflow(page);
+  });
+}
