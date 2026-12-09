@@ -175,3 +175,48 @@ for(const [char,viewport] of [["E",{width:390,height:844}],["F",{width:1440,heig
     await noOverflow(page);
   });
 }
+
+for(const [char,viewport] of [["A",{width:360,height:640}],["B",{width:1440,height:900}]] as const){
+ test("@referral-fixture dynamic reward balances stay session-owned and read-only "+char,async({page})=>{
+  test.skip(!process.env.CUT_CLUB_BROWSER_TEST,"requires dedicated local fixture server");
+  await page.setViewportSize(viewport);await blockFixtureOutbound(page);await fixtureMember(page,char);
+  const calls:string[]=[];
+  page.on("request",req=>{if(new URL(req.url()).pathname==="/api/club/referrals/rewards")calls.push(req.method());});
+  await page.goto("/club?clientId=999&tenantId=foreign");
+  const panel=page.getByRole("region",{name:"مكافآت الإحالات"});
+  await expect(panel).toBeVisible();expect(calls).toEqual([]);
+  const responsePromise=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/club/referrals/rewards");
+  await panel.getByRole("button",{name:"عرض مكافآت الإحالات"}).click();
+  const res=await responsePromise;expect(res.status()).toBe(200);expect(res.headers()["cache-control"]).toContain("no-store");
+  expect(res.headers()["access-control-allow-origin"]).toBeUndefined();
+  const fmt=new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2});
+  await expect(panel.getByText(fmt.format(char==="A"?45:0)+" ج.م",{exact:true})).toBeVisible();
+  await expect(panel.getByText(fmt.format(char==="A"?85.25:0)+" CC",{exact:true})).toBeVisible();
+  if(char==="A")await expect(panel.getByText(fmt.format(25)+"%",{exact:true})).toBeVisible();
+  else await expect(panel.getByText("لا توجد قسائم إحالات متاحة.")).toBeVisible();
+  expect(calls).toEqual(["GET"]);
+  await expect(panel.getByRole("button",{name:/شراء|صرف|استبدال/})).toHaveCount(0);
+  await noOverflow(page);
+ });
+}
+test("@referral-fixture dynamic reward guest, contradictory response and link-required",async({page})=>{
+ test.skip(!process.env.CUT_CLUB_BROWSER_TEST,"requires dedicated local fixture server");
+ await blockFixtureOutbound(page);await page.setViewportSize({width:390,height:844});
+ await page.goto("/club");
+ await expect(page.getByLabel("رقم الموبايل")).toBeVisible();
+ await expect(page.getByRole("region",{name:"مكافآت الإحالات"})).toHaveCount(0);
+ const guest=await page.request.get(fixtureBase+"/api/club/referrals/rewards");
+ expect(guest.status()).toBe(401);
+ await fixtureMember(page,"C");await page.goto("/club");
+ const panel=page.getByRole("region",{name:"مكافآت الإحالات"});
+ const rejected=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/club/referrals/rewards");
+ await panel.getByRole("button",{name:"عرض مكافآت الإحالات"}).click();
+ expect((await rejected).status()).toBe(502);
+ await expect(panel.getByRole("alert")).toBeVisible();
+ await expect(panel.getByText("قسائم خصم الإحالات")).toHaveCount(0);
+ await fixtureMember(page,"D");await page.goto("/club");
+ await panel.getByRole("button",{name:"عرض مكافآت الإحالات"}).click();
+ await expect(panel.getByText("اربط عضويتك بسجل العميل لعرض المكافآت.")).toBeVisible();
+ await expect(panel.getByText("رصيد الإحالات الترويجي",{exact:true})).toHaveCount(0);
+ await noOverflow(page);
+});
