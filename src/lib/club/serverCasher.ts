@@ -88,7 +88,7 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/rewards/purchases'|'/rewards/intent'|'/rewards/voucher'|'/referrals'|`/wallet/activity?${string}`,
+  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/rewards/purchases'|'/rewards/intent'|'/rewards/voucher'|'/referrals'|'/referrals/rewards'|`/wallet/activity?${string}`,
   options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string;rewardRequestKey?:string;rewardInventoryId?:number}={},
 ):Promise<unknown>{
   if(options.rewardRequestKey!==undefined&&(path!=='/rewards/purchases'||(options.method??'GET')!=='GET'||!/^[A-Za-z0-9_-]{20,64}$/.test(options.rewardRequestKey)))
