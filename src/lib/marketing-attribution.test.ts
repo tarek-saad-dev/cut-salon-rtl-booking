@@ -42,11 +42,35 @@ describe('isolated attribution', () => {
   });
   it('snapshots one attempt without retaining identities or changing payload on retry', () => {
     const s = memory(); const first = capture(s, tagged)!;
-    const attempt = snapshotAttribution(first);
+    const attempt = snapshotAttribution(first, now);
     capture(s, 'utm_source=bing&utm_medium=organic', now + 1);
     expect(attempt()).toEqual(first);
     const copy = attempt()!; copy.firstTouch.source = 'other';
     expect(attempt()).toEqual(first);
     expect(JSON.stringify(attempt()).length).toBeLessThanOrEqual(1024);
   });
+  it('rejects unsafe or invalid runtime snapshots without throwing', () => {
+    const first = capture(memory(), tagged)!;
+    const invalid = [
+      { ...first, token: 'secret' },
+      { ...first, firstTouch: { ...first.firstTouch, query: 'x'.repeat(5000) } },
+      { ...first, firstTouch: { ...first.firstTouch, source: 'invalid' } },
+      { ...first, lastTouch: { ...first.lastTouch, source: 'direct', medium: 'none' } },
+      { ...first, lastTouch: { ...first.lastTouch, capturedAt: now - 1 } },
+      { ...first, firstTouch: { ...first.firstTouch, capturedAt: now - 31 * 86400000 } },
+      { ...first, lastTouch: { ...first.lastTouch, capturedAt: now + 300001 } },
+      null, [], 'invalid',
+      Object.defineProperty({}, 'version', { enumerable: true, get() { throw Error('bad input'); } }),
+    ];
+    for (const value of invalid) expect(snapshotAttribution(value, now)()).toBeNull();
+    expect(snapshotAttribution(first, NaN)()).toBeNull();
+  });
+  it('preserves the latest non-direct touch when the clock moves backwards', () => {
+    const s = memory();
+    capture(s, tagged);
+    const latest = capture(s, 'utm_source=bing&utm_medium=organic', now + 2000);
+    expect(capture(s, 'utm_source=email&utm_medium=email', now + 1000)).toEqual(latest);
+    expect(capture(s, '', now + 2000)).toEqual(latest);
+  });
+
 });

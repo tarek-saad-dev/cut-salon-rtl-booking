@@ -81,7 +81,7 @@ export function captureAttribution(options: { storage?: StorageLike; query: stri
   if (parsed.kind === 'invalid') return null;
   const existing = read(storage, now);
   const touch: Touch = parsed.kind === 'direct' ? { source: 'direct', medium: 'none', landingPath: path, capturedAt: now } : parsed.touch;
-  const result: Attribution = existing ? { version: 1, firstTouch: existing.firstTouch, lastTouch: touch.source === 'direct' ? existing.lastTouch : touch } : { version: 1, firstTouch: touch, lastTouch: touch };
+  const result: Attribution = existing ? { version: 1, firstTouch: existing.firstTouch, lastTouch: touch.source === 'direct' || touch.capturedAt < existing.lastTouch.capturedAt ? existing.lastTouch : touch } : { version: 1, firstTouch: touch, lastTouch: touch };
   // A backwards caller clock must never produce an invalid wire payload.
   if (result.firstTouch.capturedAt > result.lastTouch.capturedAt) return null;
   const serialized = JSON.stringify(result);
@@ -91,7 +91,25 @@ export function captureAttribution(options: { storage?: StorageLike; query: stri
 }
 
 /** Create once per caller-owned attempt; the closure never receives an attempt identifier. */
-export function snapshotAttribution(value: Attribution | null): () => Attribution | null {
-  const snapshot = value === null ? null : JSON.stringify(value);
+export function snapshotAttribution(value: unknown, now: number): () => Attribution | null {
+  let snapshot: string | null = null;
+  try {
+    if (!validTime(now, now) || !value || typeof value !== 'object' || Array.isArray(value)) return () => null;
+    const v = value as Record<string, unknown>;
+    if (Object.keys(v).some(k => !['version', 'firstTouch', 'lastTouch'].includes(k)) || v.version !== 1 ||
+        !validTouch(v.firstTouch, now) || !validTouch(v.lastTouch, now)) return () => null;
+    const first = v.firstTouch; const last = v.lastTouch;
+    if (first.capturedAt > last.capturedAt || (first.source !== 'direct' && last.source === 'direct')) return () => null;
+    const copyTouch = (touch: Touch): Touch => ({
+      source: touch.source, medium: touch.medium, landingPath: touch.landingPath, capturedAt: touch.capturedAt,
+      ...(touch.campaign === undefined ? {} : { campaign: touch.campaign }),
+      ...(touch.content === undefined ? {} : { content: touch.content }),
+    });
+    const safeFirst = copyTouch(first); const safeLast = copyTouch(last);
+    if (!validTouch(safeFirst, now) || !validTouch(safeLast, now) || safeFirst.capturedAt > safeLast.capturedAt ||
+        (safeFirst.source !== 'direct' && safeLast.source === 'direct')) return () => null;
+    const serialized = JSON.stringify({ version: 1, firstTouch: safeFirst, lastTouch: safeLast });
+    if (serialized.length <= MAX_PAYLOAD) snapshot = serialized;
+  } catch { /* malformed runtime input */ }
   return () => snapshot === null ? null : JSON.parse(snapshot) as Attribution;
 }
