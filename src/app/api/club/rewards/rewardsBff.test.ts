@@ -1,51 +1,88 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-const fake=vi.hoisted(()=>({get:vi.fn(),upstream:vi.fn()}));
+const fake=vi.hoisted(()=>({get:vi.fn(),fetch:vi.fn()}));
+vi.mock('server-only',()=>({}));
 vi.mock('next/headers',()=>({cookies:async()=>({get:fake.get})}));
-vi.mock('@/lib/club/serverCasher',()=>({
-  clubCookieNames:{session:'cutclub_session'},
-  casherMemberRequest:fake.upstream,
-  clubStagingRewardCatalogResponse:{safeParse:(value:unknown)=>({success:!!value&&typeof value==='object'&&(value as any).ok===true&&typeof (value as any).purchaseEnabled==='boolean'&&Array.isArray((value as any).items),data:value})},
-  clubRewardCatalogResponse:{
-    safeParse:(value:unknown)=>({success:!!value&&typeof value==='object'&&(value as any).ok===true
-      &&(value as any).purchaseEnabled===false&&Array.isArray((value as any).items),data:value})
-  },
-  UpstreamClubError:class UpstreamClubError extends Error{
-    constructor(public status:number,public code:string){super(code);}
-  },
-}));
+// Use the real BFF, upstream transport and Zod schemas. Only the cookie source
+// and HTTP response are synthetic; no external request or actual credentials.
 import {GET,POST} from '@/app/api/club/rewards/route';
-describe('private reward storefront BFF',()=>{
-  beforeEach(()=>{vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED','false');vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED','false');fake.get.mockReset();fake.upstream.mockReset();fake.get.mockReturnValue({value:'A'.repeat(43)});});
-  it('rejects unverified users with no upstream call',async()=>{
-    fake.get.mockReturnValueOnce(undefined);
-    const r=await GET();
-    expect(r.status).toBe(401);
-    expect(fake.upstream).not.toHaveBeenCalled();
+import {clubCookieNames} from '@/lib/club/serverCasher';
+const token='A'.repeat(43),key='fixture-only-'.padEnd(40,'x');
+const item={id:17,nameAr:'عناية بالبشرة',nameEn:'Skin Care',description:'',
+  priceCoins:80,serviceId:11,stockState:'available',expiresAfterDays:30,
+  canAfford:true,serviceMappingReady:true,purchaseAvailable:false};
+const catalog={ok:true,balance:85.25,purchaseEnabled:false,items:[item]};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
+describe('private reward storefront BFF (real contracts and transport)',()=>{
+  beforeEach(()=>{
+    vi.stubEnv('CUT_CLUB_WEBSITE_AUTH_ENABLED','true');
+    vi.stubEnv('CUT_CLUB_CASHER_ORIGIN','https://casher-fixture.invalid');
+    vi.stubEnv('CUT_CLUB_BFF_SHARED_KEY',key);
+    vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED','false');
+    vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED','false');
+    fake.get.mockReset().mockReturnValue({value:token});
+    fake.fetch.mockReset();vi.stubGlobal('fetch',fake.fetch);
   });
-  it('forwards only opaque member session and returns no-store catalog',async()=>{
-    fake.upstream.mockResolvedValueOnce({ok:true,balance:120,purchaseEnabled:false,items:[]});
+  afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
+  it('rejects missing or malformed cookies with no upstream request',async()=>{
+    fake.get.mockReturnValueOnce(undefined).mockReturnValueOnce({value:'short'});
+    expect((await GET()).status).toBe(401);
+    expect((await GET()).status).toBe(401);
+    expect(fake.fetch).not.toHaveBeenCalled();
+    expect(fake.get).toHaveBeenCalledWith(clubCookieNames.session);
+  });
+  it('forwards only the opaque session and returns the real read-only catalog shape',async()=>{
+    fake.fetch.mockResolvedValueOnce(json(catalog));
     const r=await GET();
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(200);expect(await r.json()).toEqual(catalog);
     expect(r.headers.get('cache-control')).toContain('no-store');
-    expect(fake.upstream).toHaveBeenCalledWith('/rewards',{sessionToken:'A'.repeat(43)});
-    expect((await r.json()).items).toEqual([]);
+    expect(r.headers.get('access-control-allow-origin')).toBeNull();
+    expect(fake.fetch).toHaveBeenCalledTimes(1);
+    const [url,init]=fake.fetch.mock.calls[0];
+    expect(url).toBe('https://casher-fixture.invalid/api/public/cut-club/rewards');
+    expect(init).toMatchObject({method:'GET',cache:'no-store',redirect:'error',headers:{
+      Authorization:'Bearer '+key,Accept:'application/json','X-Cut-Club-Session':token}});
+    expect(init.body).toBeUndefined();
+    expect(Object.keys(init.headers).sort()).toEqual(['Accept','Authorization','X-Cut-Club-Session'].sort());
   });
-  afterEach(()=>vi.unstubAllEnvs());
-  it('rejects a purchase-enabled upstream unless both website staging flags are enabled',async()=>{
-    const ready={ok:true,balance:120,purchaseEnabled:true,items:[]};
-    fake.upstream.mockResolvedValue(ready);
+  it('accepts review-required nullable balances without enabling purchase',async()=>{
+    const unlinked={...catalog,balance:null,items:[{...item,canAfford:null,serviceId:null,serviceMappingReady:false}]};
+    fake.fetch.mockResolvedValueOnce(json(unlinked));
+    const r=await GET();expect(r.status).toBe(200);expect(await r.json()).toEqual(unlinked);
+  });
+  it.each([
+    {...catalog,balance:-1},
+    {...catalog,items:[{...item,priceCoins:-1}]},
+    {...catalog,items:[{...item,stockState:'unknown'}]},
+    {...catalog,items:[{...item,purchaseAvailable:true}]},
+    {...catalog,items:[{...item,clientId:70}]},
+    {...catalog,items:Array.from({length:5},()=>item)},
+  ])('rejects malformed or unexpected upstream catalog evidence',async invalid=>{
+    fake.fetch.mockResolvedValueOnce(json(invalid));
+    const r=await GET();expect(r.status).toBe(502);
+    expect(await r.json()).toEqual({ok:false,code:'UPSTREAM_INVALID'});
+  });
+  it('requires both staging flags and rejects contradictory purchase eligibility',async()=>{
+    const ready={...catalog,purchaseEnabled:true,items:[{...item,purchaseAvailable:true}]};
+    fake.fetch.mockImplementation(async()=>json(ready));
     expect((await GET()).status).toBe(502);
     vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED','true');
     expect((await GET()).status).toBe(502);
     vi.stubEnv('CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED','true');
-    const r=await GET();expect(r.status).toBe(200);
-    expect(await r.json()).toEqual(ready);
-    expect(r.headers.get('cache-control')).toContain('no-store');
+    const r=await GET();expect(r.status).toBe(200);expect(await r.json()).toEqual(ready);
+    fake.fetch.mockImplementation(async()=>json({...ready,balance:1}));
+    expect((await GET()).status).toBe(502);
+  });
+  it('propagates revoked sessions and fails unavailable upstream closed',async()=>{
+    fake.fetch.mockResolvedValueOnce(json({ok:false,code:'SESSION_REQUIRED'},401))
+      .mockRejectedValueOnce(Error('fixture unavailable'));
+    const revoked=await GET();expect(revoked.status).toBe(401);
+    expect(await revoked.json()).toEqual({ok:false,code:'SESSION_REQUIRED'});
+    const unavailable=await GET();expect(unavailable.status).toBe(503);
+    expect(await unavailable.json()).toEqual({ok:false,code:'CUT_CLUB_UNAVAILABLE'});
   });
   it('never permits a browser purchase write',async()=>{
-    const r=await POST();
-    expect(r.status).toBe(403);
-    expect(await r.json()).toMatchObject({code:'REWARD_PURCHASE_NOT_RELEASED'});
-    expect(fake.upstream).not.toHaveBeenCalled();
+    const r=await POST();expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ok:false,code:'REWARD_PURCHASE_NOT_RELEASED'});
+    expect(fake.fetch).not.toHaveBeenCalled();
   });
 });
