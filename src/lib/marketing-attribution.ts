@@ -21,10 +21,21 @@ type Parsed = { kind: 'invalid' } | { kind: 'direct' } | { kind: 'touch'; touch:
 const includes = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === 'string' && (list as readonly string[]).includes(value);
 const validTime = (time: unknown, now: number): time is number => typeof time === 'number' && Number.isSafeInteger(time) && time >= 0 && time <= now + SKEW && time >= now - WINDOW;
 
-function validTouch(value: unknown, now: number): value is Touch {
+function plainData(value: unknown, allowed: readonly string[]): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const t = value as Record<string, unknown>;
-  if (Object.keys(t).some(k => !['source', 'medium', 'campaign', 'content', 'landingPath', 'capturedAt'].includes(k))) return false;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  if (allowed.some(key => key in value && !Object.prototype.hasOwnProperty.call(value, key))) return false;
+  return Reflect.ownKeys(value).every(key => {
+    if (typeof key !== 'string' || !allowed.includes(key)) return false;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return !!descriptor && descriptor.enumerable === true && 'value' in descriptor;
+  });
+}
+
+function validTouch(value: unknown, now: number): value is Touch {
+  if (!plainData(value, ['source', 'medium', 'campaign', 'content', 'landingPath', 'capturedAt'])) return false;
+  const t = value;
   return includes(sources, t.source) && includes(media, t.medium) &&
     ((t.source === 'direct') === (t.medium === 'none')) &&
     (t.campaign === undefined || includes(campaigns, t.campaign)) &&
@@ -53,7 +64,7 @@ export function parseTouch(query: string, path: string, now: number): Parsed {
   return { kind: 'touch', touch };
 }
 
-function read(storage: StorageLike | undefined, now: number): Attribution | null {
+function read(storage: StorageLike | undefined, now: number): Attribution | null | 'future' {
   try {
     const raw = storage?.getItem(KEY);
     if (!raw || raw.length > MAX_PAYLOAD) return null;
@@ -62,10 +73,14 @@ function read(storage: StorageLike | undefined, now: number): Attribution | null
     const v = value as Record<string, unknown>;
     if (Object.keys(v).some(k => !['version', 'firstTouch', 'lastTouch'].includes(k)) || v.version !== 1) return null;
     const candidate = v.firstTouch as Record<string, unknown> | null;
+    const lastCandidate = v.lastTouch as Record<string, unknown> | null;
     if (!candidate || typeof candidate !== 'object' || typeof candidate.capturedAt !== 'number' ||
-        !validTouch(candidate, candidate.capturedAt) || !validTouch(v.lastTouch, now)) return null;
-    const first = candidate as Touch; const last = v.lastTouch;
+        !lastCandidate || typeof lastCandidate !== 'object' || typeof lastCandidate.capturedAt !== 'number' ||
+        !validTouch(candidate, candidate.capturedAt) || !validTouch(lastCandidate, lastCandidate.capturedAt)) return null;
+    const first = candidate as Touch; const last = lastCandidate as Touch;
     if (first.capturedAt > last.capturedAt || (first.source !== 'direct' && last.source === 'direct')) return null;
+    if (last.capturedAt > now + SKEW) return 'future';
+    if (!validTime(last.capturedAt, now)) return null;
     if (!validTime(first.capturedAt, now)) return { version: 1, firstTouch: last, lastTouch: last };
     return { version: 1, firstTouch: first, lastTouch: last };
   } catch { return null; }
@@ -80,6 +95,7 @@ export function captureAttribution(options: { storage?: StorageLike; query: stri
   const parsed = parseTouch(query, path, now);
   if (parsed.kind === 'invalid') return null;
   const existing = read(storage, now);
+  if (existing === 'future') return null;
   const touch: Touch = parsed.kind === 'direct' ? { source: 'direct', medium: 'none', landingPath: path, capturedAt: now } : parsed.touch;
   const result: Attribution = existing ? { version: 1, firstTouch: existing.firstTouch, lastTouch: touch.source === 'direct' || touch.capturedAt < existing.lastTouch.capturedAt ? existing.lastTouch : touch } : { version: 1, firstTouch: touch, lastTouch: touch };
   // A backwards caller clock must never produce an invalid wire payload.
@@ -94,9 +110,9 @@ export function captureAttribution(options: { storage?: StorageLike; query: stri
 export function snapshotAttribution(value: unknown, now: number): () => Attribution | null {
   let snapshot: string | null = null;
   try {
-    if (!validTime(now, now) || !value || typeof value !== 'object' || Array.isArray(value)) return () => null;
-    const v = value as Record<string, unknown>;
-    if (Object.keys(v).some(k => !['version', 'firstTouch', 'lastTouch'].includes(k)) || v.version !== 1 ||
+    if (!validTime(now, now) || !plainData(value, ['version', 'firstTouch', 'lastTouch'])) return () => null;
+    const v = value;
+    if (v.version !== 1 ||
         !validTouch(v.firstTouch, now) || !validTouch(v.lastTouch, now)) return () => null;
     const first = v.firstTouch; const last = v.lastTouch;
     if (first.capturedAt > last.capturedAt || (first.source !== 'direct' && last.source === 'direct')) return () => null;

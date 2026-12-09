@@ -73,4 +73,28 @@ describe('isolated attribution', () => {
     expect(capture(s, '', now + 2000)).toEqual(latest);
   });
 
+  it('does not overwrite valid storage when the clock moves backwards beyond the skew', () => {
+    const s = memory();
+    capture(s, tagged);
+    capture(s, 'utm_source=bing&utm_medium=organic', now + 600000);
+    const before = s.values.get('cut.marketing-attribution.v1');
+    expect(capture(s, 'utm_source=email&utm_medium=email', now)).toBeNull();
+    expect(s.values.get('cut.marketing-attribution.v1')).toBe(before);
+  });
+
+  it('rejects inherited properties, accessors and hidden or symbol extras in snapshots', () => {
+    const first = capture(memory(), tagged)!;
+    const inherited = Object.assign(Object.create({ source: 'google' }), first.firstTouch);
+    delete inherited.source;
+    const accessor = { ...first.firstTouch };
+    Object.defineProperty(accessor, 'source', { enumerable: true, get: () => 'google' });
+    const hidden = Object.defineProperty({ ...first }, 'secret', { value: 'private' });
+    const symbol = { ...first, [Symbol('secret')]: 'private' };
+    const rootAccessor = { ...first };
+    Object.defineProperty(rootAccessor, 'version', { enumerable: true, get: () => 1 });
+    for (const value of [{ ...first, firstTouch: inherited }, { ...first, firstTouch: accessor }, hidden, symbol, rootAccessor]) {
+      expect(snapshotAttribution(value, now)()).toBeNull();
+    }
+  });
+
 });
