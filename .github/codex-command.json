@@ -1,6 +1,6 @@
 {
-  "action": "REVIEW",
+  "action": "FIX_FINDINGS",
   "number": 131,
   "requested_by": "tarek-saad-dev",
-  "request_id": "growth-03-review-cf334f9"
+  "request_id": "growth-03-fix-cf334f9-residual-boundaries"
 }
