@@ -1,6 +1,6 @@
+// @vitest-environment node
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 const fake=vi.hoisted(()=>({get:vi.fn(),fetch:vi.fn()}));
-vi.mock('server-only',()=>({}));
 vi.mock('next/headers',()=>({cookies:async()=>({get:fake.get})}));
 // Use the real BFF, upstream transport and Zod schemas. Only the cookie source
 // and HTTP response are synthetic; no external request or actual credentials.
