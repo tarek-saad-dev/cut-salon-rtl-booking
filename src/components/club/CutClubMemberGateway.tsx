@@ -64,6 +64,7 @@ export default async function CutClubMemberGateway({area="wallet",privateMode=tr
         <CutClubLogout/>
       </div>
     </section>}
-    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area}/>
+    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area}
+      referralRewardsEnabled={linked&&process.env.CUT_CLUB_WEBSITE_DYNAMIC_REWARDS_READ_ENABLED==="true"}/>
   </div>;
 }
