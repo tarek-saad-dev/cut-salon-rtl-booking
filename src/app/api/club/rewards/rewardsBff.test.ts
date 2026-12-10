@@ -56,10 +56,33 @@ describe('private reward storefront BFF (real contracts and transport)',()=>{
     {...catalog,items:[{...item,purchaseAvailable:true}]},
     {...catalog,items:[{...item,clientId:70}]},
     {...catalog,items:Array.from({length:5},()=>item)},
+    {...catalog,items:[{...item,id:19}]},
+    {...catalog,items:[item,item]},
+    {...catalog,items:[{...item,serviceId:9}]},
+    {...catalog,items:[{...item,serviceMappingReady:false}]},
+    {...catalog,items:[{...item,serviceId:null}]},
+    {...catalog,items:[{...item,canAfford:false}]},
+    {...catalog,balance:null},
+    {...catalog,balance:1},
+    {...catalog,balance:85.251},
+    {...catalog,balance:Number.MAX_SAFE_INTEGER},
+    {...catalog,items:[{...item,priceCoins:80.001}]},
+    {...catalog,items:[{...item,priceCoins:Number.MAX_SAFE_INTEGER,canAfford:false}]},
+    {...catalog,items:[{...item,expiresAfterDays:Number.MAX_SAFE_INTEGER+1}]},
   ])('rejects malformed or unexpected upstream catalog evidence',async invalid=>{
     fake.fetch.mockResolvedValueOnce(json(invalid));
     const r=await GET();expect(r.status).toBe(502);
     expect(await r.json()).toEqual({ok:false,code:'UPSTREAM_INVALID'});
+  });
+  it('accepts all approved mappings, zero-priced read-only items and unavailable stock',async()=>{
+    const valid={...catalog,balance:0,items:[
+      {...item,id:15,serviceId:39,priceCoins:0,canAfford:true},
+      {...item,id:16,serviceId:22,canAfford:false,stockState:'out_of_stock'},
+      {...item,id:17,serviceId:11,canAfford:false},
+      {...item,id:18,serviceId:9,canAfford:false},
+    ]};
+    fake.fetch.mockResolvedValueOnce(json(valid));
+    const r=await GET();expect(r.status).toBe(200);expect(await r.json()).toEqual(valid);
   });
   it('requires both staging flags and rejects contradictory purchase eligibility',async()=>{
     const ready={...catalog,purchaseEnabled:true,items:[{...item,purchaseAvailable:true}]};
