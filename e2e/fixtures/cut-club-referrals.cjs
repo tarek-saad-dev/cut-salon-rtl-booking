@@ -84,6 +84,18 @@ globalThis.fetch = async function(input, init) {
     }});
   if (url.pathname === "/api/public/cut-club/rewards" || url.pathname.startsWith("/api/public/cut-club/rewards/"))
     return rewards(url,method,headers,init,token);
+  if (url.pathname === "/api/public/cut-club/referrals/rewards") {
+    if (method !== "GET" || url.search || init?.body !== undefined)
+      return json({ok:false,code:"REWARD_PURCHASE_NOT_RELEASED"},403);
+    const empty={coins:0,promoCreditMinor:0,creditEarnedMinor:0,creditSpentMinor:0,vouchers:[],financiallyEnabled:false};
+    if(token==="A".repeat(43))return json({ok:true,status:"ACTIVE",rewards:{
+      coins:85.25,promoCreditMinor:4500,creditEarnedMinor:7500,creditSpentMinor:3000,
+      vouchers:[{voucherId:8,discountBps:2500,source:"PROGRAM",redemptionEnabled:false}],financiallyEnabled:false}});
+    if(token==="B".repeat(43))return json({ok:true,status:"ACTIVE",rewards:empty});
+    if(token==="C".repeat(43))return json({ok:true,status:"ACTIVE",rewards:{...empty,promoCreditMinor:1}});
+    if(token==="D".repeat(43))return json({ok:true,status:"LINK_REQUIRED",rewards:null});
+    return json({ok:false,code:"SESSION_REQUIRED"},401);
+  }
   if (url.pathname !== "/api/public/cut-club/referrals" || url.search)
     return json({ok:false},404);
   if (token === "D".repeat(43))

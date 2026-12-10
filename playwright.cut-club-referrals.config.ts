@@ -23,6 +23,7 @@ export default defineConfig({
       CUT_CLUB_BROWSER_FIXTURE: "1",
       CUT_CLUB_WEBSITE_AUTH_ENABLED: "true",
       CUT_CLUB_WEBSITE_REFERRALS_ENABLED: "true",
+      CUT_CLUB_WEBSITE_DYNAMIC_REWARDS_READ_ENABLED: "true",
       CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED: "true",
       CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED: "true",
       CUT_CLUB_CASHER_ORIGIN: "https://cut-club-fixture.invalid",
