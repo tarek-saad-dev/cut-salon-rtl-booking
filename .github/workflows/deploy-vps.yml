@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+    # Operational policy and workflow-only edits do not change the running app.
+    # Runtime changes still deploy; manual dispatch remains available for workflow testing.
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'docs/agent-control-plane/CONTROL-PLANE.md'
+      - '.github/workflows/deploy-vps.yml'
 
   workflow_dispatch:
 
