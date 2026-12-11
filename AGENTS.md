@@ -22,7 +22,7 @@ Read `docs/agent-control-plane/CONTROL-PLANE.md` before changing code.
 - Implement only the originating issue scope.
 - Never commit secrets or credentials.
 - Authorized agents may merge and deploy routine scoped changes after technical verification; no separate human approval is required.
-- Push/merge to `main` triggers `.github/workflows/deploy-vps.yml` and production deployment.
+- Push/merge of runtime changes to `main` triggers `.github/workflows/deploy-vps.yml` and production deployment. Changes limited to AGENTS.md, the control-plane policy document or the deployment workflow do not rebuild the application; use the existing manual route when workflow execution is necessary.
 - `READY_FOR_TAREK` is a legacy workflow status meaning technically ready for agent merge and deployment, not awaiting human approval.
 - Prefer targeted tests while developing. The control workflow also runs the repository verification gate.
 - Separate pre-existing failures from regressions.
