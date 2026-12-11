@@ -4,7 +4,7 @@
 
 Tarek talks to ChatGPT in normal language. ChatGPT is the human-facing control console.
 
-GitHub is the durable source of truth. The self-hosted Codex runner performs implementation, review, and finding fixes. Codex never merges and never deploys production.
+GitHub is the durable source of truth. The self-hosted Codex runner performs implementation, review, and finding fixes. The credential-free builder does not merge or deploy; the authorized GitHub-connected delivery agent handles verified routine delivery without separate human approval.
 
 ## Flow
 
@@ -18,9 +18,9 @@ GitHub is the durable source of truth. The self-hosted Codex runner performs imp
 8. If material findings exist, ChatGPT requests `FIX_FINDINGS`.
 9. Codex fixes only the latest unresolved findings on the same branch.
 10. Review repeats until `READY_FOR_TAREK`.
-11. Tarek explicitly says `اعتمد`, `ادمج`, or `نزّل production`.
+11. When the requested scope is complete and the exact head is technically ready, proceed without a separate human approval.
 12. ChatGPT revalidates the exact head/review and merges.
-13. Existing `deploy-vps.yml` deploys `main` to cutsaloon.com.
+13. Existing `deploy-vps.yml` deploys runtime changes on `main` to cutsaloon.com; policy/control documentation and deployment-workflow-only edits do not rebuild the application.
 14. ChatGPT reports the deployment result.
 
 ## Command transport
@@ -61,8 +61,7 @@ The workflow enforces:
 - self-hosted checkout uses `persist-credentials: false`
 - Codex child process has GitHub/ACTIONS write-capable tokens removed from its environment
 - GitHub mutation occurs only from a GitHub-hosted finalizer
-- no automatic merge
-- no production dispatch
+- no merge or production dispatch from the credential-free builder or its finalizer; the authorized delivery agent handles these separately
 
 ## Verification gate
 
@@ -111,17 +110,17 @@ The control plane stops without code publication when it detects:
 
 For builder/fix failures, partial workspace edits are discarded before publication.
 
-## Production approval
+## Verified routine production delivery
 
 ```text
-Tarek: "اعتمد"
+Requested task reaches verified technical readiness
 → ChatGPT re-checks exact PR head + latest review
 → ChatGPT merges
 → push to main
-→ deploy-vps.yml
-→ production deployment
+→ deploy-vps.yml (runtime changes only)
+→ production deployment when needed
 → health check
 → ChatGPT reports result
 ```
 
-A control-plane run can never authorize production deployment by itself.
+A successful control-plane run is technical evidence, not permission to broaden task scope, bypass CI, or perform separately gated sensitive operations. Routine task-scoped delivery is already authorized by the owner. Deployment-workflow-only changes may be tested using the existing manual route when necessary.
