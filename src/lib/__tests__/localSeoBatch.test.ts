@@ -32,11 +32,13 @@ describe("price ordering inside a category", () => {
 });
 
 describe("barber specialty lines", () => {
-  it("uses the approved line by id or exact name and never guesses", () => {
+  it("uses the approved line by exact name only and never guesses", () => {
     expect(barberSpecialty({ id: 12, name: "زياد" }, "ar")).toContain("التيبر فيد");
     expect(barberSpecialty({ id: 999, nameEn: "Youssef" }, "ar")).toBe("تيبر فيد وتظبيط الدقن");
-    expect(barberSpecialty({ id: 7, nameAr: "محمد" }, "ar")).toContain("صبور");
-    expect(barberSpecialty({ id: 998, nameAr: "محمد" }, "ar")).toBeNull();
+    expect(barberSpecialty({ id: 31, nameAr: "محمد شعبان", nameEn: "Mohamed Shaaban" }, "ar")).toContain("صبور");
+    expect(barberSpecialty({ id: 40, nameAr: "محمد.شعبان" }, "ar")).toContain("صبور");
+    // A different barber called just "Mohamed" (whatever his id) must not get Mohamed Shaaban's line.
+    expect(barberSpecialty({ id: 7, nameAr: "محمد", nameEn: "Mohamed" }, "ar")).toBeNull();
     expect(barberRoleLine({ id: 997, nameAr: "أحمد", job: null }, "ar")).toBe("حلاق محترف");
     expect(barberRoleLine({ id: 12, nameEn: "Ziad" }, "en")).toBe("Professional barber");
   });
