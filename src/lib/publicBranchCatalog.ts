@@ -2,6 +2,7 @@ import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { getGroomExperience, getPackageCoreIncludes, type ApiPackage } from "@/lib/packagesApi";
 import { packageBookHref } from "@/lib/book-o2/groomHandoff";
+import { orderCatalogServices } from "@/lib/serviceOrder";
 
 const timeout = () => AbortSignal.timeout(3500);
 export type PublicService = { id: number; name: string; price: number; duration: number | null };
@@ -21,9 +22,9 @@ export function normalizePublicCatalog(categories: ServiceCatalogCategory[], pro
       const name = language === "en" ? text(item.nameEn) || text(item.nameAr) : text(item.nameAr) || text(item.nameEn);
       if (!name || (proteinOnly && !/protein|بروتين/i.test(text(item.nameAr) + " " + text(item.nameEn)))) return [];
       seen.add(item.id);
-      return [{ id: item.id, name, price: item.price, duration: duration(item.durationMinutes) }];
+      return [{ id: item.id, name, price: item.price, duration: duration(item.durationMinutes), nameAr: text(item.nameAr), nameEn: text(item.nameEn) }];
     });
-    return services.length ? [{ id: group.id, name: text(group.name) || (language === "en" ? "Services" : "الخدمات"), services }] : [];
+    return services.length ? [{ id: group.id, name: text(group.name) || (language === "en" ? "Services" : "الخدمات"), services: orderCatalogServices(services).map(({ nameAr: _ar, nameEn: _en, ...service }) => service) }] : [];
   });
 }
 

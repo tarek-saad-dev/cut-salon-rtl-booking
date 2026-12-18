@@ -29,6 +29,7 @@ import {
   clearBookEntryBarber,
   saveBookEntryBarber,
 } from "@/lib/book-flow-entry";
+import { barberRoleLine } from "@/lib/barberSpecialties";
 
 type BookMode = "intent" | "location" | "barber";
 
@@ -140,7 +141,7 @@ export default function BookBranchesClient() {
 
     const name = resolveBarberDisplayName(barber, lang);
     const image = resolveBarberPhotoUrl(barber);
-    const role = barber.job || (ar ? "حلاق محترف" : "Professional barber");
+    const role = barberRoleLine(barber, ar ? "ar" : "en");
     const branchCodes = allowedBranches.map((b) => b.branchCode);
 
     saveBookEntryBarber({
@@ -497,7 +498,7 @@ function BarberStep({
         <ul className="space-y-2 py-1 md:divide-y md:divide-cut-black/10 md:space-y-0 md:py-0">
           {barbers.map((barber) => {
             const name = resolveBarberDisplayName(barber, lang);
-            const role = barber.job || (ar ? "حلاق محترف" : "Professional barber");
+            const role = barberRoleLine(barber, ar ? "ar" : "en");
             return (
               <li key={barber.id}>
                 <CompactBarberRow

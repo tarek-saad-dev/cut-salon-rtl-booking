@@ -21,6 +21,7 @@ import { tx } from "@/lib/i18n/tx";
 import type { Language } from "@/lib/i18n/types";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { saveGroomBookHandoff } from "@/lib/book-o2/groomHandoff";
+import { barberSpecialty } from "@/lib/barberSpecialties";
 
 type DisplayBarber = BarberBookingInfo & {
   buttonText: string;
@@ -38,7 +39,7 @@ function apiToDisplay(b: PublicBarber, lang: Language): DisplayBarber {
   return {
     id: b.id,
     name,
-    role: b.job ?? tx(t.professionalRole, lang),
+    role: barberSpecialty(b, lang === "ar" ? "ar" : "en") ?? b.job ?? tx(t.professionalRole, lang),
     image: resolveBarberPhotoUrl(b),
     location: tx(t.location, lang),
     buttonText: `${tx(t.bookWith, lang)} ${name}`,

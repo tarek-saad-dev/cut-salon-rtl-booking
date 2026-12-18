@@ -3,6 +3,7 @@ import { getPackages, getGroomExperience, type ApiPackage, type GroomExperienceP
 import { normalizeServiceSteps } from "@/lib/serviceStepsApi";
 import { resolvePublicCatalogBranch } from "@/lib/publicCatalogIdentity";
 import { normalizeBranchCode } from "@/lib/booking-api/branch-code";
+import { orderCatalogServices } from "@/lib/serviceOrder";
 
 export type PricesSnapshot = {
   branchCode: string;
@@ -37,7 +38,7 @@ export function sanitizePriceCategories(input: ServiceCatalogCategory[]): Servic
         steps: normalizeServiceSteps(item.steps),
       }];
     });
-    return services.length ? [{ id: group.id, name: text(group.name), type: text(group.type), sortOrder: finite(group.sortOrder) ?? 0, serviceCount: services.length, services }] : [];
+    return services.length ? [{ id: group.id, name: text(group.name), type: text(group.type), sortOrder: finite(group.sortOrder) ?? 0, serviceCount: services.length, services: orderCatalogServices(services) }] : [];
   });
 }
 

@@ -28,18 +28,18 @@ export interface ServiceVisual {
   fromApi: boolean;
 }
 
-/** Optional local assets when API image is missing (may not exist on disk). */
+/** Local fallback assets when the API has no image. None are shipped in /public yet, so all are null (icon fallback) to avoid 404s. */
 export const serviceVisualConfig: Record<
   Exclude<ServiceVisualKey, "neutral">,
   { image: string | null; focalPosition: string }
 > = {
-  haircut: { image: "/images/services/haircut.webp", focalPosition: "center" },
-  beard: { image: "/images/services/beard.webp", focalPosition: "center" },
-  haircutBeard: { image: "/images/services/haircut-beard.webp", focalPosition: "center" },
-  skincare: { image: "/images/services/skincare.webp", focalPosition: "center" },
-  masks: { image: "/images/services/skincare.webp", focalPosition: "center" },
-  groom: { image: "/images/services/groom.webp", focalPosition: "center" },
-  hairCare: { image: "/images/services/haircut.webp", focalPosition: "center" },
+  haircut: { image: null, focalPosition: "center" },
+  beard: { image: null, focalPosition: "center" },
+  haircutBeard: { image: null, focalPosition: "center" },
+  skincare: { image: null, focalPosition: "center" },
+  masks: { image: null, focalPosition: "center" },
+  groom: { image: null, focalPosition: "center" },
+  hairCare: { image: null, focalPosition: "center" },
   comfort: { image: null, focalPosition: "center" },
 };
 

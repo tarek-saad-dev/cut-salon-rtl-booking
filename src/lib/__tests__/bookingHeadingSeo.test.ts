@@ -15,8 +15,10 @@ describe("booking heading and image semantics", () => {
       expect(read("src/components/book/" + file + ".tsx")).not.toMatch(/<(?:motion\.)?h1\b/);
     }
   });
-  it("provides a meaningful heading while the public booking shell loads", () => {
-    expect(read("src/app/book/page.tsx")).toContain('<h1 className="sr-only">احجز حلاقك في الإسكندرية</h1>');
+  it("keeps a single H1 on /book: the loading shell has text but no second heading", () => {
+    const page = read("src/app/book/page.tsx");
+    expect(page).not.toMatch(/<h1\b/);
+    expect(page).toContain('<p className="sr-only">احجز حلاقك في الإسكندرية</p>');
   });
   it("keeps descriptive barber photo alt text and async decoding", () => {
     const photo = read("src/components/BarberPhoto.tsx");

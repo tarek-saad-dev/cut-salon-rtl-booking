@@ -62,6 +62,19 @@ const FooterSection = () => {
                   </a>
                 </div>
               </div>
+              {branches.gleem.phone && (
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-cut-espresso border border-cut-bronze/20 flex items-center justify-center flex-shrink-0">
+                    <Phone className="w-4 h-4 text-cut-bronze" />
+                  </div>
+                  <div>
+                    <p className="text-cut-ivory/65 text-xs mb-0.5">{lang === "ar" ? "تليفون فرع جليم" : "Gleem branch phone"}</p>
+                    <a href={`tel:${branches.gleem.phone.telephone}`} className="text-cut-ivory text-sm font-medium hover:text-cut-warm-beige transition-colors" dir="ltr">
+                      {branches.gleem.phone.display}
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -78,6 +91,9 @@ const FooterSection = () => {
                   <Link href={branches.gleem.path} className="block text-cut-ivory text-sm font-medium mb-0.5 hover:underline">{tx(t.branchName, lang)}</Link>
                   <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
                     {tx(t.branchAddress, lang)}
+                  </p>
+                  <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
+                    {lang === "ar" ? branches.gleem.shortHours : branches.gleem.hoursEn}
                   </p>
                   <a
                     href={branches.gleem.map}
@@ -113,8 +129,11 @@ const FooterSection = () => {
                     <Link href={branches.campCaesar.path} className="block mb-0.5 text-sm font-bold text-cut-ivory hover:underline">
                       {tx(t.campBranchName, lang)}
                     </Link>
-                    <p className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
+                    <p className="mb-1 text-xs leading-relaxed text-cut-ivory/70">
                       {tx(t.campBranchAddress, lang)}
+                    </p>
+                    <p className="mb-2 text-xs leading-relaxed text-cut-ivory/70">
+                      {lang === "ar" ? branches.campCaesar.shortHours : branches.campCaesar.hoursEn}
                     </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                       <a

@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Legacy short branch URLs (linked from older profiles/posts). Query strings such as UTM tags are preserved.
+  async redirects() {
+    return [
+      { source: "/gleem", destination: "/branches/gleem", statusCode: 301 },
+      { source: "/camp-caesar", destination: "/branches/camp-caesar", statusCode: 301 },
+    ];
+  },
   async headers() {
     return [
       // Stable public filenames are deliberately not immutable. No HTML or API caching.

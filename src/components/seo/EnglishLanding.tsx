@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import StructuredData from "@/components/StructuredData";
 import HeroPicture from "@/components/HeroPicture";
-import { branches, publicContact, type Branch } from "@/lib/branches";
+import { branches, publicContact, englishMapEmbed, type Branch } from "@/lib/branches";
+import type { FaqItem } from "@/lib/structuredData";
 import { englishCopy, localizedPair, type EnglishLandingPath } from "@/lib/localizedRoutes";
 import { loadPublicCatalog, loadPublicGroomPackages } from "@/lib/publicBranchCatalog";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
@@ -23,10 +24,10 @@ export function EnglishNavigation({ path }: { path: EnglishLandingPath }) {
     </nav>
   </header>;
 }
-export function EnglishLanding({ path, children }: { path: EnglishLandingPath; children: ReactNode }) {
+export function EnglishLanding({ path, children, faq }: { path: EnglishLandingPath; children: ReactNode; faq?: readonly FaqItem[] }) {
   const copy = englishCopy[path];
   return <main lang="en" dir="ltr" className="min-h-screen bg-cut-black text-cut-ivory">
-    <StructuredData path={path} />
+    <StructuredData path={path} faq={faq} />
     <EnglishNavigation path={path} />
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:px-10 md:pt-20">
       <header className="border-b border-cut-bronze/25 pb-10">
@@ -38,7 +39,7 @@ export function EnglishLanding({ path, children }: { path: EnglishLandingPath; c
       {children}
       <section className="mt-10 border-t border-cut-bronze/25 pt-8">
         <h2 className="text-2xl font-bold">Our Alexandria locations</h2>
-        <div className="mt-5 grid gap-4 md:grid-cols-2">{Object.values(branches).map(branch => <Link key={branch.code} href={"/en" + branch.path} className={card}><h3 className="text-xl font-bold">{branch.englishName}</h3><p className="mt-2 text-cut-ivory/70">{branch.addressEn}</p><p className="mt-4 text-sm font-bold text-cut-warm-beige">View branch and map</p></Link>)}</div>
+        <div className="mt-5 grid gap-4 md:grid-cols-2">{Object.values(branches).map(branch => <Link key={branch.code} href={"/en" + branch.path} className={card}><h3 className="text-xl font-bold">{branch.englishName}</h3><p className="mt-2 text-cut-ivory/70">{branch.addressEn}</p><p className="mt-1 text-sm text-cut-ivory/60">{branch.hoursEn}</p><p className="mt-4 text-sm font-bold text-cut-warm-beige">View branch and map</p></Link>)}</div>
       </section>
     </div>
     <footer className="border-t border-cut-bronze/25 px-5 py-8 text-center text-sm text-cut-ivory/70">
@@ -49,7 +50,7 @@ export function EnglishLanding({ path, children }: { path: EnglishLandingPath; c
 }
 export function EnglishHome() {
   return <EnglishLanding path="/en">
-    <div className="relative mt-8 h-56 overflow-hidden rounded-xl bg-cut-espresso md:h-80"><HeroPicture /></div>
+    <div className="relative mt-8 h-56 overflow-hidden rounded-xl bg-cut-espresso md:h-80"><HeroPicture alt="CUT Salon men’s barbershop in Alexandria" /></div>
     <section className="py-10"><h2 className="text-2xl font-bold">Find your next look</h2>
       <div className="mt-5 grid gap-4 md:grid-cols-3">{[
         ["/en/services", "Haircuts and beard care", "Explore services and choose a grooming routine."],
@@ -62,9 +63,23 @@ export function EnglishHome() {
 }
 export function EnglishBranch({ branch }: { branch: Branch }) {
   const path = ("/en" + branch.path) as EnglishLandingPath;
+  const bookHref = buildBookHref({ mode: "branch", branch: branch.code });
   return <EnglishLanding path={path}>
-    <section className="py-10"><h2 className="text-2xl font-bold">Find this branch</h2><address className="mt-4 not-italic text-lg">{branch.addressEn}</address><p className="mt-4 max-w-2xl leading-8 text-cut-ivory/80">Use the branch map for directions. Contact CUT Salon before travelling if you need opening hours or more detailed directions.</p>
-      <div className="mt-5 flex flex-wrap gap-3"><a href={branch.map} className={secondary}>Open branch map</a><Link href={buildBookHref({ mode: "branch", branch: branch.code })} className={primary}>Book this branch</Link></div>
+    <section className="py-10" aria-labelledby="branch-facts"><h2 id="branch-facts" className="text-2xl font-bold">Address, hours and phone</h2>
+      <dl className="mt-5 grid gap-5 leading-8 md:grid-cols-3">
+        <div><dt className="font-bold text-cut-warm-beige">📍 Address</dt><dd><address className="not-italic">{branch.addressEn}</address></dd></div>
+        <div><dt className="font-bold text-cut-warm-beige">⏰ Opening hours</dt><dd>{branch.hoursEn}</dd></div>
+        <div><dt className="font-bold text-cut-warm-beige">📞 Phone</dt><dd className="flex flex-col">
+          {branch.phone && <a href={`tel:${branch.phone.telephone}`} className="underline">{branch.phone.display}</a>}
+          <a href={publicContact.whatsapp} className="underline">WhatsApp {publicContact.localDisplay}</a>
+        </dd></div>
+      </dl>
+    </section>
+    <section className="border-t border-cut-bronze/25 py-10" aria-labelledby="find-branch"><h2 id="find-branch" className="text-2xl font-bold">Find this branch</h2>
+      <div className="mt-5 overflow-hidden rounded-xl border border-cut-bronze/25">
+        <iframe src={englishMapEmbed(branch)} width="100%" height="400" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" title={`Map of ${branch.schemaName}`} />
+      </div>
+      <div className="mt-5 flex flex-wrap gap-3"><a href={branch.directions} target="_blank" rel="noopener" className={secondary}>Get directions</a><Link href={bookHref} className={primary}>Book this branch</Link></div>
     </section>
     <section className="border-t border-cut-bronze/25 pt-8"><h2 className="text-2xl font-bold">Plan your visit</h2><p className="mt-4 max-w-2xl leading-8 text-cut-ivory/80">Review the current salon catalog, choose the service you need and select an available barber and time. Confirm the branch and appointment details before booking.</p><Link href="/en/services" className={secondary + " mt-5"}>Explore services</Link></section>
   </EnglishLanding>;
@@ -83,7 +98,7 @@ export async function EnglishCatalog({ proteinOnly = false }: { proteinOnly?: bo
 export async function EnglishGroomPackages() {
   const packages = await loadPublicGroomPackages("en");
   return <section className="py-10" aria-labelledby="groom-packages"><h2 id="groom-packages" className="text-2xl font-bold">Current groom packages</h2>
-    {packages?.length ? <div className="mt-6 grid gap-4 md:grid-cols-2">{packages.map(pack => <article key={pack.id} className={card}><h3 className="text-xl font-bold" dir="auto">{pack.name}</h3><p className="mt-2 font-bold text-cut-warm-beige">{money(pack.price)}</p>{pack.duration && <p className="mt-2 text-sm">{pack.duration} min</p>}<ul className="mt-4 list-disc space-y-2 ps-5">{pack.includes.map((name,i) => <li key={i} dir="auto">{name}</li>)}</ul><Link href={pack.href} className={primary + " mt-5"}>Book core package</Link></article>)}</div> : <p className="mt-5 leading-7 text-cut-ivory/70">{packages === null ? "Packages are temporarily unavailable. Please contact us." : "No packages are currently available."}</p>}
+    {packages?.length ? <div className="mt-6 grid gap-4 md:grid-cols-2">{packages.map(pack => <article key={pack.id} className={card}><h3 className="text-xl font-bold" dir="auto">{pack.name}</h3><p className="mt-2 font-bold text-cut-warm-beige">{money(pack.price)}</p>{pack.duration && <p className="mt-2 text-sm">{pack.duration} min</p>}<ul className="mt-4 list-disc space-y-2 ps-5">{pack.includes.map((name,i) => <li key={i} dir="auto">{name}</li>)}</ul><Link href={pack.href} className={primary + " mt-5"}>Book {pack.name}</Link></article>)}</div> : <p className="mt-5 leading-7 text-cut-ivory/70">{packages === null ? "Packages are temporarily unavailable. Please contact us." : "No packages are currently available."}</p>}
     <Link href="/en/prices#groom" className={secondary + " mt-6"}>Customize your groom package</Link>
   </section>;
 }

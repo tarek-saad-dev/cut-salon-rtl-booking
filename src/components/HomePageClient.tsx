@@ -15,7 +15,7 @@ import NovemberProteinPromo from "@/components/home/NovemberProteinPromo";
  * Single home composition for all languages.
  * Arabic is the source layout; English is localization (strings + dir), not a separate page.
  */
-export default function HomePageClient({campaignPromo}:{campaignPromo?:ReactNode}={}) {
+export default function HomePageClient({campaignPromo,faqSection}:{campaignPromo?:ReactNode;faqSection?:ReactNode}={}) {
   return (
     <main className="min-h-screen bg-cut-black">
       <DeferredUpcomingBookingsPopup />
@@ -27,6 +27,7 @@ export default function HomePageClient({campaignPromo}:{campaignPromo?:ReactNode
       <BookingCTA />
       <BenefitsSection />
       <HowItWorksSection />
+      {faqSection}
       <FooterSection />
     </main>
   );
