@@ -18,6 +18,7 @@ import {
   readBookEntryBarber,
   type BookEntryBarber,
 } from "@/lib/book-flow-entry";
+import { barberRoleLine } from "@/lib/barberSpecialties";
 
 function toBookingBarber(
   empId: number,
@@ -34,8 +35,7 @@ function toBookingBarber(
     entry?.image ?? (profile ? resolveBarberPhotoUrl(profile) : null);
   const role =
     entry?.role ||
-    profile?.job ||
-    (ar ? "حلاق محترف" : "Professional barber");
+    barberRoleLine(profile, ar ? "ar" : "en");
   const publicBranches =
     profile?.branches ??
     (entry?.branchCodes.length

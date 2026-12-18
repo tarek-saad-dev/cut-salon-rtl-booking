@@ -18,6 +18,7 @@ import type { PublicBranch } from "@/lib/booking-api";
 import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
 import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
 import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
+import { barberRoleLine } from "@/lib/barberSpecialties";
 
 // Only mount and load later-stage UI when the session actually reaches it.
 const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
@@ -244,7 +245,7 @@ export default function BookO2Client() {
                           key={b.id}
                           dir={dir === "rtl" ? "rtl" : "ltr"}
                           name={b.nameAr || b.nameEn || b.name}
-                          role={b.job || (ar ? "حلاق محترف" : "Professional barber")}
+                          role={barberRoleLine(b, ar ? "ar" : "en")}
                           imageSrc={b.photoUrl || b.imageUrl}
                           onClick={() => s.selectBarber(b)}
                         />

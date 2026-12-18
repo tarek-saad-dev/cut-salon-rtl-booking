@@ -129,10 +129,13 @@ function normalizeService(
   const nameEn = (raw.nameEn ?? "").trim() || null;
   const fallback = (raw.name ?? "").trim() || null;
   const name = nameEn || fallback || nameAr || "";
-  const imageUrl =
+  const rawImage =
     (typeof raw.imageUrl === "string" && raw.imageUrl.trim()) ||
     (typeof raw.photoUrl === "string" && raw.photoUrl.trim()) ||
     null;
+  // Casher may store relative file names (e.g. "haircolor.png") that resolve to 404s on this
+  // site (/services/haircolor.png). Only absolute http(s) images are used; others fall back to icons.
+  const imageUrl = rawImage && /^https?:\/\//i.test(rawImage) ? rawImage : null;
   const categoryIdRaw = raw.categoryId ?? categoryFallback?.categoryId;
   const categoryId =
     categoryIdRaw != null && String(categoryIdRaw).trim()

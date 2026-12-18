@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { CANONICAL_ORIGIN, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo";
 import type { CSSProperties } from "react";
+import { headers } from "next/headers";
+import { LOCALE_HEADER } from "@/lib/localeHeader";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -65,7 +67,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -74,11 +76,13 @@ export default function RootLayout({
   const campaignBarHeight = campaignActive
     ? `${CAMPAIGN_ANNOUNCEMENT_BAR_HEIGHT_PX}px`
     : "0px";
+  // Set by src/proxy.ts for /en and /en/* only; every other route stays Arabic RTL.
+  const english = (await headers()).get(LOCALE_HEADER) === "en";
 
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={english ? "en" : "ar"}
+      dir={english ? "ltr" : "rtl"}
       suppressHydrationWarning
       style={
         {

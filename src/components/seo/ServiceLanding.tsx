@@ -53,8 +53,30 @@ export async function GroomPackages() {
       <div className="flex flex-wrap items-start justify-between gap-3"><h3 className="text-xl font-bold">{pack.name}</h3><strong className="text-cut-warm-beige">{money(pack.price)}</strong></div>
       {pack.duration && <p className="mt-2 text-sm text-cut-ivory/65">{pack.duration} دقيقة</p>}
       <ul className="mt-4 list-disc space-y-2 ps-5 text-sm leading-7">{pack.includes.map((name, index) => <li key={index}>{name}</li>)}</ul>
-      <Link href={pack.href} className={cta + " mt-5"}>احجز الباقة الأساسية</Link>
+      <Link href={pack.href} className={cta + " mt-5"}>احجز {pack.name}</Link>
     </article>)}</div> : <p className="mt-6 leading-7 text-cut-ivory/70">{packages === null ? "تعذر تحميل الباقات حاليًا." : "لا توجد باقات متاحة للعرض حاليًا."}</p>}
     <Link href="/prices#groom" className={secondary + " mt-6"}>تخصيص باقة العريس</Link>
+  </section>;
+}
+
+type ProteinTypesCopy = { typesHeading: string; types: readonly { name: string; prices: readonly number[]; note: string }[]; duration: string };
+/** Static, owner-approved protein table (item 12). Live catalog prices are still listed separately below. */
+export function ProteinTypes({ content, language = "ar" }: { content: ProteinTypesCopy; language?: "ar" | "en" }) {
+  const en = language === "en";
+  const price = (value: number) => en ? "EGP " + value.toLocaleString("en-US") : value.toLocaleString("en-US") + " ج.م";
+  const columns = en ? ["Type", "Short hair", "Medium hair", "Long hair"] : ["النوع", "شعر قصير", "شعر وسط", "شعر طويل"];
+  return <section className="py-10" aria-labelledby="protein-types">
+    <h2 id="protein-types" className="text-3xl font-black">{content.typesHeading}</h2>
+    <div className="mt-6 overflow-x-auto rounded-xl border border-cut-bronze/25">
+      <table className="w-full text-start text-sm md:text-base">
+        <thead className="bg-cut-espresso text-cut-warm-beige"><tr>{columns.map(column => <th key={column} scope="col" className="px-2 py-3 text-start font-bold md:px-4">{column}</th>)}</tr></thead>
+        <tbody className="divide-y divide-cut-bronze/15">{content.types.map(type => <tr key={type.name}>
+          <th scope="row" className="px-2 py-3 text-start font-semibold md:px-4">{type.name}</th>
+          {type.prices.map((value, index) => <td key={index} className="whitespace-nowrap px-2 py-3 tabular-nums md:px-4">{price(value)}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p className="mt-4 font-semibold">{content.duration}</p>
+    <ul className="mt-4 space-y-2 leading-7 text-cut-ivory/80">{content.types.map(type => <li key={type.name}><strong className="text-cut-ivory">{type.name}:</strong> {type.note}</li>)}</ul>
   </section>;
 }

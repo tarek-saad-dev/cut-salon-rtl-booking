@@ -52,7 +52,7 @@ test("groom package SSR includes real fixture core services and package handoff"
   await expect(section.getByRole("heading", { name: "باقة عريس اختبار" })).toBeVisible();
   await expect(section.getByText("1,739 ج.م", { exact: true })).toBeVisible();
   await expect(section.getByText("حلاقة اختبار", { exact: true })).toBeVisible();
-  const href = await section.getByRole("link", { name: "احجز الباقة الأساسية" }).getAttribute("href");
+  const href = await section.getByRole("link", { name: "احجز باقة عريس اختبار" }).getAttribute("href");
   const intent = new URL(href!, origin);
   expect(intent.pathname).toBe("/book");
   expect(intent.searchParams.get("packageId")).toBe("952");
@@ -74,10 +74,10 @@ test("outage keeps useful indexable pages and never fabricates prices", async ({
 
 test("GEO decision answers are visible in both languages without JavaScript", async ({ page }) => {
   for (const [path, heading, question, priceLink, branchPrefix] of [
-    ["/services/hair-protein", "أسئلة عن بروتين الشعر للرجال", "سعر جلسة البروتين للرجال كام؟", "/prices", ""],
-    ["/groom", "أسئلة عن باقات حلاقة وتجهيز العريس", "باقة العريس بكام وبتشمل إيه؟", "/prices#groom", ""],
-    ["/en/services/hair-protein", "Men’s hair protein: questions before booking", "How much does men’s hair protein cost?", "/en/prices", "/en"],
-    ["/en/groom", "Groom haircut and wedding preparation questions", "What is included in a groom package and how much does it cost?", "/en/prices#groom", "/en"],
+    ["/services/hair-protein", "أسئلة شائعة عن بروتين الشعر للرجال", "هل البروتين فيه فورمالين؟", "/prices", ""],
+    ["/groom", "أسئلة شائعة عن تجهيز العريس", "باقة العريس بكام وبتشمل إيه؟", "/prices#groom", ""],
+    ["/en/services/hair-protein", "Men’s hair protein: frequently asked questions", "Does the protein contain formaldehyde?", "/en/prices", "/en"],
+    ["/en/groom", "Groom preparation: frequently asked questions", "How much is a groom package and what is included?", "/en/prices#groom", "/en"],
   ]) {
     expect((await page.goto(path))?.status()).toBe(200);
     const answers = page.locator('section[aria-labelledby="service-answers"]');
