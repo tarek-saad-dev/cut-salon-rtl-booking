@@ -1,5 +1,7 @@
 "use client";
 
+import ReferralsScreen from "@/components/club/ReferralsScreen";
+
 /**
  * CUT CLUB member experience — wallet-first responsive UI.
  * A null member is an UNVERIFIED visitor, never a zero-balance customer.
@@ -10,10 +12,11 @@ import { useEffect, useState } from "react";
 import CutClubLogout from "./CutClubLogout";
 import MovementHistory from "./MovementHistory";
 import RewardsMarketplace from "./RewardsMarketplace";
+import ReferralRewardsPanel from "./ReferralRewardsPanel";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CheckCircle2,
+  ArrowLeft, BriefcaseBusiness, CalendarDays, CheckCircle2,
   ChevronLeft, Coins, Crown, Gift, GraduationCap, History, House,
   LockKeyhole, Scissors, ShieldCheck, Sparkles, Stethoscope, Ticket,
   Trophy, UserRound, Users, Wallet,
@@ -129,7 +132,7 @@ function Stat({ title, value, unit, icon: Icon, detail }: {
     <p className="mt-3 text-xs text-[#a9988f]">{value === null ? "يظهر بعد التحقق من الحساب" : detail}</p>
   </article>;
 }
-function WalletScreen({ member, go }: { member: VerifiedClubMember | null; go: (area: Area) => void }) {
+function WalletScreen({ member, go, referralRewardsEnabled }: { member: VerifiedClubMember | null; go: (area: Area) => void; referralRewardsEnabled: boolean }) {
   const vouchers = member?.ownedVouchers ?? null;
   const movements = member?.movements ?? null;
   const activeVoucherCount = vouchers === null ? null : numberOrNull(vouchers.filter(v => v.status === "active").length);
@@ -143,6 +146,7 @@ function WalletScreen({ member, go }: { member: VerifiedClubMember | null; go: (
         <Stat title="رصيد ترويجي" icon={Wallet} value={creditOrNull(member?.promoCreditMinor)} unit="EGP" detail="رصيد مستقل عن CUT Coins" />
       </div>
     </div>
+    {member && referralRewardsEnabled && <ReferralRewardsPanel key={member.memberCode}/>}
     <div className="mt-5 grid gap-4 sm:grid-cols-2">
       <div className={surface}>
         <CardTitle icon={Ticket}>قسائمي ومكافآتي</CardTitle>
@@ -207,7 +211,7 @@ function HomeScreen({ member, go }: { member: VerifiedClubMember | null; go: (ar
   </>;
 }
 
-function RewardsScreen(){return <RewardsMarketplace/>;}
+function RewardsScreen({member}:{member:VerifiedClubMember|null}){return <RewardsMarketplace key={member?.memberCode??"guest"}/>;}
 function MembershipsScreen() {
   return <>
     <Head en="CUT CLUB / MEMBERSHIP" title="عضوية على مقاسك"
@@ -248,17 +252,6 @@ function ChallengesScreen() {
     </div>
   </>;
 }
-function ReferralsScreen() {
-  return <>
-    <Head en="CUT CLUB / INVITE" title="شارك تجربة CUT"
-      subtitle="ادعُ أصحابك واستكشف الإحالات بعد تفعيل قواعدها وربطها بحسابك." />
-    <div className={surface}>
-      <CardTitle icon={Users}>دعواتك وإحالاتك</CardTitle>
-      <Empty icon={LockKeyhole} title="كود الدعوة مش متاح حاليًا" description="مش هنولّد كود وهمي أو نحتسب إحالة قبل ما تبقى منسوبة لحساب عميل موثّق." />
-      <a href="/book" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#e4c1a6] underline underline-offset-4">احجز زيارتك القادمة <ArrowUpRight className="h-4 w-4" /></a>
-    </div>
-  </>;
-}
 function ProfileScreen({member}:{member:VerifiedClubMember|null}) {
   return <>
     <Head en="CUT CLUB / MY ACCOUNT" title="مساحتك، وخصوصيتك"
@@ -281,10 +274,11 @@ function ProfileScreen({member}:{member:VerifiedClubMember|null}) {
   </>;
 }
 
-export default function CutClubExperience({ member = null, initialArea = "wallet", privateMode = false }: {
+export default function CutClubExperience({ member = null, initialArea = "wallet", privateMode = false, referralRewardsEnabled = false }: {
   member?: VerifiedClubMember | null;
   initialArea?: ClubArea;
   privateMode?: boolean;
+  referralRewardsEnabled?: boolean;
 }) {
   const [area, setArea] = useState<Area>(initialArea);
   useEffect(() => {
@@ -305,12 +299,12 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   };
   const selected = nav.find(item => item.id === area) ?? nav[1];
   let content: ReactNode;
-  if (area === "wallet") content = <WalletScreen member={member} go={navigate} />;
+  if (area === "wallet") content = <WalletScreen member={member} go={navigate} referralRewardsEnabled={referralRewardsEnabled} />;
   else if (area === "home") content = <HomeScreen member={member} go={setArea} />;
-  else if (area === "rewards") content = <RewardsScreen />;
+  else if (area === "rewards") content = <RewardsScreen member={member} />;
   else if (area === "memberships") content = <MembershipsScreen />;
   else if (area === "challenges") content = <ChallengesScreen />;
-  else if (area === "referrals") content = <ReferralsScreen />;
+  else if (area === "referrals") content = <ReferralsScreen linked={!!member} key={member?.memberCode??"guest"}/>;
   else content = <ProfileScreen member={member} />;
 
   return <div dir="rtl" lang="ar" data-testid="cut-club-experience"

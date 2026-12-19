@@ -6,7 +6,6 @@ import { Copy, Check, MessageCircle, Users, Clock } from "lucide-react";
 export function ReferralCard({
   code,
   shareUrl,
-  rewardPoints,
   comingSoon = true,
 }: {
   code: string;
@@ -27,8 +26,8 @@ export function ReferralCard({
   };
 
   const waMessage = shareUrl
-    ? `جرب Cut Salon من خلال دعوتي واستخدم الكود ${code} 💈\n${shareUrl}`
-    : `انضم معايا في CUT CLUB واستخدم كودي ${code} عند أول حجز 💈`;
+    ? `استخدم كود الإحالة ${code}: خصم 50% في أول زيارة مدفوعة مؤهلة، وقسيمة 20% لصاحب الكود بعد الدفع المؤهل. لا يمكن الجمع مع عروض أخرى.\n${shareUrl}`
+    : `استخدم كود الإحالة ${code}: خصم 50% في أول زيارة مدفوعة مؤهلة، وقسيمة 20% لصاحب الكود بعد الدفع المؤهل. لا يمكن الجمع مع عروض أخرى.`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
 
   if (comingSoon) {
@@ -62,7 +61,7 @@ export function ReferralCard({
               <Clock className="h-4 w-4 text-cut-gold/70" />
             </div>
             <p className="text-cut-ivory/50 text-xs font-medium">
-              ادعُ أصحابك واكسب نقاط — الميزة قيد التجهيز
+              الإحالات قيد التجهيز
             </p>
           </div>
         </div>
@@ -85,7 +84,7 @@ export function ReferralCard({
           <div>
             <h3 className="text-cut-ivory text-sm font-black">شارك Cut مع أصحابك</h3>
             <p className="text-cut-ivory/40 text-[11px] mt-0.5">
-              ادعُ صديقك وخد {rewardPoints ?? 100} نقطة لما يعمل أول حجز
+              صديقك يحصل على خصم 50% في أول زيارة مدفوعة مؤهلة، وتحصل على قسيمة 20% بعد الدفع المؤهل. لا يمكن الجمع مع عروض أخرى.
             </p>
           </div>
         </div>
