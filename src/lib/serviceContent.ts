@@ -79,3 +79,40 @@ export const homeFaq = [
   ["عندكم باقات عريس؟", "أيوه، باقات تجهيز كاملة للعريس: الأساسية 1,300 ج.م، والسيجنتشر 1,500 ج.م، والكاملة 3,000 ج.م. التفاصيل في cutsaloon.com/groom."],
   ["مواعيدكم إيه؟", "جليم: يوميًا من 11:30 الصبح لحد 2 بالليل، والجمعة لحد 1 بالليل. كامب شيزار: يوميًا من 1 الضهر لحد 12 بالليل."],
 ] as const satisfies readonly FaqItem[];
+
+type BranchFacts = {
+  name: string; shortAddress: string; address: string; addressEn: string; hours: string; hoursEn: string;
+  phone: { display: string } | null; path: string;
+};
+const WHATSAPP_LOCAL = "0101 212 6899";
+/** Starting prices quoted in the owner-approved branch descriptions (item 16). */
+const BRANCH_PRICE_LINE: Record<string, { ar: string; en: string }> = {
+  "/branches/gleem": { ar: "الفيد بـ180 ج.م والحلاقة بـ200 ج.م", en: "a fade is EGP 180 and a haircut EGP 200" },
+  "/branches/camp-caesar": { ar: "الفيد بـ180 ج.م والشعر والدقن بـ250 ج.م", en: "a fade is EGP 180 and hair + beard EGP 250" },
+};
+
+/** Branch-page FAQ (tester review 19 Dec): facts only, the same data shown on the page and in the schema. */
+export function branchFaq(branch: BranchFacts): readonly FaqItem[] {
+  const phone = branch.phone ? `تليفون الفرع ${branch.phone.display}، وواتساب ${WHATSAPP_LOCAL}.` : `واتساب وتليفون ${WHATSAPP_LOCAL}.`;
+  return [
+    [`فين فرع CUT Salon ${branch.name} بالظبط؟`, `${branch.address}. اضغط «الاتجاهات» في الصفحة وخرايط جوجل هتطلعلك الطريق من مكانك.`],
+    [`مواعيد فرع ${branch.name} إيه؟`, `${branch.hours}.`],
+    [`رقم فرع ${branch.name} كام؟`, phone],
+    [`أحجز في فرع ${branch.name} إزاي؟`, `الحجز أونلاين من cutsaloon.com/book: اختار فرع ${branch.name} والخدمة والحلاق والميعاد. أو ابعت على واتساب ${WHATSAPP_LOCAL}.`],
+    [`بكام الحلاقة في فرع ${branch.name}؟`, `${BRANCH_PRICE_LINE[branch.path]?.ar ?? "الأسعار"}، وكل الأسعار الحالية في cutsaloon.com/prices.`],
+    ["لازم أحجز قبلها؟", "الحجز أونلاين بيثبّتلك الحلاق والميعاد، وأقصى انتظار من 1 لـ10 دقايق."],
+  ];
+}
+
+export function branchFaqEn(branch: BranchFacts): readonly FaqItem[] {
+  const english = branch.path === "/branches/gleem" ? "Gleem" : "Camp Caesar";
+  const phone = branch.phone ? `Branch phone ${branch.phone.display}, WhatsApp ${WHATSAPP_LOCAL}.` : `WhatsApp and phone ${WHATSAPP_LOCAL}.`;
+  return [
+    [`Where exactly is CUT Salon ${english}?`, `${branch.addressEn}. Tap “Get directions” on this page for a route from where you are.`],
+    [`What are the opening hours in ${english}?`, `${branch.hoursEn}.`],
+    [`What is the ${english} branch phone number?`, phone],
+    [`How do I book at the ${english} branch?`, `Book online at cutsaloon.com/book and choose ${english}, your service, barber and time — or message us on WhatsApp ${WHATSAPP_LOCAL}.`],
+    [`How much is a haircut in ${english}?`, `${(BRANCH_PRICE_LINE[branch.path]?.en ?? "Prices vary").replace(/^./, c => c.toUpperCase())}. All current prices are at cutsaloon.com/en/prices.`],
+    ["Do I need to book in advance?", "Booking online secures your barber and time; the maximum wait is 1–10 minutes."],
+  ];
+}

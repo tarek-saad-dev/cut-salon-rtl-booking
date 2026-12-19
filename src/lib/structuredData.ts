@@ -39,7 +39,8 @@ export function buildStructuredData(path: StructuredPublicPath, faq?: readonly F
     isPartOf: ref(websiteId), about: ref(service?.id ?? branch?.entityId ?? organizationId),
     ...(service ? { mainEntity: ref(service.id) } : {}), inLanguage: english ? "en" : "ar-EG",
   };
-  const salons = allBranches.map(buildSalonNode);
+  // A branch page describes only its own salon; the homepage and other pages keep both.
+  const salons = (branch ? [branch] : allBranches).map(buildSalonNode);
   const faqNode = faq?.length ? buildFaqPage(path, faq) : null;
   return { "@context": "https://schema.org", "@graph": [organization, website, ...salons, ...(serviceNode ? [serviceNode] : []), page, ...(faqNode ? [faqNode] : [])] };
 }
