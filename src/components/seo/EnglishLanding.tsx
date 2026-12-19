@@ -4,6 +4,7 @@ import StructuredData from "@/components/StructuredData";
 import HeroPicture from "@/components/HeroPicture";
 import { branches, publicContact, englishMapEmbed, type Branch } from "@/lib/branches";
 import type { FaqItem } from "@/lib/structuredData";
+import { branchFaqEn } from "@/lib/serviceContent";
 import { englishCopy, localizedPair, type EnglishLandingPath } from "@/lib/localizedRoutes";
 import { loadPublicCatalog, loadPublicGroomPackages } from "@/lib/publicBranchCatalog";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
@@ -64,7 +65,8 @@ export function EnglishHome() {
 export function EnglishBranch({ branch }: { branch: Branch }) {
   const path = ("/en" + branch.path) as EnglishLandingPath;
   const bookHref = buildBookHref({ mode: "branch", branch: branch.code });
-  return <EnglishLanding path={path}>
+  const faq = branchFaqEn(branch);
+  return <EnglishLanding path={path} faq={faq}>
     <section className="py-10" aria-labelledby="branch-facts"><h2 id="branch-facts" className="text-2xl font-bold">Address, hours and phone</h2>
       <dl className="mt-5 grid gap-5 leading-8 md:grid-cols-3">
         <div><dt className="font-bold text-cut-warm-beige">📍 Address</dt><dd><address className="not-italic">{branch.addressEn}</address></dd></div>
@@ -80,6 +82,9 @@ export function EnglishBranch({ branch }: { branch: Branch }) {
         <iframe src={englishMapEmbed(branch)} width="100%" height="400" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" title={`Map of ${branch.schemaName}`} />
       </div>
       <div className="mt-5 flex flex-wrap gap-3"><a href={branch.directions} target="_blank" rel="noopener" className={secondary}>Get directions</a><Link href={bookHref} className={primary}>Book this branch</Link></div>
+    </section>
+    <section className="border-t border-cut-bronze/25 py-10" aria-labelledby="branch-faq"><h2 id="branch-faq" className="text-2xl font-bold">Frequently asked questions</h2>
+      <div className="mt-5 divide-y divide-cut-bronze/20">{faq.map(([question, answer]) => <details key={question} className="py-4"><summary className="cursor-pointer font-bold">{question}</summary><p className="mt-2 leading-8 text-cut-ivory/80">{answer}</p></details>)}</div>
     </section>
     <section className="border-t border-cut-bronze/25 pt-8"><h2 className="text-2xl font-bold">Plan your visit</h2><p className="mt-4 max-w-2xl leading-8 text-cut-ivory/80">Review the current salon catalog, choose the service you need and select an available barber and time. Confirm the branch and appointment details before booking.</p><Link href="/en/services" className={secondary + " mt-5"}>Explore services</Link></section>
   </EnglishLanding>;

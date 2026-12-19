@@ -8,9 +8,11 @@ describe("public JSON-LD", () => {
     for (const path of ["/", "/prices", "/book", branches.gleem.path, branches.campCaesar.path] as const) {
       const graph = buildStructuredData(path)["@graph"];
       expect(new Set(graph.map(node => node["@id"])).size).toBe(graph.length);
-      expect(graph.filter(node => node["@type"] === "HairSalon").map(node => node["@id"])).toEqual([
-        "https://cutsaloon.com/#gleem", "https://cutsaloon.com/#camp-caesar",
-      ]);
+      // Branch pages describe only their own salon (tester review #138); other pages list both.
+      const expected = path === branches.gleem.path ? ["https://cutsaloon.com/#gleem"]
+        : path === branches.campCaesar.path ? ["https://cutsaloon.com/#camp-caesar"]
+        : ["https://cutsaloon.com/#gleem", "https://cutsaloon.com/#camp-caesar"];
+      expect(graph.filter(node => node["@type"] === "HairSalon").map(node => node["@id"])).toEqual(expected);
       expect(graph.find(node => node["@type"] === "WebPage")).toMatchObject({ url: "https://cutsaloon.com" + path });
       // Self-serving review markup is never emitted (Google policy).
       expect(JSON.stringify(graph)).not.toMatch(/aggregateRating|"review"/);

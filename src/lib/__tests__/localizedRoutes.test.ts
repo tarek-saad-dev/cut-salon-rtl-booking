@@ -15,7 +15,7 @@ describe("localized public SEO", () => {
       expect(localeForPath(en)).toBe("en");
       const graph = buildStructuredData(en)["@graph"];
       expect(graph.find(node => node["@type"] === "WebPage")).toMatchObject({ inLanguage: "en", url: "https://cutsaloon.com" + en });
-      expect(graph.filter(node => node["@type"] === "HairSalon")).toHaveLength(2);
+      expect(graph.filter(node => node["@type"] === "HairSalon")).toHaveLength(en.startsWith("/en/branches/") ? 1 : 2);
     }
     for (const path of ["/book","/booking","/club","/client","/offers/november-protein"]) expect(languageAlternates(path)).toBeUndefined();
   });

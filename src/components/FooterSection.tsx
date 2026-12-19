@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { branches, publicContact } from "@/lib/branches";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
+import OpenStatus from "@/components/OpenStatus";
 
 const FooterSection = () => {
   const { lang, dir } = useLanguage();
@@ -94,6 +95,8 @@ const FooterSection = () => {
                   </p>
                   <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
                     {lang === "ar" ? branches.gleem.shortHours : branches.gleem.hoursEn}
+                    {" "}
+                    <OpenStatus branch={branches.gleem} lang={lang === "ar" ? "ar" : "en"} className="font-semibold text-cut-bronze" />
                   </p>
                   <a
                     href={branches.gleem.map}
@@ -107,7 +110,7 @@ const FooterSection = () => {
                 </div>
               </div>
 
-              {/* Camp Caesar — grand opening highlight */}
+              {/* Camp Caesar — highlighted branch card */}
               <div className="relative overflow-hidden rounded-xl border border-cut-bronze/35 bg-gradient-to-br from-cut-burgundy/40 via-cut-espresso to-cut-black p-3.5 shadow-[inset_0_1px_0_rgba(212,175,125,0.12)]">
                 <div
                   aria-hidden
@@ -119,12 +122,7 @@ const FooterSection = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center rounded-full border border-cut-bronze/45 bg-cut-bronze/15 px-2 py-0.5 font-display text-[9px] font-semibold uppercase tracking-[0.18em] text-cut-warm-beige">
-                        {tx(t.campOpeningBadge, lang)}
-                      </span>
-                      <span className="font-display text-[9px] font-semibold uppercase tracking-[0.16em] text-cut-bronze">
-                        {tx(t.campOpeningStatus, lang)}
-                      </span>
+                      <OpenStatus branch={branches.campCaesar} lang={lang === "ar" ? "ar" : "en"} className="font-display text-[9px] font-semibold uppercase tracking-[0.16em] text-cut-bronze" />
                     </div>
                     <Link href={branches.campCaesar.path} className="block mb-0.5 text-sm font-bold text-cut-ivory hover:underline">
                       {tx(t.campBranchName, lang)}

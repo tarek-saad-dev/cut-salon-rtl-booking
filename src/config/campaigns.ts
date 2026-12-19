@@ -44,7 +44,7 @@ export const CAMP_CAESAR_OPENING_2026: CampaignConfig = {
   branchImage: undefined,
   brandLabel: "CUT SALON",
   announcementLines: [
-    "✦ CUT HAS A NEW HOME — CAMP CAESAR",
+    "✦ NOW TWO BRANCHES — GLEEM & CAMP CAESAR",
     "GRAND OPENING · 50% OFF YOUR FIRST VISIT",
   ],
 };

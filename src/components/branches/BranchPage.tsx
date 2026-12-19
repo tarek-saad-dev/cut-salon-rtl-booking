@@ -4,15 +4,17 @@ import StructuredData from "@/components/StructuredData";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import BranchMap from "@/components/branches/BranchMap";
 import BranchBarbers from "@/components/branches/BranchBarbers";
+import { branchFaq } from "@/lib/serviceContent";
 
 const linkStyle = "inline-flex min-h-12 items-center rounded-lg border border-cut-bronze/40 px-5 py-3 text-cut-warm-beige hover:bg-cut-bronze/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cut-bronze";
 const primaryStyle = "inline-flex min-h-12 items-center rounded-lg bg-cut-ivory px-5 py-3 font-bold text-cut-black hover:bg-cut-warm-beige focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cut-bronze";
 
 export default function BranchPage({ branch, other }: { branch: Branch; other: Branch }) {
   const bookHref = buildBookHref({ mode: "branch", branch: branch.code });
+  const faq = branchFaq(branch);
   return (
     <main dir="rtl" lang="ar" className="min-h-screen bg-cut-black text-cut-ivory">
-      <StructuredData path={branch.path} />
+      <StructuredData path={branch.path} faq={faq} />
       <div className="container max-w-4xl px-5 py-8 md:py-16">
         <nav aria-label="مسار الصفحة" className="mb-12 flex flex-wrap gap-3 text-cut-warm-beige">
           <Link href="/" className={linkStyle}>CUT Salon — الرئيسية</Link>
@@ -65,6 +67,17 @@ export default function BranchPage({ branch, other }: { branch: Branch; other: B
           <div className="flex flex-wrap gap-3">
             <a href={`tel:${branch.phone?.telephone ?? publicContact.telephone}`} className={linkStyle}>اتصل بفرع {branch.name}</a>
             <a href={publicContact.whatsapp} className={linkStyle}>واتساب CUT</a>
+          </div>
+        </section>
+        <section aria-labelledby="branch-faq" className="border-t border-cut-bronze/25 py-10">
+          <h2 id="branch-faq" className="text-2xl font-bold text-cut-warm-beige">أسئلة شائعة عن فرع {branch.name}</h2>
+          <div className="mt-5 divide-y divide-cut-bronze/20">
+            {faq.map(([question, answer]) => (
+              <details key={question} className="py-4">
+                <summary className="cursor-pointer font-bold">{question}</summary>
+                <p className="mt-2 leading-8 text-cut-ivory/80">{answer}</p>
+              </details>
+            ))}
           </div>
         </section>
         <nav aria-label="الفرع الآخر" className="border-t border-cut-bronze/25 pt-8">
