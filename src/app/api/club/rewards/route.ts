@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {cookies} from 'next/headers';
 import {
-  casherMemberRequest,clubCookieNames,clubRewardCatalogResponse,UpstreamClubError,
+  casherMemberRequest,clubCookieNames,clubRewardCatalogResponse,clubStagingRewardCatalogResponse,UpstreamClubError,
 } from '@/lib/club/serverCasher';
 
 export const runtime='nodejs';
@@ -13,7 +13,9 @@ export async function GET(){
   const token=(await cookies()).get(clubCookieNames.session)?.value;
   if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return reply({ok:false,code:'SESSION_REQUIRED'},401);
   try{
-    const result=clubRewardCatalogResponse.safeParse(
+    const staging=process.env.CUT_CLUB_WEBSITE_STAGING_PURCHASE_ENABLED==='true'&&process.env.CUT_CLUB_WEBSITE_STAGING_INTENT_ENABLED==='true';
+    const schema=staging?clubStagingRewardCatalogResponse:clubRewardCatalogResponse;
+    const result=schema.safeParse(
       await casherMemberRequest('/rewards',{sessionToken:token})
     );
     if(!result.success)return reply({ok:false,code:'UPSTREAM_INVALID'},502);
