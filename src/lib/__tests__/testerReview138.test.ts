@@ -46,3 +46,14 @@ describe("branch pages", () => {
     expect(CAMP_CAESAR_OPENING_2026.announcementLines.join(" ")).not.toMatch(/NEW HOME/);
   });
 });
+
+import { barberDisplayName } from "@/lib/barberDisplayName";
+import { barberSpecialty } from "@/lib/barberSpecialties";
+describe("barber display names", () => {
+  it("shows separators as spaces and keeps the specialty match", () => {
+    expect(barberDisplayName("محمد.شعبان")).toBe("محمد شعبان");
+    expect(barberDisplayName("  زياد  ")).toBe("زياد");
+    expect(barberDisplayName("")).toBeNull();
+    expect(barberSpecialty({ nameAr: barberDisplayName("محمد.شعبان") }, "ar")).toContain("صبور");
+  });
+});

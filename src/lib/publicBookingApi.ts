@@ -16,6 +16,7 @@
 // ─── Base URL ─────────────────────────────────────────────────────────────────
 
 import { buildCasherPublicApiUrl } from "@/lib/casherPublicApiUrl";
+import { barberDisplayName } from "@/lib/barberDisplayName";
 
 function buildBookingApiUrl(path: string): string {
   return buildCasherPublicApiUrl(path);
@@ -191,11 +192,11 @@ export async function getBookingBarbers(branchCode: string): Promise<BookingBarb
       (typeof b.photoUrl === "string" && b.photoUrl.trim()) ||
       null;
     const absolute = photo && /^https?:\/\//i.test(photo) ? photo : null;
-    const nameAr = (b.nameAr ?? b.name ?? "").trim() || null;
-    const nameEn = (b.nameEn ?? "").trim() || null;
+    const nameAr = barberDisplayName(b.nameAr ?? b.name);
+    const nameEn = barberDisplayName(b.nameEn);
     return {
       ...b,
-      name: nameAr || nameEn || b.name || "",
+      name: nameAr || nameEn || barberDisplayName(b.name) || "",
       nameAr,
       nameEn,
       imageUrl: absolute,

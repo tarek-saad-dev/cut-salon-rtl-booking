@@ -7,7 +7,12 @@ import {readEducationSuggestions} from "@/lib/december/education";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {title:"امتحان ديسمبر", robots:{index:false,follow:false}};
+// Short campaign: stays out of search (owner decision 19 Dec), but shares/previews get a campaign-specific description.
+export const metadata: Metadata = {
+  title:"امتحان ديسمبر",
+  description:"امتحان ديسمبر في CUT Salon: سجّل، وادعي صحابك الجداد، واعرف الخصم اللي تستحقه على حلاقة الشعر والدقن في جليم وكامب شيزار.",
+  robots:{index:false,follow:false},
+};
 
 /** Internal preview only. Public registration is deliberately unavailable until the POS contract is live. */
 export default async function DecemberExamPreview({searchParams}:{searchParams:Promise<{ref?:string|string[]}>}) {
