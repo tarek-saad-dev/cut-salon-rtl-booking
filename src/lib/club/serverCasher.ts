@@ -74,9 +74,13 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|`/wallet/activity?${string}`,
-  options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string}={},
+  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/rewards/purchases'|'/rewards/intent'|'/rewards/voucher'|`/wallet/activity?${string}`,
+  options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string;rewardRequestKey?:string;rewardInventoryId?:number}={},
 ):Promise<unknown>{
+  if(options.rewardRequestKey!==undefined&&(path!=='/rewards/purchases'||(options.method??'GET')!=='GET'||!/^[A-Za-z0-9_-]{20,64}$/.test(options.rewardRequestKey)))
+    throw new UpstreamClubError(400,'INVALID_REQUEST');
+  if(options.rewardInventoryId!==undefined&&(path!=='/rewards/voucher'||(options.method??'GET')!=='GET'||!Number.isSafeInteger(options.rewardInventoryId)||options.rewardInventoryId<1||options.rewardInventoryId>2147483647))
+    throw new UpstreamClubError(400,'INVALID_REQUEST');
   const {url,key}=config();
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15_000);
@@ -87,7 +91,9 @@ export async function casherMemberRequest(
         Authorization:'Bearer '+key,
         Accept:'application/json',
         ...(options.body===undefined?{}:{'Content-Type':'application/json'}),
-        ...(options.sessionToken?{'X-Cut-Club-Session':options.sessionToken}:{})
+        ...(options.sessionToken?{'X-Cut-Club-Session':options.sessionToken}:{}),
+        ...(options.rewardRequestKey?{'X-Cut-Club-Request-Key':options.rewardRequestKey}:{}),
+        ...(options.rewardInventoryId!==undefined?{'X-Cut-Club-Inventory-Id':String(options.rewardInventoryId)}:{})
       },
       body:options.body===undefined?undefined:JSON.stringify(options.body),
       cache:'no-store',signal:controller.signal,

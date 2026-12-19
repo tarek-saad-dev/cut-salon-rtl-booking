@@ -207,7 +207,7 @@ function HomeScreen({ member, go }: { member: VerifiedClubMember | null; go: (ar
   </>;
 }
 
-function RewardsScreen(){return <RewardsMarketplace/>;}
+function RewardsScreen({member}:{member:VerifiedClubMember|null}){return <RewardsMarketplace key={member?.memberCode??"guest"}/>;}
 function MembershipsScreen() {
   return <>
     <Head en="CUT CLUB / MEMBERSHIP" title="عضوية على مقاسك"
@@ -307,7 +307,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   let content: ReactNode;
   if (area === "wallet") content = <WalletScreen member={member} go={navigate} />;
   else if (area === "home") content = <HomeScreen member={member} go={setArea} />;
-  else if (area === "rewards") content = <RewardsScreen />;
+  else if (area === "rewards") content = <RewardsScreen member={member} />;
   else if (area === "memberships") content = <MembershipsScreen />;
   else if (area === "challenges") content = <ChallengesScreen />;
   else if (area === "referrals") content = <ReferralsScreen />;
