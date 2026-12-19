@@ -64,7 +64,7 @@ export default function CampaignAnnouncement({
         ${introActive ? "campaign-announcement--intro relative cursor-default" : "cursor-pointer hover:bg-cut-wine-black"}
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cut-bronze/60`}
       dir="ltr"
-      aria-label="Camp Caesar grand opening — tap to discover"
+      aria-label="Now two branches — Gleem and Camp Caesar. Tap to discover Camp Caesar"
       aria-disabled={introActive || undefined}
     >
       <div className="relative flex-1 min-w-0 h-full flex items-center justify-center overflow-hidden pointer-events-none">

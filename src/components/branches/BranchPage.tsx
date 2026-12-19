@@ -5,6 +5,7 @@ import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import BranchMap from "@/components/branches/BranchMap";
 import BranchBarbers from "@/components/branches/BranchBarbers";
 import { branchFaq } from "@/lib/serviceContent";
+import FooterSection from "@/components/FooterSection";
 
 const linkStyle = "inline-flex min-h-12 items-center rounded-lg border border-cut-bronze/40 px-5 py-3 text-cut-warm-beige hover:bg-cut-bronze/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cut-bronze";
 const primaryStyle = "inline-flex min-h-12 items-center rounded-lg bg-cut-ivory px-5 py-3 font-bold text-cut-black hover:bg-cut-warm-beige focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cut-bronze";
@@ -13,6 +14,7 @@ export default function BranchPage({ branch, other }: { branch: Branch; other: B
   const bookHref = buildBookHref({ mode: "branch", branch: branch.code });
   const faq = branchFaq(branch);
   return (
+    <>
     <main dir="rtl" lang="ar" className="min-h-screen bg-cut-black text-cut-ivory">
       <StructuredData path={branch.path} faq={faq} />
       <div className="container max-w-4xl px-5 py-8 md:py-16">
@@ -85,5 +87,7 @@ export default function BranchPage({ branch, other }: { branch: Branch; other: B
         </nav>
       </div>
     </main>
+    <FooterSection />
+    </>
   );
 }

@@ -18,6 +18,7 @@ import type {
   CrossBranchAvailabilityResponse,
   CrossBranchSlot,
 } from "./types";
+import { barberDisplayName } from "@/lib/barberDisplayName";
 
 export const CROSS_BRANCH_AVAILABILITY_MAX_DAYS = 14;
 /** Initial window — keep short so barber-first slots feel snappy; UI can request more later. */
@@ -68,8 +69,8 @@ function normalizeBarber(raw: BarbersResponse["barbers"][number]): PublicBarber 
       }),
     );
   const photo = resolveBarberPhotoUrl(raw);
-  const nameAr = (raw.nameAr ?? raw.name ?? "").trim() || null;
-  const nameEn = (raw.nameEn ?? "").trim() || null;
+  const nameAr = barberDisplayName(raw.nameAr ?? raw.name);
+  const nameEn = barberDisplayName(raw.nameEn);
   return {
     id,
     name: nameAr || nameEn || "",

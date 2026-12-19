@@ -3,13 +3,14 @@ import Link from "next/link";
 import { branches, publicContact } from "@/lib/branches";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { loadPublicCatalog, loadPublicGroomPackages } from "@/lib/publicBranchCatalog";
+import FooterSection from "@/components/FooterSection";
 
 const cta = "inline-flex min-h-12 items-center rounded-lg bg-cut-ivory px-5 py-3 font-bold text-cut-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cut-bronze";
 const secondary = "inline-flex min-h-12 items-center rounded-lg border border-cut-bronze/40 px-5 py-3 font-bold text-cut-warm-beige hover:bg-cut-bronze/10";
 const money = (price: number) => price.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م";
 
 export function ServiceLanding({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: string; children: ReactNode }) {
-  return <main dir="rtl" lang="ar" className="min-h-screen bg-cut-black pb-32 text-cut-ivory">
+  return <><main dir="rtl" lang="ar" className="min-h-screen bg-cut-black pb-16 text-cut-ivory">
     <div className="mx-auto max-w-6xl px-5 py-16 md:px-10 md:py-24">
       <nav aria-label="مسار الصفحة" className="mb-8 flex flex-wrap gap-4 text-sm text-cut-warm-beige"><Link href="/">الرئيسية</Link><Link href="/services">الخدمات</Link><Link href="/prices">الأسعار</Link></nav>
       <header className="border-b border-cut-bronze/25 pb-10">
@@ -24,7 +25,7 @@ export function ServiceLanding({ eyebrow, title, intro, children }: { eyebrow: s
         <div className="mt-5 flex flex-wrap gap-3">{Object.values(branches).map(branch => <Link key={branch.code} href={branch.path} className={secondary}>{branch.name}</Link>)}</div>
       </nav>
     </div>
-  </main>;
+  </main><FooterSection /></>;
 }
 
 export async function ServiceCatalog({ proteinOnly = false }: { proteinOnly?: boolean }) {
