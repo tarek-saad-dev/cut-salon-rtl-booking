@@ -116,7 +116,7 @@ export default function RewardsMarketplace(){
         className="overflow-hidden rounded-[1.6rem] border border-[#d2b49d]/20 bg-[#1b1217]">
         <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-[#5e1e2b] via-[#351623] to-[#1b1116]">
           <Scissors size={40} className="text-[#e9c9ac]"/>
-          <span className="absolute bottom-3 left-4 text-3xl font-black text-white/10">0{index+1}</span>
+          <span className="absolute bottom-3 left-4 text-3xl font-black text-white/10">{String(index+1).padStart(2,"0")}</span>
         </div>
         <div className="space-y-3 p-5">
           <p dir="ltr" lang="en" className="text-[11px] font-black tracking-[.14em] text-[#d5baa7]">{item.nameEn}</p>

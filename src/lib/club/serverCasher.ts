@@ -48,7 +48,7 @@ export const clubRewardCatalogResponse=z.object({
     expiresAfterDays:z.number().int().positive().nullable(),
     canAfford:z.boolean().nullable(),serviceMappingReady:z.boolean(),
     purchaseAvailable:z.boolean(),
-  }).strict()).max(4),
+  }).strict()).max(24),
 }).strict().refine(
   // Casher offers a purchase only when purchase is switched on for this member.
   c=>c.purchaseEnabled||c.items.every(i=>!i.purchaseAvailable),
