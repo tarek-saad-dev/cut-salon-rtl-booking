@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import CutClubLogout from "./CutClubLogout";
 import MovementHistory from "./MovementHistory";
 import RewardsMarketplace from "./RewardsMarketplace";
+import ReferralCodePanel from "./ReferralCodePanel";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -251,10 +252,10 @@ function ChallengesScreen() {
 function ReferralsScreen() {
   return <>
     <Head en="CUT CLUB / INVITE" title="شارك تجربة CUT"
-      subtitle="ادعُ أصحابك واستكشف الإحالات بعد تفعيل قواعدها وربطها بحسابك." />
+      subtitle="ادعُ أصحابك بكودك، وكل صاحب يدفع أول فاتورة بيحسب لك." />
     <div className={surface}>
       <CardTitle icon={Users}>دعواتك وإحالاتك</CardTitle>
-      <Empty icon={LockKeyhole} title="كود الدعوة مش متاح حاليًا" description="مش هنولّد كود وهمي أو نحتسب إحالة قبل ما تبقى منسوبة لحساب عميل موثّق." />
+      <ReferralCodePanel />
       <a href="/book" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#e4c1a6] underline underline-offset-4">احجز زيارتك القادمة <ArrowUpRight className="h-4 w-4" /></a>
     </div>
   </>;

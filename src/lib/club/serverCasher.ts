@@ -51,6 +51,20 @@ export const clubRewardCatalogResponse=z.object({
   }).strict()).max(4),
 }).strict();
 export type CasherRewardCatalog=Omit<z.infer<typeof clubRewardCatalogResponse>,'ok'>;
+const referralSummary=z.object({
+  successfulReferrals:z.number().int().nonnegative().safe(),
+  availableRewards:z.number().int().nonnegative().safe(),
+  usedRewards:z.number().int().nonnegative().safe(),
+}).strict();
+export const clubReferralResponse=z.object({
+  ok:z.literal(true),
+  referral:z.union([
+    z.object({status:z.literal('LINK_REQUIRED'),code:z.null()}).strict(),
+    z.object({status:z.literal('NOT_ACTIVATED'),code:z.null(),canActivate:z.boolean(),summary:referralSummary}).strict(),
+    z.object({status:z.literal('ACTIVE'),code:z.string().regex(/^CUT-[0-9A-F]{24}$/),canActivate:z.boolean(),summary:referralSummary}).strict(),
+  ]),
+}).strict();
+export type CasherReferral=z.infer<typeof clubReferralResponse>['referral'];
 
 
 const cookiesByEnv=()=>process.env.NODE_ENV==='production'
@@ -74,7 +88,7 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|`/wallet/activity?${string}`,
+  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/referrals'|`/wallet/activity?${string}`,
   options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string}={},
 ):Promise<unknown>{
   const {url,key}=config();
