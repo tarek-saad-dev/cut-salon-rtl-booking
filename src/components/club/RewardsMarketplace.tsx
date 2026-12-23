@@ -1,19 +1,57 @@
 "use client";
 import {useEffect,useState} from "react";
-import {Coins,Gift,LockKeyhole,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
+import {CheckCircle2,Coins,Gift,LockKeyhole,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
 type Reward={
   id:number;nameAr:string;nameEn:string;description:string;priceCoins:number;
   serviceId:number|null;stockState:"available"|"out_of_stock";
   expiresAfterDays:number|null;canAfford:boolean|null;
-  serviceMappingReady:boolean;purchaseAvailable:false;
+  serviceMappingReady:boolean;purchaseAvailable:boolean;
 };
-type Catalog={ok:true;balance:number|null;purchaseEnabled:false;items:Reward[]};
+type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[]};
+type Bought={nameAr:string;coinsCharged:number;balanceAfter:number;voucherCode:string;expiresAfterDays:number|null};
+/** One key per purchase attempt; a retry of the same attempt reuses it, so a coin is never spent twice. */
+const newKey=()=>typeof crypto!=="undefined"&&"randomUUID" in crypto
+  ? crypto.randomUUID()
+  : Array.from({length:32},()=>"abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random()*36)]).join("");
+function reasonFor(item:Reward,balance:number|null){
+  if(item.stockState==="out_of_stock")return "خلصت حاليًا";
+  if(balance!==null&&balance<item.priceCoins)return "رصيدك أقل من سعر المكافأة";
+  return "مش متاحة للشراء دلوقتي";
+}
 const coins=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n);
 export default function RewardsMarketplace(){
   const [catalog,setCatalog]=useState<Catalog|null>(null);
   const [status,setStatus]=useState<"loading"|"ready"|"sign-in"|"error">("loading");
   const [selected,setSelected]=useState<number|null>(null);
   const [reload,setReload]=useState(0);
+  const [confirming,setConfirming]=useState<{id:number;key:string}|null>(null);
+  const [buying,setBuying]=useState(false);
+  const [buyError,setBuyError]=useState<string|null>(null);
+  const [bought,setBought]=useState<Bought|null>(null);
+  async function buy(item:Reward,key:string){
+    setBuying(true);setBuyError(null);
+    try{
+      const r=await fetch("/api/club/rewards/purchase",{
+        method:"POST",credentials:"same-origin",cache:"no-store",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({itemId:item.id,expectedCoins:item.priceCoins,idempotencyKey:key}),
+      });
+      const data=await r.json().catch(()=>null) as {ok?:boolean;coinsCharged?:number;balanceAfter?:number;voucherCode?:string}|null;
+      if(r.ok&&data?.ok&&typeof data.balanceAfter==="number"&&typeof data.coinsCharged==="number"&&typeof data.voucherCode==="string"){
+        setBought({nameAr:item.nameAr,coinsCharged:data.coinsCharged,balanceAfter:data.balanceAfter,voucherCode:data.voucherCode,expiresAfterDays:item.expiresAfterDays});
+        setConfirming(null);setReload(n=>n+1);return;
+      }
+      if(r.status===401||r.status===403){setStatus("sign-in");setConfirming(null);return;}
+      if(r.status===409){
+        // Refused by the cashier system (stock, balance or price changed); nothing was charged.
+        setBuyError("المكافأة دي مش متاحة دلوقتي: ممكن تكون خلصت أو رصيدك أو السعر اتغير. مفيش أي Coins اتخصمت.");
+        setConfirming(null);setReload(n=>n+1);return;
+      }
+      setBuyError("تعذر إتمام الشراء دلوقتي. جرّب تاني بنفس الزرار، ومش هيتخصم منك مرتين.");
+    }catch{
+      setBuyError("الاتصال اتقطع. جرّب تاني بنفس الزرار، ومش هيتخصم منك مرتين.");
+    }finally{setBuying(false);}
+  }
   useEffect(()=>{
     const controller=new AbortController();
     setStatus("loading");
@@ -36,7 +74,9 @@ export default function RewardsMarketplace(){
       <div>
         <p dir="ltr" lang="en" className="text-xs font-black tracking-[.22em] text-[#dec1a8]">CUT CLUB / REWARDS</p>
         <h1 className="mt-2 text-2xl font-black sm:text-3xl">مكافآتك تستنى زيارتك</h1>
-        <p className="mt-3 text-sm leading-7 text-[#c4b1a2]">مكافآت CUT CLUB وأسعارها الحقيقية من الكاشير. استبدال النقاط بمكافآت هيتاح بعد اكتمال الربط المالي.</p>
+        <p className="mt-3 text-sm leading-7 text-[#c4b1a2]">{catalog?.purchaseEnabled
+          ?"اشتري المكافأة بالـ Coins بتاعتك، وهتلاقي القسيمة في محفظتك. في زيارتك الجاية قول للكاشير وهو يطبّقها على الخدمة."
+          :"مكافآت CUT CLUB وأسعارها الحقيقية من الكاشير. استبدال النقاط بمكافآت هيتاح بعد اكتمال الربط المالي."}</p>
       </div>
       <button type="button" onClick={()=>setReload(n=>n+1)}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d5bba3]/25 px-4 text-sm font-bold text-[#ebd0b5] hover:bg-white/5">
@@ -48,8 +88,17 @@ export default function RewardsMarketplace(){
         <div><p className="text-xs text-[#c9b5a4]">رصيد CUT Coins</p>
           <p className="mt-1 text-2xl font-black tabular-nums">{catalog.balance===null?"غير متاح":coins(catalog.balance)+" CC"}</p></div>
       </div>
-      <span className="rounded-full border border-[#f0ca9a]/25 px-3 py-1.5 text-xs font-semibold text-[#eacaaa]">متجر للعرض — الشراء قيد التجهيز</span>
+      <span className="rounded-full border border-[#f0ca9a]/25 px-3 py-1.5 text-xs font-semibold text-[#eacaaa]">{catalog.purchaseEnabled?"اشتري مكافأتك بالـ Coins":"متجر للعرض — الشراء قيد التجهيز"}</span>
     </div>}
+    {bought&&<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-5 text-sm text-[#d7f2e3]">
+      <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-300" size={20}/>
+      <div className="space-y-1">
+        <p className="font-bold">اشتريت {bought.nameAr} بـ {coins(bought.coinsCharged)} CC. رصيدك دلوقتي {coins(bought.balanceAfter)} CC.</p>
+        <p>القسيمة في محفظتك. في زيارتك الجاية قول للكاشير وهو يطبّقها على الخدمة.{bought.expiresAfterDays!==null&&` صلاحيتها ${bought.expiresAfterDays} يوم.`}</p>
+        <p dir="ltr" lang="en" className="font-mono text-[11px] text-[#a9cdb9]">{bought.voucherCode}</p>
+      </div>
+    </div>}
+    {buyError&&<div role="alert" className="rounded-2xl border border-amber-400/30 bg-amber-950/20 p-5 text-sm text-[#f3dcb5]">{buyError}</div>}
     {status==="loading"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-10 text-center text-sm text-[#dec1aa]">جاري تحميل المكافآت من CUT Salon…</div>}
     {status==="sign-in"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-8 text-center">
       <LockKeyhole className="mx-auto text-[#debd9e]" size={30}/>
@@ -67,13 +116,13 @@ export default function RewardsMarketplace(){
         className="overflow-hidden rounded-[1.6rem] border border-[#d2b49d]/20 bg-[#1b1217]">
         <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-[#5e1e2b] via-[#351623] to-[#1b1116]">
           <Scissors size={40} className="text-[#e9c9ac]"/>
-          <span className="absolute bottom-3 left-4 text-3xl font-black text-white/10">0{index+1}</span>
+          <span className="absolute bottom-3 left-4 text-3xl font-black text-white/10">{String(index+1).padStart(2,"0")}</span>
         </div>
         <div className="space-y-3 p-5">
           <p dir="ltr" lang="en" className="text-[11px] font-black tracking-[.14em] text-[#d5baa7]">{item.nameEn}</p>
           <h2 className="text-lg font-bold text-[#fff2e5]">{item.nameAr}</h2>
           <p className="text-xl font-black text-[#f1d0a6]">{coins(item.priceCoins)} <span className="text-sm">CC</span></p>
-          <p className="text-xs text-[#c3b0a2]">{item.stockState==="out_of_stock"?"غير متوفر حاليًا":item.canAfford===false?"رصيدك أقل من سعر المكافأة":"عرض المكافأة متاح"}</p>
+          <p className="text-xs text-[#c3b0a2]">{item.stockState==="out_of_stock"?"غير متوفر حاليًا":item.canAfford===false?"رصيدك أقل من سعر المكافأة":catalog.purchaseEnabled&&item.purchaseAvailable?"متاحة للشراء":"عرض المكافأة متاح"}</p>
           <button type="button" onClick={()=>setSelected(selected===item.id?null:item.id)}
             aria-expanded={selected===item.id}
             className="min-h-11 w-full rounded-xl border border-[#d5bca6]/40 text-sm font-bold text-[#f1d8c3] hover:bg-white/5">
@@ -84,16 +133,35 @@ export default function RewardsMarketplace(){
             {item.expiresAfterDays!==null&&<span className="block">صلاحية القسيمة بعد الشراء: {item.expiresAfterDays} يوم.</span>}
             {!item.serviceMappingReady&&<span className="block text-amber-200">ربط الخدمة بالكاشير تحت المراجعة.</span>}
           </p>}
-          <button type="button" disabled aria-label={"شراء "+item.nameAr+" غير متاح حاليًا"}
+          {catalog.purchaseEnabled&&item.purchaseAvailable?(confirming?.id===item.id
+            ?<div className="space-y-2 rounded-xl border border-[#ead1b7]/30 bg-[#241820] p-3">
+              <p className="text-xs leading-6 text-[#eedcc9]">هتدفع {coins(item.priceCoins)} CC
+                {catalog.balance!==null&&<> ورصيدك هيبقى {coins(Math.round((catalog.balance-item.priceCoins)*100)/100)} CC</>}. متأكد؟</p>
+              <div className="flex gap-2">
+                <button type="button" disabled={buying} onClick={()=>buy(item,confirming.key)}
+                  className="min-h-11 flex-1 rounded-xl bg-[#ead1b7] px-3 text-sm font-bold text-[#27131b] disabled:opacity-60">
+                  {buying?"جاري الشراء…":"تأكيد الشراء"}
+                </button>
+                <button type="button" disabled={buying} onClick={()=>{setConfirming(null);setBuyError(null);}}
+                  className="min-h-11 rounded-xl border border-[#d5bca6]/40 px-3 text-sm font-bold text-[#f1d8c3] disabled:opacity-60">إلغاء</button>
+              </div>
+            </div>
+            :<button type="button" disabled={buying} onClick={()=>{setConfirming({id:item.id,key:newKey()});setBuyError(null);setBought(null);}}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ead1b7] px-4 text-sm font-bold text-[#27131b] disabled:opacity-60">
+              <Coins size={15}/> اشتري بـ {coins(item.priceCoins)} CC
+            </button>)
+          :<button type="button" disabled aria-label={catalog.purchaseEnabled?"شراء "+item.nameAr+": "+reasonFor(item,catalog.balance):"شراء "+item.nameAr+" غير متاح حاليًا"}
             className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#614a48]/50 px-4 text-sm font-bold text-[#d8c4b6]/70">
-            <LockKeyhole size={15}/> الشراء قريبًا
-          </button>
+            <LockKeyhole size={15}/> {catalog.purchaseEnabled?reasonFor(item,catalog.balance):"الشراء قريبًا"}
+          </button>}
         </div>
       </article>)}
     </div>}
     <div className="flex items-start gap-2 rounded-xl border border-[#d9bca4]/15 bg-[#d9bca4]/5 p-4 text-xs leading-6 text-[#c9b7a8]">
       <ShieldCheck size={18} className="mt-1 shrink-0"/>
-      لن يتم خصم أي Coins أو إنشاء قسيمة من الصفحة دي قبل اعتماد نظام الشراء الآمن وربطه بالفواتير.
+      {catalog?.purchaseEnabled
+        ?"الخصم بيحصل مرة واحدة بس لكل شراء، ولو الاتصال وقع وجرّبت تاني مش هيتخصم مرتين. المكافأة بتتباع لحد ما الكمية اللي الصالون حددها تخلص."
+        :"لن يتم خصم أي Coins أو إنشاء قسيمة من الصفحة دي قبل اعتماد نظام الشراء الآمن وربطه بالفواتير."}
     </div>
   </section>;
 }
