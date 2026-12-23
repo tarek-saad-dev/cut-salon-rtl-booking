@@ -54,6 +54,8 @@ export type ClubGems = Readonly<{
   tierName: string;
   nextTier: Readonly<{ code: "SILVER" | "GOLD"; name: string; gemsNeeded: number }> | null;
   history: readonly Readonly<{ id: string; title: string; occurredAt: string; gemsDelta: number }>[];
+  /** Rewards v2: gems left to spend on rewards. balance stays gems earned, which the tiers count. */
+  available?: number;
 }>;
 /** Owner design (2026-12-23): Silver at 3 gems, Gold at 10. Gems only raise a tier. */
 export const GEM_TIER_LADDER: readonly { code: GemTierCode; label: string; minGems: number; subtitle: string }[] = [
@@ -267,6 +269,8 @@ function MembershipsScreen({ member }: { member: VerifiedClubMember | null }) {
         ? <Empty title="جواهرك خاصة بحسابك" description="الجواهر عملة نادرة بتكسبها بالإنجازات، زي إن صاحبك يجي بكودك ويدفع أول فاتورة. بتظهر هنا بعد التحقق من الحساب." icon={Gem} />
         : <>
           <p className="mt-5 text-lg font-bold"><span dir="ltr" className="tabular-nums" data-testid="cut-club-gems-balance">{gems.balance}</span> {gemsWord(gems.balance)} · {nextTierLine(gems)}</p>
+          {gems.available !== undefined && <p className="mt-2 text-sm text-[#e2c5af]" data-testid="cut-club-gems-available">
+            تقدر تصرف <span dir="ltr" className="font-bold tabular-nums">{gems.available}</span> {gemsWord(gems.available)} على المكافآت. الصرف مبينزلش مستواك.</p>}
           {gems.history.length === 0
             ? <p className="mt-3 text-sm text-[#bca69a]">لسه مفيش جواهر. شارك كودك من صفحة الإحالات، وكل صاحب يدفع أول فاتورة بيديك جوهرة.</p>
             : <ul className="mt-5 space-y-3">{gems.history.map(h => <li key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#d7b79b]/15 bg-white/[.03] p-4">

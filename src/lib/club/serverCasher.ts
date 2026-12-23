@@ -39,34 +39,8 @@ export const clubActivityResponse=z.object({
   nextCursor:z.string().max(120).nullable(),
 }).strict();
 export type CasherActivityPage = Omit<z.infer<typeof clubActivityResponse>,'ok'>;
-export const clubRewardCatalogResponse=z.object({
-  ok:z.literal(true),balance:z.number().finite().nonnegative().nullable(),
-  purchaseEnabled:z.boolean(),
-  items:z.array(z.object({
-    id:z.number().int().positive(),
-    nameAr:z.string().max(100),nameEn:z.string().max(100),
-    description:z.string().max(350),
-    priceCoins:z.number().finite().nonnegative(),
-    serviceId:z.number().int().positive().nullable(),
-    stockState:z.enum(['available','out_of_stock']),
-    expiresAfterDays:z.number().int().positive().nullable(),
-    canAfford:z.boolean().nullable(),serviceMappingReady:z.boolean(),
-    purchaseAvailable:z.boolean(),
-  }).strict()).max(24),
-}).strict().refine(
-  // Casher offers a purchase only when purchase is switched on for this member.
-  c=>c.purchaseEnabled||c.items.every(i=>!i.purchaseAvailable),
-  {message:'purchaseAvailable without purchaseEnabled'},
-);
-export type CasherRewardCatalog=Omit<z.infer<typeof clubRewardCatalogResponse>,'ok'>;
-export const clubRewardPurchaseResponse=z.object({
-  ok:z.literal(true),replayed:z.boolean(),
-  receipt:z.object({
-    itemId:z.number().int().positive(),inventoryId:z.number().int().positive(),
-    coinsCharged:z.number().finite().positive(),balanceAfter:z.number().finite().nonnegative(),
-    voucherCode:z.string().regex(/^CUT-[A-F0-9]{40}$/),
-  }).strict(),
-}).strict();
+// Reward store contracts live in a plain module so they can be tested without a server.
+export {clubRewardCatalogResponse,clubRewardPurchaseResponse,type CasherRewardCatalog} from './clubRewardContract';
 const referralSummary=z.object({
   successfulReferrals:z.number().int().nonnegative().safe(),
   availableRewards:z.number().int().nonnegative().safe(),
