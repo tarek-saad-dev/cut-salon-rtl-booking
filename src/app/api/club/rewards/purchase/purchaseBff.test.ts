@@ -45,3 +45,23 @@ describe('reward purchase BFF',()=>{
     expect((await post(valid)).status).toBe(502);
   });
 });
+
+describe('reward purchase BFF with rewards v2',()=>{
+  beforeEach(()=>{fake.get.mockReset();fake.upstream.mockReset();fake.get.mockReturnValue({value:'A'.repeat(43)});delete process.env.CUT_CLUB_PUBLIC_ORIGIN;});
+  it('forwards the agreed gems price and returns what was charged',async()=>{
+    const body={itemId:23,expectedCoins:0,expectedGems:2,idempotencyKey:'0f8c3a9e-7d41-4f0b-9a55-2c6e1b7d9a11'};
+    fake.upstream.mockResolvedValueOnce({ok:true,replayed:false,receipt:{itemId:23,inventoryId:9,coinsCharged:0,balanceAfter:220,
+      voucherCode:'CUT-'+'C'.repeat(40),gemsCharged:2,gemsAfter:1}});
+    const r=await post(body);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({coinsCharged:0,gemsCharged:2,gemsAfter:1});
+    expect(fake.upstream).toHaveBeenCalledWith('/rewards/purchase',{method:'POST',sessionToken:'A'.repeat(43),body});
+  });
+  it('refuses a free, fractional or zero gems price before casher',async()=>{
+    for(const body of [{...valid,expectedCoins:0},{...valid,expectedGems:0},{...valid,expectedGems:1.5},{...valid,expectedGems:'1'},
+      {...valid,expectedGems:1001},{...valid,expectedCoins:-1,expectedGems:1}]){
+      expect((await post(body)).status).toBe(400);
+    }
+    expect(fake.upstream).not.toHaveBeenCalled();
+  });
+});

@@ -10,5 +10,7 @@ export const clubGems=z.object({
   history:z.array(z.object({
     id:z.string().max(60),title:z.string().max(200),occurredAt:z.string().max(40),gemsDelta:z.number().int(),
   }).strict()).max(20),
-}).strict();
+  // Rewards v2: gems the member can still spend on rewards. balance stays gems earned, which tiers count.
+  available:z.number().int().nonnegative().safe().optional(),
+}).strict().refine(g=>g.available===undefined||g.available<=g.balance,{message:'available above earned'});
 export type CasherGems=z.infer<typeof clubGems>;
