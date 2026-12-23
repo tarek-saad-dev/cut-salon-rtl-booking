@@ -1,6 +1,8 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
+import { clubGems } from './clubGems';
+export { clubGems, type CasherGems } from './clubGems';
 
 const voucher=z.object({
   id:z.string().max(60),title:z.string().max(200),
@@ -23,6 +25,8 @@ export const clubWalletResponse=z.object({
     upcomingBooking:z.object({service:z.string(),date:z.string(),branch:z.string()}).nullable(),
     completedVisits:z.number().int().nonnegative().safe().nullable(),
     linkStatus:z.enum(['ACTIVE','UNLINKED','REVIEW_REQUIRED','SUSPENDED']),
+    // Sent by casher only while CUT CLUB gems are switched on.
+    gems:clubGems.optional(),
   }).strict(),
 }).strict();
 export type CasherMember = z.infer<typeof clubWalletResponse>['member'];

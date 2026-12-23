@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CheckCircle2,
-  ChevronLeft, Coins, Crown, Gift, GraduationCap, History, House,
+  ChevronLeft, Coins, Crown, Gem, Gift, GraduationCap, History, House,
   LockKeyhole, Scissors, ShieldCheck, Sparkles, Stethoscope, Ticket,
   Trophy, UserRound, Users, Wallet,
 } from "lucide-react";
@@ -44,7 +44,31 @@ export type VerifiedClubMember = Readonly<{
   movements: readonly Movement[] | null;
   upcomingBooking: Readonly<{ service: string; date: string; branch: string }> | null;
   completedVisits: number | null;
+  /** Present only while CUT CLUB gems are switched on in the cashier system. */
+  gems?: ClubGems | null;
 }>;
+type GemTierCode = "GUEST" | "SILVER" | "GOLD";
+export type ClubGems = Readonly<{
+  balance: number;
+  tierCode: GemTierCode;
+  tierName: string;
+  nextTier: Readonly<{ code: "SILVER" | "GOLD"; name: string; gemsNeeded: number }> | null;
+  history: readonly Readonly<{ id: string; title: string; occurredAt: string; gemsDelta: number }>[];
+}>;
+/** Owner design (2026-12-23): Silver at 3 gems, Gold at 10. Gems only raise a tier. */
+export const GEM_TIER_LADDER: readonly { code: GemTierCode; label: string; minGems: number; subtitle: string }[] = [
+  { code: "GUEST", label: "Guest", minGems: 0, subtitle: "بداية التجربة" },
+  { code: "SILVER", label: "Silver", minGems: 3, subtitle: "3 جواهر" },
+  { code: "GOLD", label: "Gold", minGems: 10, subtitle: "10 جواهر" },
+];
+function gemsWord(n: number) { return n === 1 ? "جوهرة" : n === 2 ? "جوهرتين" : n <= 10 ? "جواهر" : "جوهرة"; }
+function nextTierLine(g: ClubGems): string {
+  return g.nextTier ? `فاضلك ${g.nextTier.gemsNeeded} ${gemsWord(g.nextTier.gemsNeeded)} على ${g.nextTier.name}` : "وصلت لأعلى مستوى بالجواهر";
+}
+function dateLabel(iso: string): string {
+  const d = new Date(iso);
+  return Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" }).format(d) : "";
+}
 
 const nav: readonly { id: Area; title: string; en: string; icon: LucideIcon }[] = [
   { id: "home", title: "الرئيسية", en: "OVERVIEW", icon: House },
@@ -114,6 +138,10 @@ function MemberCard({ member }: { member: VerifiedClubMember | null }) {
       <div><p className="text-xs text-[#d9bda9]">المستوى</p><p className="mt-1 text-lg font-bold text-[#fff7ed]">{member?.tier ?? "غير متاح"}</p></div>
       <div><p className="text-xs text-[#d9bda9]">CUT Coins</p><p dir="ltr" className="mt-1 text-right text-2xl font-bold tabular-nums text-[#fff7ed]">{numberOrNull(member?.coins) ?? "—"}</p></div>
     </div>
+    {member?.gems && <div data-testid="cut-club-card-gems" className="relative mt-4 flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3">
+      <p className="flex items-center gap-2 text-sm text-[#f3dcc6]"><Gem className="h-4 w-4" aria-hidden="true" /> <span dir="ltr" className="font-bold tabular-nums text-[#fff7ed]">{member.gems.balance}</span> {gemsWord(member.gems.balance)}</p>
+      <p className="text-xs text-[#e2c5af]">{nextTierLine(member.gems)}</p>
+    </div>}
     {!member && <p className="relative mt-4 flex items-center gap-2 text-xs text-[#ebcbb6]"><LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" /> البيانات الخاصة لا تظهر للزائر</p>}
   </section>;
 }
@@ -142,6 +170,7 @@ function WalletScreen({ member, go }: { member: VerifiedClubMember | null; go: (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
         <Stat title="CUT Coins" icon={Coins} value={numberOrNull(member?.coins)} unit="CC" detail="رصيد النقاط" />
         <Stat title="رصيد ترويجي" icon={Wallet} value={creditOrNull(member?.promoCreditMinor)} unit="EGP" detail="رصيد مستقل عن CUT Coins" />
+        {member?.gems && <Stat title="جواهر" icon={Gem} value={numberOrNull(member.gems.balance)} detail={nextTierLine(member.gems)} />}
       </div>
     </div>
     <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -185,8 +214,9 @@ function HomeScreen({ member, go }: { member: VerifiedClubMember | null; go: (ar
         <a href="/book" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#eaddcc] px-5 text-sm font-bold text-[#381321] hover:bg-white">احجز زيارتك <ArrowLeft className="h-4 w-4" aria-hidden="true" /></a>
       </section>
     </div>
-    <div className="mt-5 grid gap-4 sm:grid-cols-3">
+    <div className={"mt-5 grid gap-4 " + (member?.gems ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
       <Stat title="CUT Coins" value={numberOrNull(member?.coins)} unit="CC" icon={Coins} detail="رصيدك الحالي" />
+      {member?.gems && <Stat title="جواهر" value={numberOrNull(member.gems.balance)} icon={Gem} detail={nextTierLine(member.gems)} />}
       <Stat title="القسائم المملوكة" value={member?.ownedVouchers ? numberOrNull(member.ownedVouchers.length) : null} icon={Ticket} detail="جميع الحالات" />
       <Stat title="زياراتك المكتملة" value={numberOrNull(member?.completedVisits)} icon={Scissors} detail="من سجل زياراتك" />
     </div>
@@ -209,18 +239,42 @@ function HomeScreen({ member, go }: { member: VerifiedClubMember | null; go: (ar
 }
 
 function RewardsScreen(){return <RewardsMarketplace/>;}
-function MembershipsScreen() {
+function MembershipsScreen({ member }: { member: VerifiedClubMember | null }) {
+  const gems = member?.gems ?? null;
   return <>
     <Head en="CUT CLUB / MEMBERSHIP" title="عضوية على مقاسك"
-      subtitle="مستويات ولاء قابلة للتوسع، واتفاقيات مخصصة للمدارس والجامعات والأطباء والشركات." />
+      subtitle="المستوى بيعلى بالجواهر: جوهرة مع كل صاحب يجي بكودك ويدفع أول فاتورة." />
     <div className="grid gap-4 md:grid-cols-3">
-      {["Guest", "Silver", "Gold"].map((tier, i) => <div key={tier} className={surface}>
-        <Crown className="h-6 w-6 text-[#e4c1a2]" aria-hidden="true" />
-        <p className="mt-9 text-2xl font-black tracking-[.14em]">{tier.toUpperCase()}</p>
-        <p className="mt-2 text-xs text-[#bcab9d]">{i === 0 ? "بداية التجربة" : i === 1 ? "مستوى ولاء متقدم" : "مستوى أعلى"}</p>
-        <p className="mt-5 text-xs leading-6 text-[#d9bfaa]">الشروط والمزايا تُحدد من قواعد العضوية الفعلية.</p>
-      </div>)}
+      {GEM_TIER_LADDER.map(tier => {
+        const reached = gems ? gems.balance >= tier.minGems : false;
+        const current = gems?.tierCode === tier.code;
+        return <div key={tier.code} data-testid={"cut-club-tier-" + tier.code.toLowerCase()} aria-current={current ? "true" : undefined}
+          className={surface + (current ? " border-[#e8c8a8]/60 bg-[#2a1720]" : "")}>
+          <div className="flex items-center justify-between gap-2">
+            <Crown className="h-6 w-6 text-[#e4c1a2]" aria-hidden="true" />
+            {current && <span className="rounded-full bg-[#ead7c4] px-3 py-1 text-[11px] font-bold text-[#31131e]">مستواك بالجواهر</span>}
+            {!current && reached && <CheckCircle2 className="h-5 w-5 text-[#e4c1a2]" aria-label="وصلت له" />}
+          </div>
+          <p className="mt-9 text-2xl font-black tracking-[.14em]">{tier.label.toUpperCase()}</p>
+          <p className="mt-2 flex items-center gap-1 text-xs text-[#bcab9d]">{tier.minGems > 0 && <Gem className="h-3.5 w-3.5" aria-hidden="true" />}{tier.subtitle}</p>
+          <p className="mt-5 text-xs leading-6 text-[#d9bfaa]">{tier.minGems === 0 ? "كل عضو بيبدأ من هنا." : `توصله لما تجمع ${tier.minGems} جواهر.`}</p>
+        </div>;
+      })}
     </div>
+    <section className={surface + " mt-5"} aria-label="جواهري">
+      <CardTitle icon={Gem}>جواهري</CardTitle>
+      {gems === null
+        ? <Empty title="جواهرك خاصة بحسابك" description="الجواهر عملة نادرة بتكسبها بالإنجازات، زي إن صاحبك يجي بكودك ويدفع أول فاتورة. بتظهر هنا بعد التحقق من الحساب." icon={Gem} />
+        : <>
+          <p className="mt-5 text-lg font-bold"><span dir="ltr" className="tabular-nums" data-testid="cut-club-gems-balance">{gems.balance}</span> {gemsWord(gems.balance)} · {nextTierLine(gems)}</p>
+          {gems.history.length === 0
+            ? <p className="mt-3 text-sm text-[#bca69a]">لسه مفيش جواهر. شارك كودك من صفحة الإحالات، وكل صاحب يدفع أول فاتورة بيديك جوهرة.</p>
+            : <ul className="mt-5 space-y-3">{gems.history.map(h => <li key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#d7b79b]/15 bg-white/[.03] p-4">
+              <div><p className="text-sm font-semibold">{h.title}</p><p className="mt-1 text-xs text-[#bca69a]">{dateLabel(h.occurredAt)}</p></div>
+              <span dir="ltr" className="text-sm font-bold text-[#e2c0a4]">{h.gemsDelta > 0 ? "+" : ""}{h.gemsDelta}</span>
+            </li>)}</ul>}
+        </>}
+    </section>
     <h2 className="mb-5 mt-10 text-2xl font-bold">عضويات واتفاقيات خاصة</h2>
     <div className="grid gap-4 sm:grid-cols-3">
       {([
@@ -309,7 +363,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   if (area === "wallet") content = <WalletScreen member={member} go={navigate} />;
   else if (area === "home") content = <HomeScreen member={member} go={setArea} />;
   else if (area === "rewards") content = <RewardsScreen />;
-  else if (area === "memberships") content = <MembershipsScreen />;
+  else if (area === "memberships") content = <MembershipsScreen member={member} />;
   else if (area === "challenges") content = <ChallengesScreen />;
   else if (area === "referrals") content = <ReferralsScreen />;
   else content = <ProfileScreen member={member} />;
