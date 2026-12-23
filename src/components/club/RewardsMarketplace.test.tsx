@@ -39,3 +39,59 @@ describe("CUT CLUB read-only reward storefront",()=>{
     expect(screen.queryByRole("heading",{name:"ماسك وجه"})).not.toBeInTheDocument();
   });
 });
+
+describe("CUT CLUB reward purchase",()=>{
+  afterEach(()=>vi.unstubAllGlobals());
+  const live=(balance:number,item:Record<string,unknown>={})=>({ok:true,status:200,
+    json:async()=>({ok:true,balance,purchaseEnabled:true,items:[{...reward,purchaseAvailable:true,...item}]})});
+  it("asks to confirm, sends one keyed request and shows the voucher result",async()=>{
+    const fetchMock=vi.fn()
+      .mockResolvedValueOnce(live(250))
+      .mockResolvedValueOnce({ok:true,status:200,json:async()=>({ok:true,replayed:false,itemId:15,coinsCharged:30,balanceAfter:220,voucherCode:"CUT-"+"A".repeat(40)})})
+      .mockResolvedValueOnce(live(220));
+    vi.stubGlobal("fetch",fetchMock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"اشتري بـ ٣٠ CC"}));
+    expect(screen.getByText(/ورصيدك هيبقى ٢٢٠ CC/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"تأكيد الشراء"}));
+    expect(await screen.findByText(/اشتريت ماسك وجه بـ ٣٠ CC/)).toBeInTheDocument();
+    const [url,init]=fetchMock.mock.calls[1];
+    expect(url).toBe("/api/club/rewards/purchase");
+    const sent=JSON.parse(init.body);
+    expect(Object.keys(sent).sort()).toEqual(["expectedCoins","idempotencyKey","itemId"]);
+    expect(sent).toMatchObject({itemId:15,expectedCoins:30});
+    expect(sent.idempotencyKey).toMatch(/^[A-Za-z0-9_-]{20,64}$/);
+  });
+  it("retries a failed attempt with the same key so coins are never spent twice",async()=>{
+    const fetchMock=vi.fn()
+      .mockResolvedValueOnce(live(250))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({ok:true,status:200,json:async()=>({ok:true,replayed:true,itemId:15,coinsCharged:30,balanceAfter:220,voucherCode:"CUT-"+"B".repeat(40)})})
+      .mockResolvedValueOnce(live(220));
+    vi.stubGlobal("fetch",fetchMock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"اشتري بـ ٣٠ CC"}));
+    fireEvent.click(screen.getByRole("button",{name:"تأكيد الشراء"}));
+    expect(await screen.findByText(/الاتصال اتقطع/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"تأكيد الشراء"}));
+    expect(await screen.findByText(/اشتريت ماسك وجه/)).toBeInTheDocument();
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).idempotencyKey).toBe(JSON.parse(fetchMock.mock.calls[2][1].body).idempotencyKey);
+  });
+  it("explains a refused purchase and that nothing was charged",async()=>{
+    const fetchMock=vi.fn()
+      .mockResolvedValueOnce(live(250))
+      .mockResolvedValueOnce({ok:false,status:409,json:async()=>({ok:false,code:"REWARD_PURCHASE_UNAVAILABLE"})})
+      .mockResolvedValueOnce(live(250,{stockState:"out_of_stock",purchaseAvailable:false}));
+    vi.stubGlobal("fetch",fetchMock);
+    render(<RewardsMarketplace/>);
+    fireEvent.click(await screen.findByRole("button",{name:"اشتري بـ ٣٠ CC"}));
+    fireEvent.click(screen.getByRole("button",{name:"تأكيد الشراء"}));
+    expect(await screen.findByText(/مفيش أي Coins اتخصمت/)).toBeInTheDocument();
+    expect(await screen.findByRole("button",{name:"شراء ماسك وجه: خلصت حاليًا"})).toBeDisabled();
+  });
+  it("shows why an item cannot be bought",async()=>{
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValue(live(10,{purchaseAvailable:false,canAfford:false})));
+    render(<RewardsMarketplace/>);
+    expect(await screen.findByRole("button",{name:"شراء ماسك وجه: رصيدك أقل من سعر المكافأة"})).toBeDisabled();
+  });
+});
