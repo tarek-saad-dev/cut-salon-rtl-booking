@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { clubGems } from './clubGems';
 export { clubGems, type CasherGems } from './clubGems';
+export { clubReferralTreeResponse, type ClubReferralTree } from './clubReferralTree';
 
 const voucher=z.object({
   id:z.string().max(60),title:z.string().max(200),
@@ -78,7 +79,7 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|`/wallet/activity?${string}`,
+  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|`/wallet/activity?${string}`,
   options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string}={},
 ):Promise<unknown>{
   const {url,key}=config();
