@@ -51,7 +51,9 @@ jobs:
         if: always()
         env:
           CUT_CLUB_WEBSITE_AUTH_ENABLED: 'true'
-        run: npx playwright test --config playwright.cut-club-fun.config.ts
+        run: |
+          npx playwright install ffmpeg
+          npx playwright test --config playwright.cut-club-fun.config.ts
       - name: Keep the preview screenshots and video
         if: always()
         uses: actions/upload-artifact@v4
