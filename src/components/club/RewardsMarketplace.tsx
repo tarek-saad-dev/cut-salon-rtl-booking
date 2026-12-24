@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
 import {CheckCircle2,Coins,Gem,Gift,LockKeyhole,Percent,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
-import {type Reward,type Catalog,type Bought,gemsOf,gemsWord,priceLabel,effectLabel,reasonFor,coins} from "./rewardLabels";
+import {type Reward,type Catalog,type Bought,type BoxResult,gemsOf,gemsWord,priceLabel,effectLabel,reasonFor,coins} from "./rewardLabels";
+import MysteryBoxes,{BoxResultBanner} from "./MysteryBoxes";
 /** One key per purchase attempt; a retry of the same attempt reuses it, so a coin is never spent twice. */
 const newKey=()=>typeof crypto!=="undefined"&&"randomUUID" in crypto
   ? crypto.randomUUID()
@@ -15,6 +16,7 @@ export default function RewardsMarketplace(){
   const [buying,setBuying]=useState(false);
   const [buyError,setBuyError]=useState<string|null>(null);
   const [bought,setBought]=useState<Bought|null>(null);
+  const [boxResult,setBoxResult]=useState<BoxResult|null>(null);
   async function buy(item:Reward,key:string){
     setBuying(true);setBuyError(null);
     try{
@@ -95,6 +97,7 @@ export default function RewardsMarketplace(){
         <p dir="ltr" lang="en" className="font-mono text-[11px] text-[#a9cdb9]">{bought.voucherCode}</p>
       </div>
     </div>}
+    {boxResult&&<BoxResultBanner result={boxResult}/>}
     {buyError&&<div role="alert" className="rounded-2xl border border-amber-400/30 bg-amber-950/20 p-5 text-sm text-[#f3dcb5]">{buyError}</div>}
     {status==="loading"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-10 text-center text-sm text-[#dec1aa]">جاري تحميل المكافآت من CUT Salon…</div>}
     {status==="sign-in"&&<div role="status" className="rounded-2xl border border-[#dac1aa]/20 p-8 text-center">
@@ -103,7 +106,11 @@ export default function RewardsMarketplace(){
       <a href="/club" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#ead1b7] px-5 text-sm font-bold text-[#27131b]">تسجيل الدخول</a>
     </div>}
     {status==="error"&&<div role="alert" className="rounded-2xl border border-rose-400/30 bg-rose-950/20 p-7 text-sm text-[#f2c8c3]">تعذر تحميل المكافآت حاليًا. جرّب التحديث.</div>}
-    {status==="ready"&&catalog?.items.length===0&&<div className="rounded-2xl border border-dashed border-[#dac1aa]/25 p-10 text-center">
+    {status==="ready"&&catalog?.boxes&&catalog.boxes.length>0&&<MysteryBoxes boxes={catalog.boxes} balance={catalog.balance}
+      purchaseEnabled={catalog.purchaseEnabled} onSignIn={()=>setStatus("sign-in")}
+      onResult={r=>{setBoxResult(r);setBought(null);setReload(n=>n+1);}}
+      onError={m=>{setBuyError(m);if(m)setBoxResult(null);}} onRefresh={()=>setReload(n=>n+1)}/>}
+    {status==="ready"&&catalog?.items.length===0&&!catalog.boxes?.length&&<div className="rounded-2xl border border-dashed border-[#dac1aa]/25 p-10 text-center">
       <Gift className="mx-auto text-[#dab99b]" size={30}/>
       <p className="mt-4 text-sm font-semibold">مفيش مكافآت منشورة ومتاحة للعرض حاليًا.</p>
       <p className="mt-2 text-xs text-[#c1aa9a]">المكافآت بتظهر هنا فور اعتمادها من الإدارة.</p>
@@ -151,7 +158,7 @@ export default function RewardsMarketplace(){
                   className="min-h-11 rounded-xl border border-[#d5bca6]/40 px-3 text-sm font-bold text-[#f1d8c3] disabled:opacity-60">إلغاء</button>
               </div>
             </div>
-            :<button type="button" disabled={buying} onClick={()=>{setConfirming({id:item.id,key:newKey()});setBuyError(null);setBought(null);}}
+            :<button type="button" disabled={buying} onClick={()=>{setConfirming({id:item.id,key:newKey()});setBuyError(null);setBought(null);setBoxResult(null);}}
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ead1b7] px-4 text-sm font-bold text-[#27131b] disabled:opacity-60">
               {gemsOf(item)>0&&item.priceCoins<=0?<Gem size={15}/>:<Coins size={15}/>} اشتري بـ {priceLabel(item)}
             </button>)

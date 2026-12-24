@@ -65,3 +65,20 @@ describe('reward purchase BFF with rewards v2',()=>{
     expect(fake.upstream).not.toHaveBeenCalled();
   });
 });
+describe('reward purchase BFF with the mystery box',()=>{
+  beforeEach(()=>{fake.get.mockReset();fake.upstream.mockReset();fake.get.mockReturnValue({value:'A'.repeat(43)});delete process.env.CUT_CLUB_PUBLIC_ORIGIN;});
+  it('opens a box with the same coins-only body and returns the prize that came out',async()=>{
+    const body={itemId:50,expectedCoins:60,idempotencyKey:'0f8c3a9e-7d41-4f0b-9a55-2c6e1b7d9a12'};
+    const prize={itemId:32,nameAr:'خصم 50% على الفيد',kind:'DISCOUNT_PERCENT',discountPercent:50};
+    fake.upstream.mockResolvedValueOnce({ok:true,replayed:false,receipt:{itemId:50,inventoryId:9,coinsCharged:60,balanceAfter:190,
+      voucherCode:'CUT-'+'C'.repeat(40),prize}});
+    const r=await post(body);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({itemId:50,coinsCharged:60,balanceAfter:190,prize});
+    expect(fake.upstream).toHaveBeenCalledWith('/rewards/purchase',{method:'POST',sessionToken:'A'.repeat(43),body});
+  });
+  it('sends no prize key for an ordinary reward',async()=>{
+    fake.upstream.mockResolvedValueOnce(receipt);
+    expect(await (await post(valid)).json()).not.toHaveProperty('prize');
+  });
+});

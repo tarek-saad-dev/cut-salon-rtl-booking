@@ -7,7 +7,19 @@ export type Reward={
   /** Rewards v2, present only while the cashier system has it switched on. */
   kind?:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent?:number|null;priceGems?:number;canAffordGems?:boolean|null;
 };
-export type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[];gemBalance?:number|null};
+/** CUT CLUB mystery box, present only while the cashier system has it switched on. Coins only. */
+export type BoxPrize={nameAr:string;kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null;chancePercent:number};
+export type MysteryBox={id:number;nameAr:string;nameEn:string;description:string;priceCoins:number;
+  stockState:"available"|"out_of_stock";expiresAfterDays:number|null;canAfford:boolean|null;purchaseAvailable:boolean;prizes:BoxPrize[]};
+export type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[];gemBalance?:number|null;boxes?:MysteryBox[]};
+export type BoxResult={boxNameAr:string;prizeNameAr:string;kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null;
+  coinsCharged:number;balanceAfter:number;voucherCode:string};
+/** What a box prize gives, in a few words. */
+export function prizeEffect(p:{kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null}){
+  return p.kind==="DISCOUNT_PERCENT"&&typeof p.discountPercent==="number"?`خصم ${p.discountPercent}%`:"مجانًا";
+}
+/** A chance as the member reads it: "أقل من 1%" rather than 0.4%. */
+export function chanceLabel(n:number){return n>0&&n<1?"أقل من 1%":`${new Intl.NumberFormat("ar-EG",{maximumFractionDigits:1}).format(n)}%`;}
 export type Bought={nameAr:string;coinsCharged:number;balanceAfter:number;voucherCode:string;expiresAfterDays:number|null;
   gemsCharged:number;gemsAfter:number|null};
 export const gemsOf=(item:Reward)=>item.priceGems??0;
