@@ -38,6 +38,7 @@ const FooterSection = () => {
               <Link href="/services">{lang === "ar" ? "الخدمات" : "Services"}</Link>
               <Link href="/groom">{lang === "ar" ? "تجهيز العريس" : "Groom"}</Link>
               <Link href="/services/hair-protein">{lang === "ar" ? "بروتين الشعر" : "Hair protein"}</Link>
+              <Link href="/guides">{lang === "ar" ? "أدلة" : "Guides"}</Link>
             </nav>
           </div>
 
