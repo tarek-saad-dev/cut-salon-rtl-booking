@@ -17,7 +17,8 @@ const sameOrigin=(req:NextRequest)=>{
 const KEY=/^[A-Za-z0-9_-]{20,64}$/;
 
 /**
- * Buy one CUT CLUB reward with the signed-in member's own coins (and gems, when the reward costs gems).
+ * Buy one CUT CLUB reward with the signed-in member's own coins (and gems, when the reward costs gems),
+ * or open a mystery box with coins; the box's prize comes back on the receipt.
  * The member comes only from the session cookie; no clientId, branch or price
  * override. Casher re-checks stock, balance and the exact price in one transaction.
  */
@@ -50,7 +51,8 @@ export async function POST(req:NextRequest){
     return reply({ok:true,replayed,itemId:receipt.itemId,coinsCharged:receipt.coinsCharged,
       balanceAfter:receipt.balanceAfter,voucherCode:receipt.voucherCode,
       ...(receipt.gemsCharged!==undefined?{gemsCharged:receipt.gemsCharged}:{}),
-      ...(receipt.gemsAfter!==undefined?{gemsAfter:receipt.gemsAfter}:{})});
+      ...(receipt.gemsAfter!==undefined?{gemsAfter:receipt.gemsAfter}:{}),
+      ...(receipt.prize!==undefined?{prize:receipt.prize}:{})});
   }catch(e){
     if(e instanceof UpstreamClubError&&[400,401,403,409].includes(e.status))
       return reply({ok:false,code:e.code},e.status);
