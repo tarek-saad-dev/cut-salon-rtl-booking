@@ -561,6 +561,8 @@ const BookingModal = ({
         (flow.selectedSlot?.barberName || "").trim() ||
         null,
       bookingCode: booking.bookingCode || null,
+      serviceNames: flow.selectedServices.map((service) => service.name),
+      total: flow.displayTotalPrice ?? null,
     });
     clearBookFlowDraft();
 

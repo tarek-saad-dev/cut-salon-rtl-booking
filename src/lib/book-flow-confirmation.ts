@@ -8,6 +8,10 @@ export type BookFlowConfirmation = {
   branchCode?: string | null;
   barberName?: string | null;
   bookingCode?: string | null;
+  /** Service names at confirmation time — analytics only, never sent with customer details. */
+  serviceNames?: string[];
+  /** Confirmed total in EGP — analytics only. */
+  total?: number | null;
 };
 
 export function saveBookFlowConfirmation(data: BookFlowConfirmation) {
@@ -32,6 +36,10 @@ export function readBookFlowConfirmation(): BookFlowConfirmation | null {
       branchCode: parsed.branchCode ? String(parsed.branchCode) : null,
       barberName: parsed.barberName ? String(parsed.barberName) : null,
       bookingCode: parsed.bookingCode ? String(parsed.bookingCode) : null,
+      serviceNames: Array.isArray(parsed.serviceNames)
+        ? parsed.serviceNames.map((name) => String(name)).filter(Boolean)
+        : [],
+      total: typeof parsed.total === "number" && Number.isFinite(parsed.total) ? parsed.total : null,
     };
   } catch {
     return null;
