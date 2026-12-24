@@ -21,21 +21,32 @@ export function isGa4ExcludedPath(pathname: string | null): boolean {
 
 /**
  * GA4 via the standard gtag snippet.
- * `send_page_view` stays off in `config` so exactly one page_view is sent per route, including
- * client-side navigations; the snippet below is Google's own, so gtag.js always receives
- * `arguments` objects rather than arrays.
+ *
+ * The initial page_view is Google's own: `gtag('config', ...)` sends it with the default
+ * `send_page_view` setting. We must not add a second one, so `trackGaPageView` runs only for
+ * route changes after the first render. `page_changes` stays disabled in GA4 (the property's
+ * "Page changes based on browser history events" setting), otherwise every history event would
+ * add yet another page_view on top of ours.
  */
 export function GoogleAnalytics() {
   const pathname = usePathname();
   const excluded = isGa4ExcludedPath(pathname);
+  const initialPath = useRef<string | null>(null);
   const lastPath = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!pathname) return;
     if (excluded) {
       lastPath.current = null;
       return;
     }
-    if (!pathname || lastPath.current === pathname) return;
+    if (initialPath.current === null) {
+      // First render: gtag's own page_view covers this route.
+      initialPath.current = pathname;
+      lastPath.current = pathname;
+      return;
+    }
+    if (lastPath.current === pathname) return;
     lastPath.current = pathname;
     trackGaPageView(pathname);
   }, [pathname, excluded]);
@@ -52,7 +63,7 @@ export function GoogleAnalytics() {
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', '${GA4_MEASUREMENT_ID}', { send_page_view: false });`}
+gtag('config', '${GA4_MEASUREMENT_ID}');`}
       </Script>
     </>
   );
