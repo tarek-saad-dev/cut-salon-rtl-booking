@@ -40,7 +40,7 @@ test("preview store and mystery box reveal on a phone", async ({ page }) => {
   await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "shaking");
   // Frames of the whole opening, for an animated preview.
   for (let i = 0; i < 30; i++) {
-    await page.screenshot({ path: shots + "frames/box-" + String(i).padStart(2, "0") + ".png", scale: "css" });
+    await page.screenshot({ path: shots + "frames/box-" + String(i).padStart(2, "0") + ".jpg", type: "jpeg", quality: 70, scale: "css" });
     await page.waitForTimeout(90);
   }
   await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "revealed", { timeout: 5000 });
