@@ -33,13 +33,13 @@ function Tile({ icon, label, children, glow, delay }: { icon: ReactNode; label: 
   const reduced = useReducedMotion();
   return <motion.div initial={reduced ? false : { opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
     transition={{ type: "spring", stiffness: 320, damping: 20, delay }}
-    className="relative overflow-hidden rounded-3xl border-2 border-white/10 bg-[#1f141a] p-4 shadow-[0_5px_0_rgba(0,0,0,.35)]">
+    className="relative overflow-hidden rounded-3xl border-2 border-white/10 bg-[#1f141a] p-3 shadow-[0_5px_0_rgba(0,0,0,.35)] sm:p-4">
     <span aria-hidden="true" className="absolute -left-6 -top-6 h-20 w-20 rounded-full blur-2xl" style={{ background: glow }} />
-    <div className="relative flex items-center gap-3">
+    <div className="relative flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
       <motion.span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: glow }}
         initial={reduced ? false : { rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ duration: 0.7, delay: delay + 0.1 }}>{icon}</motion.span>
       <div className="min-w-0">
-        <p className="text-xs font-bold text-[#d8c0ad]">{label}</p>
+        <p className="truncate text-[11px] font-bold text-[#d8c0ad] sm:text-xs">{label}</p>
         <p className="mt-0.5 text-2xl font-black text-[#fff8ef]">{children}</p>
       </div>
     </div>
@@ -73,7 +73,7 @@ export default function FunWalletHero({ member, go }: { member: Member | null; g
       </div>}
       {gems && !gems.nextTier && <p className="relative mt-2 text-sm font-bold text-[#ffe3b0]">وصلت لأعلى مستوى بالجواهر. اسطورة!</p>}
     </div>
-    {member && <div className={"grid gap-3 " + (gems ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2")}>
+    {member && <div className={"grid gap-3 " + (gems ? "grid-cols-3" : "grid-cols-2")}>
       <Tile label="CUT Coins" glow="#f2c46d55" delay={0.05} icon={<Coins className="h-6 w-6 text-[#ffe0a3]" aria-hidden="true" />}>
         {member.coins === null ? "—" : <CountUp value={member.coins} testId="club-fun-coins" />}
       </Tile>

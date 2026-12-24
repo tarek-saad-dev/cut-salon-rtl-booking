@@ -64,11 +64,14 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
       className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0b070a]/90 px-5 backdrop-blur-sm"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="relative w-full max-w-sm text-center" dir="rtl">
-        {phase === "revealed" && !reduced && rarity && <motion.div aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-24 h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ background: `repeating-conic-gradient(${rarity.color}33 0deg 12deg, transparent 12deg 30deg)` }}
-          initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1, rotate: 360 }}
-          transition={{ scale: { duration: 0.5 }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }} />}
+        {phase === "revealed" && !reduced && rarity && <div aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-40 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2">
+          <motion.div className="h-full w-full rounded-full"
+            style={{ background: `repeating-conic-gradient(${rarity.color}30 0deg 12deg, transparent 12deg 30deg)`,
+              maskImage: "radial-gradient(circle, #000 30%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle, #000 30%, transparent 70%)" }}
+            initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1, rotate: 360 }}
+            transition={{ scale: { duration: 0.5 }, opacity: { duration: 0.5 }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }} />
+        </div>}
         {phase === "revealed" && <Confetti burst={1} pieces={rarity?.key === "legendary" ? 80 : rarity?.key === "rare" ? 56 : 36} />}
         {phase === "shaking" && <>
           <div className="relative mx-auto w-fit"><BoxArt shake size={170} /></div>
@@ -87,7 +90,7 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
               data-testid="club-box-rarity" data-rarity={rarity.key}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{rarity.label}</span>
             <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">يا سلام! طلعلك من {result.boxNameAr}</p>
             <p className="mt-1 text-2xl font-black leading-[1.5] text-white" data-testid="club-box-prize">{result.prizeNameAr}</p>
-            <p className="mt-1 text-sm font-bold" style={{ color: rarity.color }}>{prizeEffect(result)}</p>
+            {!result.prizeNameAr.includes(prizeEffect(result)) && <p className="mt-1 text-sm font-bold" style={{ color: rarity.color }}>{prizeEffect(result)}</p>}
             <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">القسيمة نزلت محفظتك. في زيارتك الجاية قول للكاشير وهو يطبّقها.</p>
             <p className="mt-1 text-xs text-[#a99592]">دفعت {coins(result.coinsCharged)} CC، ورصيدك دلوقتي {coins(result.balanceAfter)} CC.</p>
           </motion.div>

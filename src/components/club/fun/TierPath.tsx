@@ -15,12 +15,12 @@ export default function TierPath({ tiers, gems }: { tiers: readonly PathTier[]; 
   const have = gems ?? -1;
   const stops = Array.from({ length: top + 1 }, (_, i) => ({ i, tier: tiers.find(t => t.minGems === i) ?? null }));
   const nextStop = gems === null ? -1 : Math.min(top, gems + 1);
-  return <section aria-label="طريق المستويات بالجواهر" data-testid="club-tier-path" className="relative mx-auto max-w-md py-4">
+  return <section aria-label="طريق المستويات بالجواهر" data-testid="club-tier-path" className="relative mx-auto max-w-md overflow-hidden py-4">
     <ol className="relative space-y-3">
       {stops.map(({ i, tier }, idx) => {
         const reached = have >= i;
         const isNext = i === nextStop && have < top;
-        const offset = Math.round(Math.sin(idx * 0.95) * 72);
+        const offset = Math.round(Math.sin(idx * 0.95) * 60);
         const big = !!tier;
         const size = big ? 84 : 58;
         return <li key={i} className="relative flex flex-col items-center" style={{ transform: `translateX(${offset}px)` }}
