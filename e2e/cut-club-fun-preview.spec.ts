@@ -38,11 +38,12 @@ test("preview store and mystery box reveal on a phone", async ({ page }) => {
   await page.getByRole("button", { name: /افتح بـ/ }).click();
   await page.getByRole("button", { name: "افتح الصندوق" }).click();
   await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "shaking");
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: shots + "phone-box-shaking.png" });
+  // Frames of the whole opening, for an animated preview.
+  for (let i = 0; i < 30; i++) {
+    await page.screenshot({ path: shots + "frames/box-" + String(i).padStart(2, "0") + ".png", scale: "css" });
+    await page.waitForTimeout(90);
+  }
   await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "revealed", { timeout: 5000 });
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: shots + "phone-box-confetti.png" });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: shots + "phone-box-revealed.png" });
   await page.getByRole("button", { name: "حلو! تمام" }).click();

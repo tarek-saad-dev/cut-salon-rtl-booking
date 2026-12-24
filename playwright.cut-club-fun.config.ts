@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-/** Screenshots and a short video of the owner's preview of the playful CUT CLUB look. Sample data only. */
+/** Screenshots and animation frames of the owner's preview of the playful CUT CLUB look. Sample data only. */
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/cut-club-fun-preview.spec.ts",
@@ -17,7 +17,6 @@ export default defineConfig({
     headless: true,
     locale: "ar-EG",
     timezoneId: "Africa/Cairo",
-    video: { mode: "on", size: { width: 390, height: 844 } },
   },
   webServer: {
     command: "npm run start -- -p 3101",
