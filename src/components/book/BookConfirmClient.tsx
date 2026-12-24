@@ -312,6 +312,8 @@ export default function BookConfirmClient() {
         branchCode: booking.branchCode || branchCode,
         barberName: (booking.barberName || barberLabel).trim() || null,
         bookingCode: booking.bookingCode || null,
+        serviceNames: selectedServices.map((service) => service.name),
+        total: totalPrice,
       });
       clearBookFlowDraft();
       router.push("/book/confirmed");

@@ -1052,6 +1052,8 @@ export function useBookO2Session() {
         branchCode: booking.branchCode || effectiveBranchCode,
         barberName: booking.barberName || barberName || null,
         bookingCode: booking.bookingCode || null,
+        serviceNames: selectedServices.map((service) => service.name),
+        total: totalPrice,
       });
       setConfirmStatus("idle");
       router.push("/book/confirmed");
