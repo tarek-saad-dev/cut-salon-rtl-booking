@@ -1053,7 +1053,7 @@ export function useBookO2Session() {
         barberName: booking.barberName || barberName || null,
         bookingCode: booking.bookingCode || null,
         serviceNames: selectedServices.map((service) => service.name),
-        total: totalPrice,
+        total: displayTotalPrice,
       });
       setConfirmStatus("idle");
       router.push("/book/confirmed");
