@@ -32,6 +32,10 @@ const laxr = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_ORIGIN),
 
+  verification: {
+    google: "MoqTG9_tgAzxgKmNzufvam21dirQEKEykw0HY3HiaRo",
+  },
+
   manifest: "/manifest.json",
 
   title: { default: SITE_TITLE, template: "%s | CUT Salon" },
