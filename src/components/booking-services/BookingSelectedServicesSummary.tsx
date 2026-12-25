@@ -40,7 +40,7 @@ export default function BookingSelectedServicesSummary({
           </span>
         </p>
         <p className="font-bold text-[var(--booking-text)] tabular-nums">
-          <BookingPromoPrice amount={totalPrice} formatPrice={format.price} />
+          <BookingPromoPrice amount={totalPrice} memberTotal formatPrice={format.price} />
         </p>
       </div>
     </div>

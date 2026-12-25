@@ -89,7 +89,7 @@ export default function BookingPopularServiceCard({
           ·
         </span>
         <span className="font-semibold tabular-nums text-[var(--booking-text)]">
-          <BookingPromoPrice amount={service.price} formatPrice={format.price} />
+          <BookingPromoPrice amount={service.price} serviceId={service.id} formatPrice={format.price} />
         </span>
       </div>
     </button>
