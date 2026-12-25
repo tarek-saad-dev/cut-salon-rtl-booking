@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { optimizeImageUrl } from "@/lib/images/optimizeImageUrl";
 
 function initialsFromName(name: string): string {
   return name
@@ -46,6 +47,7 @@ export default function BarberPhoto({
   className = "w-full h-full object-cover object-top",
   imgClassName,
   loading = "lazy",
+  size = 320,
 }: {
   src: string | null | undefined;
   name: string;
@@ -53,9 +55,13 @@ export default function BarberPhoto({
   /** Extra classes applied only to the <img> */
   imgClassName?: string;
   loading?: "lazy" | "eager";
+  /** Displayed width in CSS px; the CDN sends a copy sized for it (2x). */
+  size?: number;
 }) {
   const [failed, setFailed] = useState(false);
-  const photo = src?.trim() || null;
+  const [loaded, setLoaded] = useState(false);
+  const original = src?.trim() || null;
+  const photo = optimizeImageUrl(original, size);
 
   if (!photo || failed) {
     return <BarberInitialsPlaceholder name={name} className={className} />;
@@ -68,7 +74,8 @@ export default function BarberPhoto({
       loading={loading}
       decoding="async"
       referrerPolicy="no-referrer"
-      className={imgClassName ?? className}
+      className={`${imgClassName ?? className} bg-cut-black/5 transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
     />
   );

@@ -33,6 +33,7 @@ export function CompactBarberRow({
         <BarberPhoto
           src={imageSrc}
           name={name}
+          size={40}
           imgClassName="h-full w-full object-cover object-top"
         />
       </div>
