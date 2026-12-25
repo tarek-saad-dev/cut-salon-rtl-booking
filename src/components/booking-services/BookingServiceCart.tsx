@@ -232,7 +232,7 @@ export default function BookingServiceCart({
                       {format.duration(service.durationMinutes)}
                       <span className="text-[var(--booking-text-muted)]"> · </span>
                       <span className="font-semibold text-[var(--booking-text)] tabular-nums">
-                        <BookingPromoPrice amount={service.price} formatPrice={format.price} />
+                        <BookingPromoPrice amount={service.price} serviceId={service.id} formatPrice={format.price} />
                       </span>
                     </p>
                   </div>
@@ -438,7 +438,7 @@ export default function BookingServiceCart({
                   {t("service.cartSubtotal")}
                 </p>
                 <p className="font-bold text-[var(--booking-text)] tabular-nums text-sm">
-                  <BookingPromoPrice amount={totalPrice} formatPrice={format.price} />
+                  <BookingPromoPrice amount={totalPrice} memberTotal formatPrice={format.price} />
                 </p>
               </div>
             </button>

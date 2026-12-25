@@ -19,6 +19,8 @@ import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
 import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
 import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
 import { barberRoleLine } from "@/lib/barberSpecialties";
+import { MemberPricingProvider } from "@/context/MemberPricingContext";
+import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 
 // Only mount and load later-stage UI when the session actually reaches it.
 const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
@@ -147,6 +149,10 @@ export default function BookO2Client() {
     : undefined;
 
   return (
+    <MemberPricingProvider
+      branchCode={s.effectiveBranchCode ? String(s.effectiveBranchCode) : null}
+      serviceIds={s.groomCart ? [] : s.serviceIds}
+    >
     <BookFlowChrome
       backHref={chromeBack.href}
       onBack={chromeBack.onBack}
@@ -493,7 +499,13 @@ export default function BookO2Client() {
                 customerName={s.customerName}
                 customerPhone={s.customerPhone}
                 totalDurationLabel={`${s.plan.totalDurationMinutes ?? s.groomCart?.totalDurationMinutes ?? s.durationMinutes} ${ar ? "دقيقة" : "min"}`}
-                totalPriceLabel={`${s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0} ${ar ? "جنيه" : "EGP"}`}
+                totalPriceLabel={
+                  <BookingPromoPrice
+                    amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
+                    memberTotal={!s.groomCart}
+                    formatPrice={(n) => `${n} ${ar ? "جنيه" : "EGP"}`}
+                  />
+                }
                 mutationBanner={
                   s.confirmStatus === "creating" ? (
                     <div className="flex items-center justify-center gap-2 text-sm">
@@ -518,6 +530,7 @@ export default function BookO2Client() {
         </AnimatePresence>
       </div>
     </BookFlowChrome>
+    </MemberPricingProvider>
   );
 }
 

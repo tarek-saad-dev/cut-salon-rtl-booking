@@ -12,6 +12,8 @@ import {
   readBookFlowConfirmation,
   type BookFlowConfirmation,
 } from "@/lib/book-flow-confirmation";
+import { readMemberPricingSnapshot, MEMBER_PRICING_SNAPSHOT_KEY } from "@/context/MemberPricingContext";
+import { bookingQuoteResponse, type BookingQuote } from "@/lib/club/bookingQuoteContract";
 import { clearBookFlowDraft } from "@/lib/book-flow-draft";
 import { trackGaEvent } from "@/lib/ga4";
 
@@ -102,6 +104,42 @@ export default function BookConfirmedClient() {
     clearBookFlowDraft();
   }, [router]);
 
+  // CUT CLUB: hold the member's vouchers for this booking, once, with the same
+  // choices they made while booking. A failure leaves a normal booking.
+  const [held, setHeld] = useState<BookingQuote | null>(null);
+  const reserveStarted = useRef(false);
+  useEffect(() => {
+    if (!data?.bookingCode || reserveStarted.current) return;
+    const snap = readMemberPricingSnapshot();
+    if (!snap || snap.discount <= 0) return;
+    reserveStarted.current = true;
+    const key = `cut-member-reserved-${data.bookingCode}`;
+    try {
+      const done = sessionStorage.getItem(key);
+      if (done) {
+        const parsed = bookingQuoteResponse.safeParse(JSON.parse(done));
+        if (parsed.success) setHeld(parsed.data);
+        return;
+      }
+    } catch { /* ignore */ }
+    fetch("/api/club/booking/reserve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ bookingCode: data.bookingCode, excludedRefs: snap.excludedRefs }),
+    })
+      .then(async (r) => (r.ok ? bookingQuoteResponse.safeParse(await r.json()) : null))
+      .then((parsed) => {
+        if (!parsed?.success) return;
+        setHeld(parsed.data);
+        try {
+          sessionStorage.setItem(key, JSON.stringify(parsed.data));
+          sessionStorage.removeItem(MEMBER_PRICING_SNAPSHOT_KEY);
+        } catch { /* ignore */ }
+      })
+      .catch(() => {});
+  }, [data]);
+
   // GA4: booking_confirmed once per confirmed booking. Branch, service and value only —
   // the customer name and phone are never sent.
   const trackedBooking = useRef(false);
@@ -182,6 +220,30 @@ export default function BookConfirmedClient() {
           </p>
           <p className="mt-6 text-base leading-8 text-cut-black/80">{copy.waiting}</p>
           <p className="mt-5 text-[15px] leading-7 text-cut-burgundy/90">{copy.phrase}</p>
+
+          {held && held.discount > 0 ? (
+            <motion.div
+              className="mx-auto mt-6 flex items-center justify-between gap-3 rounded-2xl border border-[#e6c675] bg-[#fbf1d6] px-4 py-3 text-start"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2, duration: 0.35 }}
+              data-member-held="1"
+            >
+              <div>
+                <p className="text-[13px] font-bold text-[#6b4a0c]">
+                  {ar ? "قسيمتك محجوزة لزيارتك" : "Your voucher is held for this visit"}
+                </p>
+                <p className="mt-0.5 text-xs text-[#6b4a0c]/80">
+                  {ar ? `وفّرت ${held.discount} جنيه` : `You save ${held.discount} EGP`}
+                </p>
+              </div>
+              <p className="flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-sm text-cut-black/40 line-through">{held.subtotal}</span>
+                <span className="text-xl font-black text-[#9a6b12]">{held.total}</span>
+                <span className="text-xs font-bold text-[#6b4a0c]">{ar ? "جنيه" : "EGP"}</span>
+              </p>
+            </motion.div>
+          ) : null}
 
           {data.bookingCode ? (
             <p className="mt-6 text-xs text-cut-black/45">

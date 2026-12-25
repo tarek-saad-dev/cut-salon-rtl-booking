@@ -139,7 +139,7 @@ export default function BookingServiceCartSheet({
                     {format.duration(service.durationMinutes)}
                     <span className="text-[var(--booking-text-muted)]"> · </span>
                     <span className="font-semibold tabular-nums text-[var(--booking-text)]">
-                      <BookingPromoPrice amount={service.price} formatPrice={format.price} />
+                      <BookingPromoPrice amount={service.price} serviceId={service.id} formatPrice={format.price} />
                     </span>
                   </p>
                 </div>
@@ -168,7 +168,7 @@ export default function BookingServiceCartSheet({
               </p>
             </div>
             <p className="text-base font-bold tabular-nums text-[var(--booking-text)]">
-              <BookingPromoPrice amount={totalPrice} formatPrice={format.price} />
+              <BookingPromoPrice amount={totalPrice} memberTotal formatPrice={format.price} />
             </p>
           </div>
 
