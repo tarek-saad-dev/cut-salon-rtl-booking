@@ -80,8 +80,12 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
           const on = activeTab === t.id;
           return <button key={t.id} type="button" onClick={() => go(t.id)} aria-label={t.label} aria-current={on ? "page" : undefined}
             className="flex flex-col items-center justify-center gap-1 text-[11px] font-bold [touch-action:manipulation]">
-            <span className={"grid h-8 w-14 place-items-center rounded-full transition-colors " + (on ? "bg-[#f5c451]/20 text-[#ffd770]" : "text-[#a99592]")}>
-              <t.icon className="h-[22px] w-[22px]" aria-hidden="true" strokeWidth={on ? 2.6 : 2} /></span>
+            <span className={"relative grid h-8 w-14 place-items-center rounded-full " + (on ? "text-[#ffd770]" : "text-[#a99592]")}>
+              {on && <motion.span layoutId="club-tab-pill" aria-hidden="true" className="absolute inset-0 rounded-full bg-[#f5c451]/20"
+                transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 34 }} />}
+              <motion.span key={on ? "on" : "off"} className="relative grid place-items-center" initial={on && !reduced ? { scale: 0.6, y: 4 } : false}
+                animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 520, damping: 14 }}>
+                <t.icon className="h-[22px] w-[22px]" aria-hidden="true" strokeWidth={on ? 2.6 : 2} /></motion.span></span>
             <span className={on ? "text-[#ffd770]" : "text-[#a99592]"}>{t.label}</span>
           </button>;
         })}

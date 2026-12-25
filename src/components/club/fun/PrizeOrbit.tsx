@@ -80,7 +80,11 @@ export default function PrizeOrbit({ prizes, open, onToggle, boxSize = 170 }: {
       className="absolute left-1/2 top-1/2 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full [touch-action:manipulation] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#ffe3b0]">
       <motion.span className="block" animate={{ scale: open ? 0.7 : 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}
         whileTap={reduced ? undefined : { scale: open ? 0.64 : 0.92 }}>
-        <BoxArt size={boxSize} open={open} />
+        <motion.span className="block" style={{ transformOrigin: "50% 90%" }}
+          animate={open || reduced ? { rotate: 0, y: 0 } : { rotate: [0, -6, 6, -4, 4, 0], y: [0, -6, 0, -3, 0, 0] }}
+          transition={open || reduced ? { duration: 0.2 } : { duration: 0.9, repeat: Infinity, repeatDelay: 2.8, delay: 1.2 }}>
+          <BoxArt size={boxSize} open={open} />
+        </motion.span>
       </motion.span>
     </button>
     <AnimatePresence>
