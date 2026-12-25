@@ -1,146 +1,90 @@
-/**
- * Booking source (utm) capture.
- *
- * The Google Business Profile links carry utm_source, utm_medium and
- * utm_campaign (plus utm_content when used). We capture them on the first
- * landing and keep them for 30 days in both localStorage and a first-party
- * cookie, so the source survives client-side navigation, legacy redirects and a
- * closed tab. On booking confirmation the stored values travel with the booking.
- */
-
-export const UTM_COOKIE_NAME = "cut_utm";
-export const UTM_STORAGE_KEY = "cut_utm_source";
-export const UTM_MAX_AGE_DAYS = 30;
-
-export interface UtmValues {
-  source: string | null;
-  medium: string | null;
-  campaign: string | null;
-  content: string | null;
-  capturedAt: string;
-}
-
-/** What the booking API receives. */
-export interface UtmBookingFields {
-  source: string | null;
-  medium: string | null;
-  campaign: string | null;
-  content: string | null;
-}
-
-const PARAM_MAP: Record<string, keyof UtmBookingFields> = {
-  utm_source: "source",
-  utm_medium: "medium",
-  utm_campaign: "campaign",
-  utm_content: "content",
+// Wire format shared with Casher's booking marketing attribution v1.
+export type MarketingTouch = {
+  source: string;
+  medium: string;
+  campaign?: string;
+  content?: string;
+  landingPath: string;
+  capturedAt: number;
 };
+export type BookingMarketingAttribution = { version: 1; firstTouch: MarketingTouch; lastTouch: MarketingTouch };
 
-const MAX_VALUE_LENGTH = 120;
+const key = 'cut.marketing-attribution.booking.v1';
+const windowMs = 30 * 24 * 60 * 60 * 1000;
+const sources = new Set(['google', 'bing', 'facebook', 'instagram', 'whatsapp', 'tiktok', 'youtube', 'email', 'referral', 'other']);
+const media = new Set(['organic', 'cpc', 'paid', 'paid_social', 'social', 'referral', 'email', 'message', 'other']);
+const campaigns = new Set(['gbp_gleem', 'gbp_camp_caesar']);
+const contents = new Set(['booking_button']);
+const paths = new Set([
+  '/', '/book', '/prices', '/branches/gleem', '/branches/camp-caesar', '/services', '/services/hair-protein', '/groom',
+  '/cut-club', '/offers/december', '/gleem', '/camp-caesar', '/en', '/en/prices', '/en/branches/gleem',
+  '/en/branches/camp-caesar', '/en/services', '/en/services/hair-protein', '/en/groom',
+  '/guides/barber-prices-alexandria', '/guides/groom-preparation-checklist', '/guides/low-mid-high-fade', '/guides/men-hair-protein',
+]);
 
-function clean(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const trimmed = value.trim().slice(0, MAX_VALUE_LENGTH);
-  return trimmed.length > 0 ? trimmed : null;
+function approved(value: unknown, choices: Set<string>): string | undefined {
+  if (typeof value !== 'string' || value.length > 64) return undefined;
+  const code = value.trim().toLowerCase();
+  return choices.has(code) ? code : undefined;
 }
 
-function isExpired(values: UtmValues, now = Date.now()): boolean {
-  const captured = Date.parse(values.capturedAt);
-  if (!Number.isFinite(captured)) return true;
-  return now - captured > UTM_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+function approvedTouch(value: unknown, now: number): MarketingTouch | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const source = approved(row.source, sources), medium = approved(row.medium, media);
+  const campaign = approved(row.campaign, campaigns), content = approved(row.content, contents);
+  const { landingPath, capturedAt } = row;
+  if (!source || !medium || typeof landingPath !== 'string' || !paths.has(landingPath) ||
+    typeof capturedAt !== 'number' || !Number.isSafeInteger(capturedAt) || capturedAt > now || capturedAt < now - windowMs) return null;
+  return { source, medium, landingPath, capturedAt, ...(campaign ? { campaign } : {}), ...(content ? { content } : {}) };
 }
 
-/** Reads the four utm parameters out of a query string. Null when none are present. */
-export function readUtmFromSearch(search: string): UtmBookingFields | null {
-  if (!search) return null;
-  const params = new URLSearchParams(search.startsWith("?") ? search : `?${search}`);
-  const found: UtmBookingFields = {
-    source: null,
-    medium: null,
-    campaign: null,
-    content: null,
-  };
-  let any = false;
-  for (const [param, field] of Object.entries(PARAM_MAP)) {
-    const value = clean(params.get(param));
-    if (value) {
-      found[field] = value;
-      any = true;
-    }
+export function readMarketingTouch(search: string, pathname: string, now: number): MarketingTouch | null {
+  if (search.length > 4096) return null;
+  const params = new URLSearchParams(search);
+  const fields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+  if (fields.some((field) => params.getAll(field).length > 1)) return null;
+  return approvedTouch({
+    source: params.get('utm_source'), medium: params.get('utm_medium'),
+    campaign: params.get('utm_campaign'), content: params.get('utm_content'),
+    landingPath: pathname === '/' ? pathname : pathname.replace(/\/+$/, ''), capturedAt: now,
+  }, now);
+}
+
+export function updateAttribution(
+  raw: string | null, touch: MarketingTouch | null, now: number,
+): BookingMarketingAttribution | null {
+  let first: MarketingTouch | null = null;
+  let last: MarketingTouch | null = null;
+  if (raw && raw.length <= 1024) {
+    try {
+      const stored = JSON.parse(raw);
+      if (stored?.version === 1) {
+        first = approvedTouch(stored.firstTouch, now);
+        last = approvedTouch(stored.lastTouch, now);
+      }
+    } catch { /* malformed client storage is not a booking error */ }
   }
-  return any ? found : null;
+  const next = approvedTouch(touch, now);
+  const sameCampaign = next && last && next.source === last.source && next.medium === last.medium &&
+    next.campaign === last.campaign && next.content === last.content;
+  const lastTouch = sameCampaign ? last : next ?? last;
+  if (!lastTouch) return null;
+  const firstTouch = first && first.capturedAt <= lastTouch.capturedAt ? first : last ?? lastTouch;
+  return { version: 1, firstTouch, lastTouch };
 }
 
-function writeCookie(values: UtmValues): void {
-  if (typeof document === "undefined") return;
-  const maxAge = UTM_MAX_AGE_DAYS * 24 * 60 * 60;
-  const payload = encodeURIComponent(JSON.stringify(values));
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${UTM_COOKIE_NAME}=${payload}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
-}
-
-function readCookie(): UtmValues | null {
-  if (typeof document === "undefined") return null;
-  const prefix = `${UTM_COOKIE_NAME}=`;
-  const raw = document.cookie
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix));
-  if (!raw) return null;
+/** Default off. Enable only in an approved environment after privacy and release checks. */
+export function captureUtm(): BookingMarketingAttribution | null {
+  if (typeof window === 'undefined' || process.env.NEXT_PUBLIC_BOOKING_MARKETING_ATTRIBUTION_ENABLED !== 'true') return null;
+  const now = Date.now();
+  const touch = readMarketingTouch(window.location.search, window.location.pathname, now);
+  let raw: string | null = null;
+  try { raw = window.localStorage.getItem(key); } catch { /* disabled browser storage */ }
+  const attribution = updateAttribution(raw, touch, now);
   try {
-    const parsed = JSON.parse(decodeURIComponent(raw.slice(prefix.length))) as UtmValues;
-    if (!parsed || typeof parsed !== "object" || !parsed.capturedAt) return null;
-    return isExpired(parsed) ? null : parsed;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Stores the utm values from the given query string (defaults to the current URL).
- * An inbound link always wins over what we already have.
- */
-export function captureUtm(search?: string): UtmValues | null {
-  if (typeof window === "undefined") return null;
-  const fromUrl = readUtmFromSearch(search ?? window.location.search);
-  if (!fromUrl) return getStoredUtm();
-
-  const values: UtmValues = { ...fromUrl, capturedAt: new Date().toISOString() };
-  try {
-    window.localStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(values));
-  } catch {
-    /* storage can be blocked (private mode); the cookie still carries it */
-  }
-  writeCookie(values);
-  return values;
-}
-
-/** Stored values, cookie first, then localStorage. Null when nothing is stored or it expired. */
-export function getStoredUtm(): UtmValues | null {
-  if (typeof window === "undefined") return null;
-
-  const fromCookie = readCookie();
-  if (fromCookie) return fromCookie;
-
-  try {
-    const raw = window.localStorage.getItem(UTM_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as UtmValues;
-    if (!parsed || typeof parsed !== "object" || !parsed.capturedAt) return null;
-    return isExpired(parsed) ? null : parsed;
-  } catch {
-    return null;
-  }
-}
-
-/** The fields to attach to a booking request, or null when the visit had no source. */
-export function buildUtmBookingFields(): UtmBookingFields | null {
-  const stored = getStoredUtm();
-  if (!stored) return null;
-  const fields: UtmBookingFields = {
-    source: stored.source,
-    medium: stored.medium,
-    campaign: stored.campaign,
-    content: stored.content,
-  };
-  return fields.source || fields.medium || fields.campaign || fields.content ? fields : null;
+    if (attribution) window.localStorage.setItem(key, JSON.stringify(attribution));
+    else if (raw) window.localStorage.removeItem(key);
+  } catch { /* booking remains available without stored attribution */ }
+  return attribution;
 }
