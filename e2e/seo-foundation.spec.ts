@@ -354,15 +354,11 @@ test("mocked booking journey loads service, calendar, slot and review steps and 
   await services.locator("[data-cart-continue]:visible").click();
   const schedule = page.locator('[data-book-step="schedule"]');
   await expect(schedule).toBeVisible();
-  const day = schedule.locator('button[aria-pressed]:enabled').first();
-  // At month-end the available days may start next month.
-  await expect(schedule.locator('button[aria-label]').first()).toBeVisible();
-  if (await day.count() === 0) {
-    const next = schedule.locator('button[aria-label]:enabled').last();
-    await next.click();
-  }
+  // The day strip opens on the first day with times; tapping it again keeps it picked.
+  const day = schedule.locator('[data-day-strip] [role="radio"][data-available="true"]').first();
   await expect(day).toBeVisible();
   await day.click();
+  await expect(day).toHaveAttribute("aria-checked", "true");
   const slot = page.locator('#book-o2-time-slots button[aria-pressed]:enabled').first();
   await expect(slot).toBeVisible();
   await slot.click();
@@ -374,15 +370,15 @@ test("mocked booking journey loads service, calendar, slot and review steps and 
   await expect(review).toBeVisible();
   await expect(review.locator('[data-review-row="service"]')).toContainText("حلاقة اختبار");
   await expect(review.locator('[data-review-row="customer"]')).toContainText("Fixture Customer");
-  await expect(review.locator('[data-review-row="appointment"]')).toContainText(/\d{2}:\d{2}/);
-  await expect(review).toContainText("237");
+  await expect(review.locator('[data-review-row="appointment"]')).toContainText(/[\d٠-٩]{1,2}:[\d٠-٩]{2}/);
+  await expect(review).toContainText(/237|٢٣٧/);
   await review.locator('[data-review-row="customer"] button').click();
   await expect(details.locator("#o2-name")).toHaveValue("Fixture Customer");
   await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
   await expect(review).toBeVisible();
   await review.locator('[data-review-row="appointment"] button').click();
   await expect(schedule).toBeVisible();
-  await expect(schedule.locator('button[aria-pressed]:enabled').first()).toBeVisible();
+  await expect(schedule.locator('[data-day-strip] [role="radio"][aria-checked="true"]')).toBeVisible();
   expect(availabilityReads).toBeGreaterThan(0);
   expect(planReads).toBeGreaterThanOrEqual(2);
   expect(forbiddenWrites).toBe(0);
