@@ -5,6 +5,7 @@
  * Wallet: balance, vouchers and history. Tier: the gem path. Profile: who you are and sign out.
  */
 import { useEffect, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { ChevronLeft, Crown, Gift, Scissors } from "lucide-react";
 import type { VerifiedClubMember } from "../CutClubExperience";
 import MovementHistory from "../MovementHistory";
@@ -140,8 +141,10 @@ export function FunRewards({ go }: { go: Go }) {
     </div>
     {boxes.length > 0 && <div role="tablist" aria-label="نوع المكافآت" className="grid grid-cols-2 rounded-2xl bg-[#1d1319] p-1">
       {(["box", "store"] as const).map(v => <button key={v} type="button" role="tab" aria-selected={shown === v} onClick={() => setView(v)}
-        className={"h-12 rounded-xl text-[15px] font-black [touch-action:manipulation] " + (shown === v ? "bg-[#f5c451] text-[#2a1606] shadow-[0_3px_0_#b8860b]" : "text-[#d8c0ad]")}>
-        {v === "box" ? "صندوق المفاجأة" : "المتجر"}</button>)}
+        className={"relative h-12 rounded-xl text-[15px] font-black [touch-action:manipulation] " + (shown === v ? "text-[#2a1606]" : "text-[#d8c0ad]")}>
+        {shown === v && <motion.span layoutId="club-rewards-seg" aria-hidden="true" className="absolute inset-0 rounded-xl bg-[#f5c451] shadow-[0_3px_0_#b8860b]"
+          transition={{ type: "spring", stiffness: 500, damping: 34 }} />}
+        <span className="relative">{v === "box" ? "صندوق المفاجأة" : "المتجر"}</span></button>)}
     </div>}
     {error && <p role="alert" className="rounded-2xl bg-[#3a2410] px-4 py-3 text-[15px] text-[#ffe3b0]">{error}</p>}
     {status === "loading" && <p role="status" className={sub + " py-10 text-center"}>بنجهّز المكافآت…</p>}
