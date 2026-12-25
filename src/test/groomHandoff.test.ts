@@ -4,6 +4,7 @@ import {
   buildGroomCartModel,
   groomCartToResolvableServices,
   packageBookHref,
+  packageStruckPrice,
   parseIdListParam,
 } from "@/lib/book-o2/groomHandoff";
 import { normalizeApiPackage } from "@/lib/packagesApi";
@@ -144,5 +145,29 @@ describe("regular package (October) through the generic package flow", () => {
 describe("parseIdListParam", () => {
   it("parses unique positive ids", () => {
     expect(parseIdListParam("1086,1086,10")).toEqual([1086, 10]);
+  });
+});
+
+describe("package struck price", () => {
+  it("strikes nothing when the included services cost less than the package", () => {
+    // Signature: 1400 of list prices vs 1500 package price
+    expect(buildGroomCartModel(signature, []).packageOriginalPrice).toBeNull();
+  });
+
+  it("uses the package's own original price when it is higher", () => {
+    expect(packageStruckPrice({ price: 1300, originalPrice: 1650 }, [])).toBe(1650);
+    expect(packageStruckPrice({ price: 1300, originalPrice: 1300 }, [{ listPrice: 2000 }])).toBeNull();
+  });
+
+  it("falls back to the included list prices, counting quantity", () => {
+    expect(
+      packageStruckPrice({ price: 500, originalPrice: null }, [
+        { listPrice: 200, qty: 2 },
+        { listPrice: 250 },
+      ]),
+    ).toBe(650);
+    expect(
+      packageStruckPrice({ price: 500, originalPrice: null }, [{ listPrice: 300 }, { listPrice: null }]),
+    ).toBeNull();
   });
 });

@@ -35,6 +35,12 @@ export type GroomCartModel = {
   nameAr: string | null;
   nameEn: string | null;
   packagePrice: number;
+  /**
+   * Price before the package discount, shown struck through. From the package's own
+   * originalPrice, else the sum of its included services' list prices. Null when it
+   * would not be higher than packagePrice.
+   */
+  packageOriginalPrice: number | null;
   packageDurationMinutes: number | null;
   included: Array<{
     proId: number;
@@ -197,6 +203,7 @@ export function buildGroomCartModel(
     nameAr: pack.nameAr,
     nameEn: pack.nameEn,
     packagePrice: pack.price,
+    packageOriginalPrice: packageStruckPrice(pack, core),
     packageDurationMinutes: pack.durationMinutes,
     included,
     addons,
@@ -205,6 +212,22 @@ export function buildGroomCartModel(
     serviceIds,
     unresolvedAddonProIds,
   };
+}
+
+/** Price before the package discount, or null when there is nothing to strike. */
+export function packageStruckPrice(
+  pack: Pick<ApiPackage, "price" | "originalPrice">,
+  core: Array<{ listPrice: number | null; qty?: number }>,
+): number | null {
+  const price = Number(pack.price) || 0;
+  const own = pack.originalPrice == null ? null : Number(pack.originalPrice);
+  if (own != null && Number.isFinite(own)) return own > price ? Math.round(own) : null;
+  let sum = 0;
+  for (const item of core) {
+    if (item.listPrice == null || !Number.isFinite(item.listPrice)) return null;
+    sum += item.listPrice * Math.max(1, item.qty ?? 1);
+  }
+  return sum > price ? Math.round(sum) : null;
 }
 
 /** Overlay services for ID resolution — not for All Services browsing. */
