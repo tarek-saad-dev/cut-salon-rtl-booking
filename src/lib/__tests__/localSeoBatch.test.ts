@@ -75,7 +75,9 @@ describe("technical SEO", () => {
     expect(redirects.some(r => r.source === "/booking")).toBe(false);
   });
   it("marks only /en routes as English for <html lang>", () => {
-    expect(proxyConfig.matcher).toEqual(["/en", "/en/:path*"]);
+    expect(proxyConfig.matcher).toEqual(expect.arrayContaining(["/en", "/en/:path*"]));
+    // The other matched paths (CUT CLUB, booking) only refresh the sign-in cookie; they never set the English header.
+    expect(readFileSync("src/proxy.ts", "utf8")).toMatch(/if \(p === "\/en" \|\| p\.startsWith\("\/en\/"\)\) \{\n\s+const headers = new Headers/);
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain('lang={english ? "en" : "ar"}');
   });
 });
