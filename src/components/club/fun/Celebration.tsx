@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Shanabo from "./Shanabo";
 import Confetti from "./Confetti";
-import { chunkyGold } from "./ClubFunContext";
+import { btnGold } from "./ClubFunContext";
 
 /** A short celebration over the page: confetti, a jumping Shanabo and one line of praise. */
 export default function Celebration({ open, title, children, onClose, closeLabel = "تمام" }: {
@@ -28,7 +28,7 @@ export default function Celebration({ open, title, children, onClose, closeLabel
         <div className="-mt-20 flex justify-center"><Shanabo mood="happy" size={110} /></div>
         <p id="club-celebration-title" className="mt-2 text-2xl font-black text-white">{title}</p>
         {children && <div className="mt-2 space-y-1 text-sm leading-7 text-[#e2cdbd]">{children}</div>}
-        <button ref={ref} type="button" onClick={onClose} className={chunkyGold + " mt-5 w-full"}>{closeLabel}</button>
+        <button ref={ref} type="button" onClick={onClose} className={btnGold + " mt-5 w-full"}>{closeLabel}</button>
       </motion.div>
     </motion.div>}
   </AnimatePresence>;

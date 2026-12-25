@@ -21,7 +21,7 @@ const areas: readonly ClubArea[] = ["home", "wallet", "rewards", "memberships", 
 export default async function ClubFunPreviewPage({ searchParams }: { searchParams: Promise<{ area?: string; look?: string }> }) {
   if (process.env.CUT_CLUB_FUN_UI_PREVIEW !== "true") notFound();
   const { area, look } = await searchParams;
-  const initialArea = areas.find(a => a === area) ?? "wallet";
+  const initialArea = areas.find(a => a === area) ?? (look === "old" ? "wallet" : "home");
   return <div>
     <p role="note" className="bg-[#f2c46d] px-4 py-2 text-center text-xs font-black text-[#2a1408]" dir="rtl">
       معاينة ببيانات تجريبية. مفيش أي رصيد أو عميل حقيقي هنا.

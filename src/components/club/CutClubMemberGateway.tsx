@@ -4,11 +4,13 @@ import CutClubAuth from "@/components/club/CutClubAuth";
 import CutClubLogout from "@/components/club/CutClubLogout";
 import { readCutClubMember } from "@/lib/club/serverCasher";
 
-export default async function CutClubMemberGateway({area="wallet",privateMode=true}:{
+export default async function CutClubMemberGateway({area:requested,privateMode=true}:{
   area?:ClubArea;privateMode?:boolean
 }){
   // The playful look with Shanabo stays off for customers until CUT_CLUB_FUN_UI_ENABLED is "true".
   const funUi=process.env.CUT_CLUB_FUN_UI_ENABLED==="true";
+  // /club with no section opens the playful home (with the referral code); the old look opens the wallet.
+  const area:ClubArea=requested??(funUi?"home":"wallet");
   if(process.env.CUT_CLUB_WEBSITE_AUTH_ENABLED!=="true"){
     return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi}/>;
   }

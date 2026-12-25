@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import Shanabo from "./Shanabo";
 import Confetti from "./Confetti";
-import { chunkyGhost, chunkyGold } from "./ClubFunContext";
+import { btnGhostBig, btnGold } from "./ClubFunContext";
 import { coins, prizeEffect, type BoxResult } from "../rewardLabels";
 
 export type Rarity = Readonly<{ key: "common" | "rare" | "legendary"; label: string; color: string; shade: string }>;
@@ -96,8 +96,8 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
           </motion.div>
           <div className="mt-3 flex justify-center"><Shanabo mood="happy" size={92} /></div>
           <div className="mt-2 flex flex-col gap-3">
-            <button ref={closeRef} type="button" onClick={onClose} className={chunkyGold + " w-full"}>حلو! تمام</button>
-            {canOpenAgain && <button type="button" onClick={onAgain} className={chunkyGhost + " w-full"}>{againLabel}</button>}
+            <button ref={closeRef} type="button" onClick={onClose} className={btnGold + " w-full"}>حلو! تمام</button>
+            {canOpenAgain && <button type="button" onClick={onAgain} className={btnGhostBig + " w-full"}>{againLabel}</button>}
           </div>
         </div>}
       </div>
