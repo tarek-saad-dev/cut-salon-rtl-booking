@@ -18,6 +18,8 @@ on:
       - src/components/MobileMenuSheet.tsx
       - e2e/cut-club-responsive.spec.ts
       - playwright.cut-club.config.ts
+      - e2e/cut-club-fun-preview.spec.ts
+      - playwright.cut-club-fun.config.ts
       - .github/workflows/cut-club-responsive.yml
 
 permissions:
@@ -45,3 +47,16 @@ jobs:
         env:
           CUT_CLUB_WEBSITE_AUTH_ENABLED: 'true'
         run: npx playwright test --config playwright.cut-club.config.ts
+      - name: Screenshot the playful CUT CLUB preview (sample data only)
+        if: always()
+        env:
+          CUT_CLUB_WEBSITE_AUTH_ENABLED: 'true'
+        run: npx playwright test --config playwright.cut-club-fun.config.ts
+      - name: Keep the preview screenshots and video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cut-club-fun-preview
+          path: test-results/cut-club-fun
+          retention-days: 14
+          if-no-files-found: ignore

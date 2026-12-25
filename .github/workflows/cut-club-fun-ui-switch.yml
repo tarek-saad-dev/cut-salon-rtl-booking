@@ -1,0 +1,112 @@
+name: CUT CLUB Fun UI Switch
+
+# Turns the playful CUT CLUB look (Shanabo) on or off for customers by setting
+# CUT_CLUB_FUN_UI_ENABLED in the website's production .env.local, then restarts
+# the site through the deploy workflow. report only reads the current value.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'report (read only), on or off'
+        required: true
+        default: report
+        type: choice
+        options:
+          - report
+          - 'on'
+          - 'off'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: cut-club-fun-ui-switch
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: CUT CLUB fun UI ${{ inputs.action }}
+    if: github.actor == 'tarek-saad-dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          for attempt in 1 2 3 4 5 6; do
+            ssh-keyscan -T 15 -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            [[ -s ~/.ssh/known_hosts ]] && break
+            sleep 10
+          done
+          [[ -s ~/.ssh/known_hosts ]] || { echo "Could not read the VPS host key." >&2; exit 1; }
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Read or set CUT_CLUB_FUN_UI_ENABLED
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          case "$ACTION" in on) value=true ;; off) value=false ;; report) value= ;; *) echo "invalid action" >&2; exit 1;; esac
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "$VPS_USER@$VPS_HOST" "VALUE='$value' NAME=CUT_CLUB_FUN_UI_ENABLED bash -s" <<'REMOTE'
+          set -euo pipefail
+          ENV_FILE=/home/cutclient/app/.env.local
+          echo "Remote user: $(id -un)"
+          [[ -e "$ENV_FILE" ]] || { echo "ERROR: $ENV_FILE missing or not visible to $(id -un)." >&2; exit 1; }
+          echo "Value before:"; grep -E "^$NAME=" "$ENV_FILE" || echo "(not set = off)"
+          [[ -z "$VALUE" ]] && exit 0
+          [[ -w "$ENV_FILE" ]] || { echo "ERROR: $ENV_FILE is not writable by $(id -un)." >&2; exit 2; }
+          BACKUP="$ENV_FILE.bak-$(date -u +%Y%m%dT%H%M%SZ)"
+          cp -a "$ENV_FILE" "$BACKUP"
+          echo "Backup written: $BACKUP"
+          tmp="$(mktemp)"
+          grep -vE "^$NAME=" "$ENV_FILE" > "$tmp" || true
+          echo "$NAME=$VALUE" >> "$tmp"
+          cat "$tmp" > "$ENV_FILE"
+          rm -f "$tmp"
+          echo "Value now:"; grep -E "^$NAME=" "$ENV_FILE"
+          REMOTE
+
+      - name: Restart through the deploy workflow
+        if: inputs.action != 'report'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run deploy-vps.yml --repo "$REPO" --ref main
+          run_id=""
+          for attempt in $(seq 1 30); do
+            run_id="$(gh run list --repo "$REPO" --workflow deploy-vps.yml --event workflow_dispatch \
+              --limit 5 --json databaseId,createdAt \
+              --jq "[.[] | select(.createdAt >= \"$since\")] | sort_by(.createdAt) | .[0].databaseId // empty" 2>/dev/null || true)"
+            [[ -n "$run_id" ]] && break
+            sleep 6
+          done
+          [[ -n "$run_id" ]] || { echo "ERROR: the deploy run was not found after triggering it." >&2; exit 1; }
+          echo "Deploy run: https://github.com/$REPO/actions/runs/$run_id"
+          gh run watch "$run_id" --repo "$REPO" --interval 10 --exit-status
+
+      - name: Verify the site
+        run: |
+          set -euo pipefail
+          for path in / /cut-club /club; do
+            code=""
+            for attempt in $(seq 1 15); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://cutsaloon.com$path" || true)"
+              [[ "$code" == "200" ]] && break
+              sleep 4
+            done
+            echo "https://cutsaloon.com$path -> HTTP $code"
+            [[ "$code" == "200" ]] || exit 1
+          done

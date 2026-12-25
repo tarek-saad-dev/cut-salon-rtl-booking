@@ -7,8 +7,10 @@ import { readCutClubMember } from "@/lib/club/serverCasher";
 export default async function CutClubMemberGateway({area="wallet",privateMode=true}:{
   area?:ClubArea;privateMode?:boolean
 }){
+  // The playful look with Shanabo stays off for customers until CUT_CLUB_FUN_UI_ENABLED is "true".
+  const funUi=process.env.CUT_CLUB_FUN_UI_ENABLED==="true";
   if(process.env.CUT_CLUB_WEBSITE_AUTH_ENABLED!=="true"){
-    return <CutClubExperience member={null} privateMode={privateMode} initialArea={area}/>;
+    return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi}/>;
   }
   const member=await readCutClubMember();
   if(!member)return <CutClubAuth/>;
@@ -64,6 +66,6 @@ export default async function CutClubMemberGateway({area="wallet",privateMode=tr
         <CutClubLogout/>
       </div>
     </section>}
-    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area}/>
+    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi}/>
   </div>;
 }
