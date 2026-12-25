@@ -175,7 +175,7 @@ export default function BookO2Client() {
       avatarName={s.barberName ?? undefined}
     >
       <div
-        className="mx-auto max-w-xl px-3 py-3 sm:px-8 md:px-8 md:py-6 [perspective:1200px]"
+        className="mx-auto max-w-xl overflow-x-clip px-3 py-3 sm:px-8 md:px-8 md:py-6 [perspective:1200px]"
         dir={dir}
         data-testid="book-o2-shell"
       >

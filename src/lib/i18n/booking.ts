@@ -144,6 +144,10 @@ export const bookingCatalog = {
     featuredHeading: { ar: "الخدمات المميزة", en: "Featured services" },
     moreServices: { ar: "خدمات أخرى", en: "More services" },
     allServicesHeading: { ar: "كل الخدمات", en: "All services" },
+    searchPlaceholder: { ar: "دوّر على خدمة", en: "Search services" },
+    searchNoResults: { ar: "مفيش خدمة بالاسم ده", en: "No service matches that name" },
+    categoryCount: { ar: "{count} خدمة", en: "{count} services" },
+    categoryFrom: { ar: "من {price}", en: "from {price}" },
     otherChoices: { ar: "اختيارات أخرى", en: "Other choices" },
     otherServices: { ar: "خدمات أخرى", en: "Other services" },
     otherServicesHint: {

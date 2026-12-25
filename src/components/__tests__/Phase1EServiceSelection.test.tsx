@@ -417,10 +417,13 @@ describe("Phase 1E BookingServiceStep", () => {
       ),
     );
     const toolbar = container.querySelector("[data-service-filters]");
-    const labels = [...(toolbar?.querySelectorAll("button") ?? [])].map(
+    const labels = [...(toolbar?.querySelectorAll("[data-category-name]") ?? [])].map(
       (b) => b.textContent?.trim() ?? "",
     );
     expect(labels).toEqual(["Beard Cut", "Skincare"]);
+    // First category starts open, the rest closed.
+    expect(container.querySelector('[data-service-category="20"]')?.getAttribute("data-open")).toBe("true");
+    expect(container.querySelector('[data-service-category="9"]')?.getAttribute("data-open")).toBe("false");
     expect(container.querySelector('[data-service-category="20"]')).toBeTruthy();
     expect(screen.queryByRole("button", { name: /All services/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Hair$/i })).not.toBeInTheDocument();
@@ -451,7 +454,7 @@ describe("Phase 1E BookingServiceStep", () => {
       ),
     );
     const toolbarLabels = [
-      ...(container.querySelector("[data-service-filters]")?.querySelectorAll("button") ?? []),
+      ...(container.querySelector("[data-service-filters]")?.querySelectorAll("[data-category-name]") ?? []),
     ].map((b) => b.textContent?.trim() ?? "");
     expect(toolbarLabels).toEqual(["Beard Cut", "Skincare"]);
     expect(screen.queryByRole("button", { name: /Most Popular/i })).not.toBeInTheDocument();
@@ -467,5 +470,28 @@ describe("Phase 1E BookingServiceStep", () => {
     ).toBeTruthy();
     expect(container.querySelectorAll('[data-service-card="popular"]').length).toBe(2);
     expect(document.querySelector("[data-cart-continue-disabled]")).toBeTruthy();
+  });
+
+  it("search finds services across categories and clears back to the list", () => {
+    const { container } = render(
+      wrap(
+        <BookingServiceStep
+          services={catalog}
+          categories={categories}
+          selectedIds={[]}
+          onCoreSelect={() => undefined}
+          onToggleService={() => undefined}
+        />,
+      ),
+    );
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "mask" } });
+    const results = container.querySelector("[data-service-search-results]");
+    expect(results?.querySelectorAll("[data-service-card]").length).toBe(1);
+    expect(results?.textContent).toMatch(/Face Mask/);
+    fireEvent.change(input, { target: { value: "zzz" } });
+    expect(container.querySelector("[data-service-search-results]")?.textContent).toMatch(/No service/);
+    fireEvent.click(screen.getByRole("button", { name: /Clear search/i }));
+    expect(container.querySelector("[data-service-filters]")).toBeTruthy();
   });
 });
