@@ -60,24 +60,38 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
   const empty = Math.max(0, Math.min(5 - shown.length, slots));
   const sad = friends.length === 0;
   return <section aria-label="شجرتك" data-testid="club-grow-tree" className="flex flex-col items-center text-center">
-    <p className="text-[18px] font-black leading-7 text-[#ffe3b0]" data-testid="club-grow-line">{line}</p>
+    <motion.p className="text-[19px] font-black leading-8 text-[#ffe3b0] [text-shadow:0_2px_0_#140c11]" data-testid="club-grow-line"
+      initial={reduced ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>{line}</motion.p>
     <div className="mt-3 flex items-end justify-center gap-1">
-      <div className="-me-3 mb-1"><Shanabo mood={sad ? "oops" : "happy"} size={76} /></div>
-      <Plant stage={stage} />
+      <motion.div className="-me-3 mb-1" initial={reduced ? false : { x: 24, opacity: 0, rotate: 8 }} animate={{ x: 0, opacity: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.35 }}><Shanabo mood={sad ? "oops" : "happy"} size={76} /></motion.div>
+      <motion.div style={{ transformOrigin: "50% 92%" }} initial={reduced ? false : { scale: 0.55, y: 10, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.15 }}><Plant stage={stage} /></motion.div>
     </div>
-    <ul className="mt-4 flex flex-wrap items-center justify-center gap-3" aria-label="أصحابك في الشجرة">
+    <ul className={(empty > 0 ? "mt-12" : "mt-4") + " flex flex-wrap items-center justify-center gap-3"} aria-label="أصحابك في الشجرة">
       {shown.map((f, i) => <motion.li key={f + i}
         initial={reduced ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18, delay: i * 0.08 }}
         className="grid h-14 w-14 place-items-center rounded-full text-[20px] font-black text-[#1b0f14] shadow-[0_4px_0_rgba(0,0,0,.35)]"
         style={{ background: HUES[i % HUES.length] }} title={f} aria-label={f}>{initial(f)}</motion.li>)}
-      {Array.from({ length: empty }, (_, i) => <li key={"seed" + i}>
+      {Array.from({ length: empty }, (_, i) => <motion.li key={"seed" + i} className="relative"
+        initial={reduced ? false : { scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 380, damping: 16, delay: 0.3 + (shown.length + i) * 0.08 }}>
+        {i === 0 && <span aria-hidden="true" className="pointer-events-none absolute -top-10 left-1/2 z-10 -translate-x-1/2">
+          <motion.span data-testid="club-seed-hint"
+            className="relative block whitespace-nowrap rounded-full bg-[#58cc7a] px-3 py-1 text-[12px] font-black text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
+            initial={reduced ? false : { opacity: 0, y: 6 }} animate={reduced ? { opacity: 1 } : { opacity: 1, y: [0, -4, 0] }}
+            transition={reduced ? undefined : { opacity: { delay: 0.9 }, y: { duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: 0.9 } }}>
+            دوس هنا عشان تكبر
+            <span className="absolute -bottom-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-[#58cc7a]" />
+          </motion.span>
+        </span>}
         <button type="button" onClick={onSeed} aria-label={seedLabel} data-testid="club-seed"
           className="relative grid h-14 w-14 place-items-center rounded-full border-2 border-dashed border-[#58cc7a] bg-[#58cc7a]/10 text-[#8fe3a6] [touch-action:manipulation] active:translate-y-[2px]">
           {!reduced && i === 0 && <motion.span aria-hidden="true" className="absolute inset-0 rounded-full bg-[#58cc7a]/30 blur-md"
             animate={{ opacity: [0.2, 0.7, 0.2] }} transition={{ duration: 2, repeat: Infinity }} />}
           <Plus className="relative h-7 w-7" strokeWidth={3} aria-hidden="true" />
         </button>
-      </li>)}
+      </motion.li>)}
     </ul>
   </section>;
 }

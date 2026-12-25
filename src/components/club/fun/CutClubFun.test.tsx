@@ -11,6 +11,7 @@ import { rarityOf } from "./MysteryBoxReveal";
 import { friendsWord, milestonePrize } from "./useClubData";
 import { plantStage } from "./InviteCard";
 import { tabFor } from "./FunShell";
+import { prizeParts } from "./PrizeOrbit";
 import ClubFunPreviewPage from "@/app/club/preview/page";
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
@@ -49,9 +50,39 @@ describe("CUT CLUB playful look", () => {
     const sheet = screen.getByTestId("club-confirm-sheet");
     expect(sheet).toHaveTextContent("هتدفع ٦٠ كوين، ورصيدك هيبقى ١٢٥ كوين");
     fireEvent.click(within(sheet).getByRole("button", { name: "افتح الصندوق" }));
-    expect(await screen.findByTestId("club-box-prize", {}, { timeout: 3000 })).toHaveTextContent("بروتين شعر قصير مجانًا");
+    expect(await screen.findByTestId("club-box-prize", {}, { timeout: 3000 })).toHaveTextContent("بروتين شعر قصير");
     expect(screen.getByTestId("club-box-rarity")).toHaveAttribute("data-rarity", "legendary");
     expect(f).not.toHaveBeenCalled();
+  });
+  it("spins the box's prizes around it with big percentages, and folds them back", () => {
+    noNetwork();
+    render(<CutClubExperience member={DEMO_MEMBER} demo={DEMO} funUi initialArea="rewards" />);
+    expect(screen.queryByTestId("mystery-box-odds")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("mystery-box-art"));
+    const ring = screen.getByTestId("mystery-box-odds");
+    const prizes = within(ring).getAllByTestId("mystery-box-prize");
+    expect(prizes).toHaveLength(5);
+    expect(prizes[0]).toHaveAttribute("aria-label", expect.stringContaining("خصم 20% على الحلاقة"));
+    expect(within(prizes[0]).getByTestId("club-prize-3d")).toHaveTextContent("20%");
+    expect(within(prizes[4]).getByTestId("club-prize-3d")).toHaveTextContent("ببلاش");
+    expect(screen.getByTestId("mystery-box-stage")).toHaveAttribute("data-open", "true");
+    fireEvent.click(screen.getByTestId("mystery-box-odds-toggle"));
+    expect(screen.getByTestId("mystery-box-stage")).toHaveAttribute("data-open", "false");
+  });
+  it("pins ready vouchers at the top and adds a new one the moment it is won", async () => {
+    noNetwork();
+    vi.spyOn(Math, "random").mockReturnValue(0.1);
+    render(<CutClubExperience member={DEMO_MEMBER} demo={DEMO} funUi initialArea="rewards" />);
+    const pin = screen.getByTestId("club-voucher-pin");
+    expect(pin).toHaveAttribute("data-count", "1");
+    expect(pin).toHaveTextContent("خصم 20% على الحلاقة");
+    fireEvent.click(screen.getByTestId("club-open-box"));
+    fireEvent.click(within(screen.getByTestId("club-confirm-sheet")).getByRole("button", { name: "افتح الصندوق" }));
+    await screen.findByTestId("club-box-prize", {}, { timeout: 3000 });
+    expect(screen.getByTestId("club-voucher-pin")).toHaveAttribute("data-count", "2");
+    expect(screen.getByTestId("club-voucher-pin")).toHaveTextContent("كسبتها");
+    fireEvent.click(screen.getByTestId("club-voucher-pin"));
+    expect(within(screen.getByTestId("club-voucher-sheet")).getAllByTestId("club-voucher-ticket")).toHaveLength(2);
   });
   it("lists the store with what each reward costs and what is still missing", () => {
     noNetwork();
@@ -99,6 +130,10 @@ describe("CUT CLUB playful words and numbers", () => {
     expect(plantStage({ ...t, size: 0 }, 0)).toBe(0);
     expect(plantStage(t, 0)).toBe(3);
     expect(plantStage({ ...t, milestones: { ...t.milestones, next: null } }, 0)).toBe(4);
+  });
+  it("splits a prize into its big number and its service", () => {
+    expect(prizeParts({ nameAr: "خصم 20% على الحلاقة", kind: "DISCOUNT_PERCENT", discountPercent: 20 })).toEqual({ big: "20%", service: "الحلاقة" });
+    expect(prizeParts({ nameAr: "بروتين شعر قصير مجانًا", kind: "FREE_SERVICE", discountPercent: null })).toEqual({ big: "ببلاش", service: "بروتين شعر قصير" });
   });
   it("maps old links to the new tabs", () => {
     expect(tabFor("referrals")).toBe("home");

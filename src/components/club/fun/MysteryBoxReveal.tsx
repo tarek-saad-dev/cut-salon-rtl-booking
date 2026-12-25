@@ -6,6 +6,7 @@ import Shanabo from "./Shanabo";
 import Confetti from "./Confetti";
 import { btnGhostBig, btnGold } from "./ClubFunContext";
 import { coins, prizeEffect, type BoxResult } from "../rewardLabels";
+import { Percent3D, prizeParts } from "./PrizeOrbit";
 
 export type Rarity = Readonly<{ key: "common" | "rare" | "legendary"; label: string; color: string; shade: string }>;
 /** How special a prize feels: a free service is legendary, a big discount is rare. */
@@ -89,9 +90,11 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
             <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-[#1b0f14]" style={{ background: rarity.color }}
               data-testid="club-box-rarity" data-rarity={rarity.key}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{rarity.label}</span>
             <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">يا سلام! طلعلك من {result.boxNameAr}</p>
-            <p className="mt-1 text-2xl font-black leading-[1.5] text-white" data-testid="club-box-prize">{result.prizeNameAr}</p>
-            {!result.prizeNameAr.includes(prizeEffect(result)) && <p className="mt-1 text-sm font-bold" style={{ color: rarity.color }}>{prizeEffect(result)}</p>}
-            <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">القسيمة نزلت محفظتك. في زيارتك الجاية قول للكاشير وهو يطبّقها.</p>
+            <motion.div className="mt-3" initial={reduced ? false : { scale: 0.3, rotate: -12 }} animate={{ scale: [0.3, 1.15, 1], rotate: 0 }}
+              transition={{ duration: 0.6, delay: 0.45, ease: "easeOut" }}><Percent3D prize={{ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }} size={68} /></motion.div>
+            <p className="mt-2 text-xl font-black leading-[1.5] text-white" data-testid="club-box-prize" aria-label={result.prizeNameAr}>
+              {(prizeEffect(result) === "مجانًا" ? "" : "على ") + prizeParts({ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }).service}</p>
+            <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.</p>
             <p className="mt-1 text-xs text-[#a99592]">دفعت {coins(result.coinsCharged)} CC، ورصيدك دلوقتي {coins(result.balanceAfter)} CC.</p>
           </motion.div>
           <div className="mt-3 flex justify-center"><Shanabo mood="happy" size={92} /></div>
