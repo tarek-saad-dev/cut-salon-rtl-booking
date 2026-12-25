@@ -12,6 +12,7 @@ import type {
   BookingCustomer,
 } from "./types";
 import { BookingApiError, createMalformedResponseError } from "./errors";
+import { buildUtmBookingFields } from "@/lib/utm";
 import {
   getOrCreateMutationId,
   completeMutationId,
@@ -420,6 +421,7 @@ export async function submitBookingFromPlan(params: {
   });
   const clientRequestId = getOrCreateMutationId(opKey);
 
+  const utmFields = buildUtmBookingFields();
   const body: BookingCreateRequest = {
     branchCode: params.branchCode,
     customer: params.customer,
@@ -436,6 +438,7 @@ export async function submitBookingFromPlan(params: {
       ? { packageId: params.packageId }
       : {}),
     ...(params.addonProIds?.length ? { addonProIds: params.addonProIds } : {}),
+    ...(utmFields ? { utm: utmFields } : {}),
   };
 
   try {
