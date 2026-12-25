@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { arEG, enUS } from "date-fns/locale";
@@ -13,6 +13,7 @@ import {
   type BookFlowConfirmation,
 } from "@/lib/book-flow-confirmation";
 import { clearBookFlowDraft } from "@/lib/book-flow-draft";
+import { trackGaEvent } from "@/lib/ga4";
 
 function formatTimeLabel(time: string, lang: "ar" | "en") {
   const [hh, mm] = time.split(":").map(Number);
@@ -100,6 +101,32 @@ export default function BookConfirmedClient() {
     setData(confirmation);
     clearBookFlowDraft();
   }, [router]);
+
+  // GA4: booking_confirmed once per confirmed booking. Branch, service and value only —
+  // the customer name and phone are never sent.
+  const trackedBooking = useRef(false);
+  useEffect(() => {
+    if (!data || trackedBooking.current) return;
+    const key = `cut-ga-booking-confirmed-${
+      data.bookingCode || `${data.date}-${data.time}-${data.branchCode ?? ""}`
+    }`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* ignore storage failures — the ref still prevents a double send this session */
+    }
+    trackedBooking.current = true;
+    const branch =
+      data.branchCode === "GLEEM" || data.branchCode === "CAMP_CAESAR"
+        ? data.branchCode
+        : (data.branchName || "").slice(0, 100);
+    const params: Record<string, unknown> = { branch, currency: "EGP" };
+    const service = (data.serviceNames ?? []).join(" + ").slice(0, 100);
+    if (service) params.service = service;
+    if (typeof data.total === "number") params.value = data.total;
+    trackGaEvent("booking_confirmed", params);
+  }, [data]);
 
   const copy = useMemo(() => {
     const name = (data?.customerName || "").trim();
