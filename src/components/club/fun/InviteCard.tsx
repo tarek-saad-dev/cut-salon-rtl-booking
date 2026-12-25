@@ -1,8 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, MessageCircle } from "lucide-react";
 import GrowTree from "./GrowTree";
 import Celebration from "./Celebration";
+import Confetti from "./Confetti";
+import Shanabo from "./Shanabo";
+import { Settle } from "./Motion";
 import { BottomSheet } from "./FunBits";
 import { btnGold, btnShare, btnSoft } from "./ClubFunContext";
 import { friendsWord, milestonePrize, useReferral, useTree, type ActiveTree } from "./useClubData";
@@ -22,15 +26,38 @@ export function plantStage(tree: ActiveTree | null, fallbackFriends: number): nu
   return Math.max(0, Math.min(4, Math.floor((4 * (tree.size - base)) / Math.max(1, next.size - base))));
 }
 
-/** The code as a ticket. Tapping it copies the code. */
-function Ticket({ code, onCopy }: { code: string; onCopy: () => void }) {
-  return <button type="button" onClick={onCopy} aria-label={"انسخ كود الدعوة " + code} data-testid="club-code-ticket"
-    className="relative block w-full overflow-hidden rounded-2xl border-2 border-dashed border-[#f5c451]/70 bg-[#140c11] px-4 py-3 text-center [touch-action:manipulation]">
+/** The code as a ticket with a shine that sweeps across it. Tapping it copies the code with a little stamp. */
+function Ticket({ code, onCopy, copied }: { code: string; onCopy: () => void; copied: boolean }) {
+  const reduced = useReducedMotion();
+  const [burst, setBurst] = useState(0);
+  return <motion.button type="button" onClick={() => { onCopy(); setBurst(b => b + 1); }} aria-label={"انسخ كود الدعوة " + code} data-testid="club-code-ticket"
+    animate={burst && !reduced ? { scale: [1, 0.94, 1.04, 1], rotate: [0, -1.5, 1, 0] } : undefined} transition={{ duration: 0.45 }}
+    className="relative block w-full overflow-visible rounded-2xl border-2 border-dashed border-[#f5c451]/70 bg-[#140c11] px-4 py-3 text-center [touch-action:manipulation]">
+    <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-2xl">
+      {!reduced && <motion.span className="absolute inset-y-0 w-16 -skew-x-12 bg-gradient-to-r from-transparent via-[#ffe3b0]/25 to-transparent"
+        initial={{ left: "-30%" }} animate={{ left: ["-30%", "130%"] }} transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 3.2, ease: "easeInOut", delay: 0.8 }} />}
+    </span>
     <span aria-hidden="true" className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#2b1720]" />
     <span aria-hidden="true" className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#2b1720]" />
-    <span className="block text-[12px] font-bold text-[#d8c0ad]">كودك</span>
-    <span dir="ltr" className="mt-0.5 block break-all font-mono text-[17px] font-black tracking-[.06em] text-[#ffe3b0]">{code}</span>
-  </button>;
+    <span className="relative block text-[12px] font-bold text-[#d8c0ad]">{copied ? "اتنسخ! ابعته لصاحبك" : "كودك · دوس عليه تنسخه"}</span>
+    <span dir="ltr" className="relative mt-0.5 block break-all font-mono text-[19px] font-black tracking-[.08em] text-[#ffe3b0]">{code}</span>
+    <AnimatePresence>{copied && <motion.span key="ok" aria-hidden="true"
+      className="absolute -top-3 left-3 grid h-8 w-8 place-items-center rounded-full bg-[#58cc7a] text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
+      initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 16 }}>
+      <Check className="h-5 w-5" strokeWidth={3} /></motion.span>}</AnimatePresence>
+    <Confetti burst={burst} pieces={18} />
+  </motion.button>;
+}
+
+/** The WhatsApp button breathes now and then, so the main step is always the one that catches the eye. */
+function ShareButton({ code, onShared, label, testId }: { code: string; onShared: () => void; label: string; testId?: string }) {
+  const reduced = useReducedMotion();
+  return <motion.a href={waLink(code)} target="_blank" rel="noopener noreferrer" onClick={onShared} className={btnShare + " w-full"} data-testid={testId}
+    animate={reduced ? undefined : { scale: [1, 1.035, 1] }} transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut", delay: 1.4 }}>
+    <motion.span aria-hidden="true" className="inline-grid" animate={reduced ? undefined : { rotate: [0, -14, 12, -6, 0] }}
+      transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 3.7, delay: 1.5 }}><MessageCircle className="h-6 w-6" /></motion.span>
+    {label}
+  </motion.a>;
 }
 
 /**
@@ -45,6 +72,18 @@ export default function InviteCard() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [party, setParty] = useState(false);
+  const [thanks, setThanks] = useState(false);
+  const sharedAt = useRef(0);
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible" || !sharedAt.current) return;
+      if (Date.now() - sharedAt.current < 10 * 60_000) setThanks(true);
+      sharedAt.current = 0;
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+  const onShared = () => { sharedAt.current = Date.now(); };
   const code = referral && referral.status === "ACTIVE" ? referral.code : null;
   const friends = tree ? tree.nodes.filter(n => n.depth === 1).map(n => n.name) : [];
   const count = tree ? tree.size : referral && referral.status !== "LINK_REQUIRED" ? referral.summary.successfulReferrals : 0;
@@ -68,25 +107,23 @@ export default function InviteCard() {
 
   return <section aria-label="ادعي صحابك" data-testid="club-invite-card"
     className="rounded-[28px] border-2 border-[#f5c451]/30 bg-gradient-to-b from-[#3b1a27] to-[#2b1720] px-5 pt-5 pb-6 shadow-[0_6px_0_#140c11]">
-    <GrowTree friends={friends} slots={next ? next.needed : 3} stage={plantStage(tree, count)} line={line}
+    <Settle order={0}><GrowTree friends={friends} slots={next ? next.needed : 3} stage={plantStage(tree, count)} line={line}
       seedLabel={code ? "ابعت كودك لصاحب يكبّر شجرتك" : "طلّع كودك وابدأ شجرتك"}
       onSeed={() => {
         if (code) setSheet(true);
         else if (referral?.status === "NOT_ACTIVATED" && referral.canActivate) void onActivate();
         else if (typeof window !== "undefined") window.location.assign("/book");
-      }} />
+      }} /></Settle>
     <div className="mt-5 space-y-3">
       {code && <>
-        <Ticket code={code} onCopy={copy} />
-        <a href={waLink(code)} target="_blank" rel="noopener noreferrer" className={btnShare + " w-full"} data-testid="club-share-whatsapp">
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />ابعت كودك على واتساب
-        </a>
-        <div className="flex gap-3">
+        <Settle order={2}><Ticket code={code} onCopy={copy} copied={copied} /></Settle>
+        <Settle order={3}><ShareButton code={code} onShared={onShared} label="ابعت كودك على واتساب" testId="club-share-whatsapp" /></Settle>
+        <Settle order={4} className="flex gap-3">
           <button type="button" onClick={copy} className={btnSoft + " flex-1"}>
             {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}{copied ? "اتنسخ" : "انسخ الكود"}
           </button>
-          {canShare && <button type="button" onClick={() => { navigator.share({ text: shareText(code) }).catch(() => undefined); }} className={btnSoft + " flex-1"}>مشاركة</button>}
-        </div>
+          {canShare && <button type="button" onClick={() => { onShared(); navigator.share({ text: shareText(code) }).then(() => setThanks(true)).catch(() => undefined); }} className={btnSoft + " flex-1"}>مشاركة</button>}
+        </Settle>
       </>}
       {!code && referral?.status === "NOT_ACTIVATED" && referral.canActivate &&
         <button type="button" disabled={busy} onClick={onActivate} className={btnGold + " w-full"} data-testid="club-activate-code">
@@ -103,16 +140,23 @@ export default function InviteCard() {
       {status === "sign-in" && <a href="/club" className={btnGold + " w-full"}>سجّل دخولك</a>}
       {(status === "off" || status === "error") && <p className="text-center text-[15px] text-[#e7cfb9]">كود الدعوة مش متاح دلوقتي.</p>}
       {note && <p role="status" className="text-center text-[15px] text-[#ffe3b0]">{note}</p>}
-      {code && count > 0 && <p className="text-center text-[14px] text-[#d8c0ad]">جالك {friendsWord(count)} بكودك</p>}
+      {code && count > 0 && <Settle order={5}><p className="text-center text-[14px] text-[#d8c0ad]">جالك {friendsWord(count)} بكودك</p></Settle>}
+      <AnimatePresence>{thanks && <motion.div key="thanks" role="status" data-testid="club-share-thanks"
+        initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+        transition={{ type: "spring", stiffness: 380, damping: 20 }}
+        className="relative flex items-center gap-3 rounded-2xl bg-[#1f3a28] px-3 py-3 text-right">
+        <Confetti burst={1} pieces={24} />
+        <Shanabo mood="happy" size={54} />
+        <p className="flex-1 text-[14px] font-bold leading-6 text-[#d7f7e0]">برافو! أول ما صاحبك يدفع أول فاتورة، شجرتك هتكبر.</p>
+        <button type="button" onClick={() => setThanks(false)} className="h-11 px-2 text-[13px] font-bold text-[#9fe0b2]">تمام</button>
+      </motion.div>}</AnimatePresence>
     </div>
 
     <BottomSheet open={sheet && !!code} title="ابعت كودك لصاحب" onClose={() => setSheet(false)} testId="club-share-sheet">
       {code && <div className="space-y-3">
         <p className="text-[15px] leading-7 text-[#e7cfb9]">صاحبك ياخد خصم على أول زيارة، وانت تكبّر شجرتك.</p>
-        <Ticket code={code} onCopy={copy} />
-        <a href={waLink(code)} target="_blank" rel="noopener noreferrer" className={btnShare + " w-full"}>
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />ابعته على واتساب
-        </a>
+        <Ticket code={code} onCopy={copy} copied={copied} />
+        <ShareButton code={code} onShared={() => { onShared(); setSheet(false); }} label="ابعته على واتساب" />
         <button type="button" onClick={copy} className={btnSoft + " w-full"}>{copied ? "اتنسخ" : "انسخ الكود"}</button>
       </div>}
     </BottomSheet>

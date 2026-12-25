@@ -13,6 +13,7 @@ import GlobalMobileNav from "@/components/GlobalMobileNav";
 import type { ClubArea, VerifiedClubMember } from "../CutClubExperience";
 import type { PathTier } from "./TierPath";
 import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, type FunTab } from "./FunScreens";
+import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
 
 const tabs: readonly { id: FunTab; label: string; icon: LucideIcon }[] = [
   { id: "home", label: "الرئيسية", icon: House },
@@ -53,9 +54,10 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
   else if (tab === "profile") screen = <FunProfile member={member} demo={demo} />;
   else screen = <FunHome member={member} go={go} />;
   const activeTab = tab === "memberships" ? "home" : tab;
+  const accountVouchers = member?.ownedVouchers ? member.ownedVouchers.filter(v => v.status === "active") : null;
 
-  return <div dir="rtl" lang="ar" data-testid="cut-club-experience" data-fun-ui="on"
-    className="min-h-dvh bg-[#140c11] font-body text-[#fff6ea] [touch-action:manipulation] [-webkit-tap-highlight-color:transparent]">
+  return <VoucherPinProvider accountCount={accountVouchers?.length ?? 0}><div dir="rtl" lang="ar" data-testid="cut-club-experience" data-fun-ui="on"
+    className="min-h-dvh overflow-x-clip bg-[#140c11] font-body text-[#fff6ea] [touch-action:manipulation] [-webkit-tap-highlight-color:transparent]">
     <GlobalMobileNav />
     <MainNav />
     <div className="mx-auto w-full max-w-[560px] px-4 pt-4 pb-[calc(104px+env(safe-area-inset-bottom))] md:pb-16">
@@ -64,6 +66,7 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
           className={"flex h-12 items-center justify-center gap-1.5 rounded-xl text-[14px] font-black " + (activeTab === t.id ? "bg-[#f5c451] text-[#2a1606] shadow-[0_3px_0_#b8860b]" : "text-[#d8c0ad] hover:bg-white/[.04]")}>
           <t.icon className="h-4 w-4" aria-hidden="true" />{t.label}</button>)}
       </nav>
+      {tab !== "wallet" && <VoucherPin account={accountVouchers} />}
       <main id="cut-club-content">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? undefined : { opacity: 0 }}
@@ -84,5 +87,5 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
         })}
       </div>
     </nav>
-  </div>;
+  </div></VoucherPinProvider>;
 }

@@ -80,6 +80,17 @@ test("rewards: box, confirm, reveal frames, store and a purchase", async ({ page
   await page.waitForTimeout(1600);
   await noOverflow(page);
   await page.screenshot({ path: shots + "iphone-rewards-box.png" });
+  await page.getByTestId("mystery-box-art").click();
+  for (let i = 0; i < 16; i++) {
+    await page.screenshot({ path: shots + "frames/orbit-" + String(i).padStart(2, "0") + ".jpg", type: "jpeg", quality: 70, scale: "css" });
+    await page.waitForTimeout(110);
+  }
+  await expect(page.getByTestId("mystery-box-prize")).toHaveCount(5);
+  await page.waitForTimeout(600);
+  await noOverflow(page);
+  await page.screenshot({ path: shots + "iphone-box-orbit.png" });
+  await page.getByTestId("mystery-box-odds-toggle").click();
+  await page.waitForTimeout(500);
   await page.getByTestId("club-open-box").click();
   await expect(page.getByTestId("club-confirm-sheet")).toBeVisible();
   await page.waitForTimeout(400);
@@ -93,6 +104,14 @@ test("rewards: box, confirm, reveal frames, store and a purchase", async ({ page
   await page.waitForTimeout(1200);
   await page.screenshot({ path: shots + "iphone-box-revealed.png" });
   await page.getByRole("button", { name: "حلو! تمام" }).click();
+  await expect(page.getByTestId("club-voucher-pin")).toHaveAttribute("data-count", "2");
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: shots + "iphone-pin-new.png" });
+  await page.getByTestId("club-voucher-pin").click();
+  await expect(page.getByTestId("club-voucher-sheet")).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: shots + "iphone-voucher-sheet.png" });
+  await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "المتجر" }).click();
   await page.waitForTimeout(500);
   await page.screenshot({ path: shots + "iphone-store.png" });
@@ -103,6 +122,19 @@ test("rewards: box, confirm, reveal frames, store and a purchase", async ({ page
   await expect(page.getByTestId("club-celebration")).toBeVisible();
   await page.waitForTimeout(700);
   await page.screenshot({ path: shots + "iphone-reward-bought.png" });
+  await page.getByRole("button", { name: "يا سلام" }).click();
+  await expect(page.getByTestId("club-voucher-pin")).toHaveAttribute("data-count", "3");
+});
+
+test("home entrance: the plant grows in and things settle into place", async ({ page }) => {
+  await page.setViewportSize(iphone);
+  await page.goto("/club/preview");
+  await expect(page.locator('[data-fun-ui="on"]')).toBeVisible();
+  for (let i = 0; i < 18; i++) {
+    await page.screenshot({ path: shots + "frames/home-" + String(i).padStart(2, "0") + ".jpg", type: "jpeg", quality: 70, scale: "css" });
+    await page.waitForTimeout(80);
+  }
+  await expect(page.getByTestId("club-seed-hint")).toBeVisible();
 });
 
 test("desktop keeps the site's top bar and one centered column", async ({ page }) => {
