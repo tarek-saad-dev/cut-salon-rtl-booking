@@ -57,17 +57,27 @@ const HUES = ["#f5c451", "#8fd0ff", "#e8798a", "#b98cff", "#58cc7a", "#ffb36b"];
 const initial = (n: string) => Array.from(n.trim())[0] ?? "؟";
 
 /**
- * friends: names of people already in the tree (newest few). slots: how many empty seeds to show.
+ * friends: names of people already in the tree, newest first. slots: how many empty seeds to show.
  * line: the one short sentence above the plant. onSeed: what tapping an empty seed does.
+ * fresh: how many of the newest friends joined since the member last looked (they get a "new" mark
+ * and a short "your tree grew" moment). levels and progress say who came how, and how far the next prize is.
  */
-export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabel }: {
+export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabel, fresh = 0, levels, progress }: {
   friends: readonly string[]; slots: number; stage: number; line: string; onSeed: () => void; seedLabel: string;
+  fresh?: number; levels?: { direct: number; level2: number }; progress?: { have: number; target: number };
 }) {
   const reduced = useReducedMotion();
   const shown = friends.slice(0, 4);
   const empty = Math.max(0, Math.min(5 - shown.length, slots));
   const sad = friends.length === 0;
+  const newOnes = Math.max(0, Math.min(fresh, shown.length));
+  const newNames = shown.slice(0, newOnes).join(" و");
   return <section aria-label="شجرتك" data-testid="club-grow-tree" className="flex flex-col items-center text-center">
+    {newOnes > 0 && <motion.p role="status" data-testid="club-tree-grew"
+      className="mb-2 rounded-full bg-[#58cc7a] px-4 py-1.5 text-[14px] font-black text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
+      initial={reduced ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 14 }}>
+      🌱 شجرتك كبرت! {newNames} {newOnes === 1 ? "دخل" : "دخلوا"} بكودك
+    </motion.p>}
     <motion.p className="text-[19px] font-black leading-8 text-[#ffe3b0] [text-shadow:0_2px_0_#140c11]" data-testid="club-grow-line"
       initial={reduced ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>{line}</motion.p>
     <div className="mt-3 flex items-end justify-center gap-1">
@@ -77,10 +87,13 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
         transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.15 }}><Plant stage={stage} /></motion.div>
     </div>
     <ul className={(empty > 0 ? "mt-12" : "mt-4") + " flex flex-wrap items-center justify-center gap-3"} aria-label="أصحابك في الشجرة">
-      {shown.map((f, i) => <motion.li key={f + i}
-        initial={reduced ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18, delay: i * 0.08 }}
-        className="grid h-14 w-14 place-items-center rounded-full text-[20px] font-black text-[#1b0f14] shadow-[0_4px_0_rgba(0,0,0,.35)]"
-        style={{ background: HUES[i % HUES.length] }} title={f} aria-label={f}>{initial(f)}</motion.li>)}
+      {shown.map((f, i) => <motion.li key={f + i} data-testid={i < newOnes ? "club-friend-new" : "club-friend"}
+        initial={reduced ? false : { scale: 0 }} animate={i < newOnes && !reduced ? { scale: [0, 1.25, 1] } : { scale: 1 }}
+        transition={{ type: "spring", stiffness: 420, damping: 18, delay: i * 0.08 }}
+        className={"relative grid h-14 w-14 place-items-center rounded-full text-[20px] font-black text-[#1b0f14] shadow-[0_4px_0_rgba(0,0,0,.35)]" + (i < newOnes ? " ring-4 ring-[#58cc7a] ring-offset-2 ring-offset-[#2b1720]" : "")}
+        style={{ background: HUES[i % HUES.length] }} title={f} aria-label={i < newOnes ? `${f} (جديد)` : f}>{initial(f)}
+        {i < newOnes && <span aria-hidden="true" className="absolute -top-2 rounded-full bg-[#58cc7a] px-1.5 text-[10px] font-black leading-4 text-[#0b2a15]">جديد</span>}
+      </motion.li>)}
       {Array.from({ length: empty }, (_, i) => <motion.li key={"seed" + i} className="relative"
         initial={reduced ? false : { scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 380, damping: 16, delay: 0.3 + (shown.length + i) * 0.08 }}>
@@ -101,5 +114,16 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
         </button>
       </motion.li>)}
     </ul>
+    {levels && (levels.direct > 0 || levels.level2 > 0) && <p data-testid="club-tree-levels" className="mt-3 text-[13px] font-bold text-[#e7cfb9]">
+      {levels.direct} جم بكودك{levels.level2 > 0 ? ` · ${levels.level2} جم عن طريق أصحابك` : ""}
+    </p>}
+    {progress && progress.target > 0 && <div className="mt-2 w-full max-w-[260px]" data-testid="club-tree-progress"
+      role="progressbar" aria-valuemin={0} aria-valuemax={progress.target} aria-valuenow={Math.min(progress.have, progress.target)} aria-label="لحد الجايزة الجاية">
+      <div className="h-2.5 overflow-hidden rounded-full bg-black/30">
+        <motion.div className="h-full rounded-full bg-[#58cc7a]" initial={reduced ? false : { width: 0 }}
+          animate={{ width: `${Math.min(100, Math.round((progress.have / progress.target) * 100))}%` }} transition={{ duration: 0.9, ease: "easeOut", delay: 0.4 }} />
+      </div>
+      <p className="mt-1 text-[12px] text-[#e7cfb9] tabular-nums">{Math.min(progress.have, progress.target)} من {progress.target}</p>
+    </div>}
   </section>;
 }

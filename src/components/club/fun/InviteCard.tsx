@@ -18,6 +18,23 @@ const waLink = (code: string) => `https://wa.me/?text=${encodeURIComponent(share
 function growBy(n: number) { return n === 1 ? "بصاحب واحد" : n === 2 ? "بصاحبين" : `بـ${friendsWord(n)}`; }
 
 /** How grown the plant is: one of five stages between the last prize reached and the next one. */
+const SEEN_KEY = "cutclub.tree.seenDirect";
+/**
+ * How many friends joined since this device last showed the tree. The first look only remembers the
+ * count (no celebration). The count is saved after the moment is shown, so it plays once.
+ */
+export function useTreeGrowth(direct: number | null): number {
+  const [fresh, setFresh] = useState(0);
+  useEffect(() => {
+    if (direct === null || typeof window === "undefined") return;
+    let seen: number | null = null;
+    try { const raw = window.localStorage.getItem(SEEN_KEY); seen = raw === null ? null : Number(raw); } catch { seen = null; }
+    if (seen !== null && Number.isSafeInteger(seen) && direct > seen) setFresh(direct - seen);
+    try { window.localStorage.setItem(SEEN_KEY, String(direct)); } catch { /* private mode: no memory, no harm */ }
+  }, [direct]);
+  return fresh;
+}
+
 export function plantStage(tree: ActiveTree | null, fallbackFriends: number): number {
   if (!tree) return Math.min(4, fallbackFriends);
   const next = tree.milestones.next;
@@ -85,7 +102,9 @@ export default function InviteCard() {
   }, []);
   const onShared = () => { sharedAt.current = Date.now(); };
   const code = referral && referral.status === "ACTIVE" ? referral.code : null;
-  const friends = tree ? tree.nodes.filter(n => n.depth === 1).map(n => n.name) : [];
+  // Newest first, so a friend who just joined shows on the plant right away.
+  const friends = tree ? tree.nodes.filter(n => n.depth === 1).map(n => n.name).reverse() : [];
+  const fresh = useTreeGrowth(tree ? tree.direct : null);
   const count = tree ? tree.size : referral && referral.status !== "LINK_REQUIRED" ? referral.summary.successfulReferrals : 0;
   const next = tree?.milestones.next ?? null;
   const line = !code ? (status === "loading" ? "…" : "شجرتك مستنية كودك")
@@ -108,6 +127,8 @@ export default function InviteCard() {
   return <section aria-label="ادعي صحابك" data-testid="club-invite-card"
     className="rounded-[28px] border-2 border-[#f5c451]/30 bg-gradient-to-b from-[#3b1a27] to-[#2b1720] px-5 pt-5 pb-6 shadow-[0_6px_0_#140c11]">
     <Settle order={0}><GrowTree friends={friends} slots={next ? next.needed : 3} stage={plantStage(tree, count)} line={line}
+      fresh={fresh} levels={tree ? { direct: tree.direct, level2: tree.level2 } : undefined}
+      progress={tree && next ? { have: tree.size, target: next.size } : undefined}
       seedLabel={code ? "ابعت كودك لصاحب يكبّر شجرتك" : "طلّع كودك وابدأ شجرتك"}
       onSeed={() => {
         if (code) setSheet(true);
