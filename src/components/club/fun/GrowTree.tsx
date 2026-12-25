@@ -21,7 +21,11 @@ export function Plant({ stage, size = 150 }: { stage: number; size?: number }) {
     <ellipse cx="80" cy="162" rx="44" ry="6" fill="#000" opacity=".3" />
     <motion.g style={{ transformBox: "fill-box", transformOrigin: "bottom center" }} animate={sway}
       transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}>
-      {s === 0 && <ellipse cx="80" cy="116" rx="7" ry="5" fill="#8a5a3c" />}
+      {s === 0 && <>
+        <path d="M80 113 C80 106 80 101 80 96" stroke={LEAF_DARK} strokeWidth="4" strokeLinecap="round" fill="none" />
+        <ellipse cx="72" cy="97" rx="9" ry="5" fill={LEAF} transform="rotate(-28 72 97)" />
+        <ellipse cx="88" cy="94" rx="9" ry="5" fill={LEAF} transform="rotate(28 88 94)" />
+      </>}
       {s >= 1 && <rect x="77" y={118 - stem} width="6" height={stem} rx="3" fill={LEAF_DARK} />}
       {s >= 1 && <>
         <ellipse cx="68" cy={122 - stem * 0.55} rx="13" ry="7" fill={LEAF} transform={`rotate(-30 68 ${122 - stem * 0.55})`} />
@@ -44,6 +48,10 @@ export function Plant({ stage, size = 150 }: { stage: number; size?: number }) {
     <text x="80" y="146" textAnchor="middle" fontSize="12" fontWeight="900" letterSpacing="2" fill="#f6e3cc" fontFamily="system-ui, sans-serif">CUT</text>
   </svg>;
 }
+
+/** Keeps the hint bubble inside the card: in a right-to-left row the first spot is at the right edge, the last at the left. */
+function hintEdge(pos: number, total: number) { return total > 1 && pos === 0 ? "right-[-6px]" : total > 1 && pos === total - 1 ? "left-[-6px]" : "left-1/2 -translate-x-1/2"; }
+function tailEdge(pos: number, total: number) { return total > 1 && pos === 0 ? "right-[30px]" : total > 1 && pos === total - 1 ? "left-[30px]" : "left-1/2 -translate-x-1/2"; }
 
 const HUES = ["#f5c451", "#8fd0ff", "#e8798a", "#b98cff", "#58cc7a", "#ffb36b"];
 const initial = (n: string) => Array.from(n.trim())[0] ?? "؟";
@@ -76,13 +84,13 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
       {Array.from({ length: empty }, (_, i) => <motion.li key={"seed" + i} className="relative"
         initial={reduced ? false : { scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 380, damping: 16, delay: 0.3 + (shown.length + i) * 0.08 }}>
-        {i === 0 && <span aria-hidden="true" className="pointer-events-none absolute -top-10 left-1/2 z-10 -translate-x-1/2">
+        {i === 0 && <span aria-hidden="true" className={"pointer-events-none absolute -top-10 z-10 " + hintEdge(shown.length, shown.length + empty)}>
           <motion.span data-testid="club-seed-hint"
             className="relative block whitespace-nowrap rounded-full bg-[#58cc7a] px-3 py-1 text-[12px] font-black text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
             initial={reduced ? false : { opacity: 0, y: 6 }} animate={reduced ? { opacity: 1 } : { opacity: 1, y: [0, -4, 0] }}
             transition={reduced ? undefined : { opacity: { delay: 0.9 }, y: { duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: 0.9 } }}>
             دوس هنا عشان تكبر
-            <span className="absolute -bottom-1 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-[#58cc7a]" />
+            <span className={"absolute -bottom-1 h-2.5 w-2.5 rotate-45 bg-[#58cc7a] " + tailEdge(shown.length, shown.length + empty)} />
           </motion.span>
         </span>}
         <button type="button" onClick={onSeed} aria-label={seedLabel} data-testid="club-seed"
