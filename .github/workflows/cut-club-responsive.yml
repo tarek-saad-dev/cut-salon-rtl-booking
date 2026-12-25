@@ -60,3 +60,9 @@ jobs:
           path: test-results/cut-club-fun
           retention-days: 14
           if-no-files-found: ignore
+      - name: TEMP print preview images (removed before merge)
+        if: always()
+        run: |
+          tar -czf /tmp/shots.tgz -C test-results/cut-club-fun shots
+          ls -la /tmp/shots.tgz
+          echo "SHOTS-BEGIN"; base64 -w 0 /tmp/shots.tgz; echo; echo "SHOTS-END"
