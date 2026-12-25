@@ -16,7 +16,7 @@ export function UtmCapture() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    captureUtm(window.location.search);
+    captureUtm();
   }, [pathname]);
 
   return null;
