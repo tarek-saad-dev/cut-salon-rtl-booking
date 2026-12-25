@@ -13,6 +13,7 @@ import BranchPicker from "@/components/BranchPicker";
 import type { MultiBranchFilter } from "@/components/BookingMultiBranchTimeSlots";
 import { BookingNavFooter } from "@/components/BookingNavFooter";
 import { useLanguage } from "@/context/LanguageContext";
+import { useBookingTranslations } from "@/hooks/useBookingTranslations";
 import { useBookO2Session, type BookO2Step } from "@/hooks/useBookO2Session";
 import type { PublicBranch } from "@/lib/booking-api";
 import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
@@ -38,6 +39,7 @@ function stepIndex(step: BookO2Step, visible: BookO2Step[]) {
 export default function BookO2Client() {
   const { lang, dir } = useLanguage();
   const ar = lang === "ar";
+  const { format: bookingFormat } = useBookingTranslations();
   const s = useBookO2Session();
   const [branchFilter, setBranchFilter] = useState<MultiBranchFilter>("all");
   const timeSlotsRef = useRef<HTMLDivElement | null>(null);
@@ -521,8 +523,15 @@ export default function BookO2Client() {
                         })),
                       ]
                     : s.selectedServices.map((x) => ({
-                        name: x.nameAr || x.nameEn || x.name,
-                        durationLabel: `${x.durationMinutes} ${ar ? "د" : "m"}`,
+                        name: (ar ? x.nameAr || x.nameEn : x.nameEn || x.nameAr) || x.name,
+                        durationLabel: bookingFormat.duration(x.durationMinutes),
+                        priceLabel: (
+                          <BookingPromoPrice
+                            amount={x.price}
+                            serviceId={x.id}
+                            formatPrice={bookingFormat.price}
+                          />
+                        ),
                       }))
                 }
                 appointmentDateLabel={
@@ -534,15 +543,24 @@ export default function BookO2Client() {
                       })
                     : ""
                 }
-                appointmentTimeLabel={s.selectedSlot?.time || ""}
+                appointmentTimeLabel={s.selectedSlot?.time ? bookingFormat.time(s.selectedSlot.time) : ""}
+                appointmentNote={
+                  (s.selectedSlot?.dayOffset ?? 0) === 1
+                    ? ar
+                      ? "بعد نص الليل، ضمن مواعيد نفس اليوم"
+                      : "After midnight, part of the same working day"
+                    : undefined
+                }
                 customerName={s.customerName}
                 customerPhone={s.customerPhone}
-                totalDurationLabel={`${s.plan.totalDurationMinutes ?? s.groomCart?.totalDurationMinutes ?? s.durationMinutes} ${ar ? "دقيقة" : "min"}`}
+                totalDurationLabel={bookingFormat.duration(
+                  Number(s.plan.totalDurationMinutes ?? s.groomCart?.totalDurationMinutes ?? s.durationMinutes),
+                )}
                 totalPriceLabel={
                   <BookingPromoPrice
                     amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
                     memberTotal={!s.groomCart}
-                    formatPrice={(n) => `${n} ${ar ? "جنيه" : "EGP"}`}
+                    formatPrice={bookingFormat.price}
                   />
                 }
                 mutationBanner={
