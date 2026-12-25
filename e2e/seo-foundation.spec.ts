@@ -365,7 +365,7 @@ test("mocked booking journey loads service, calendar, slot and review steps and 
   const details = page.locator('[data-book-step="details"]');
   await details.locator("#o2-phone").fill("01000000000");
   await details.locator("#o2-name").fill("Fixture Customer");
-  await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
+  await details.getByRole("button", { name: /ابعت كود واتساب|Send WhatsApp code|متابعة للمراجعة|Continue to review/ }).click();
   const review = page.locator('[data-booking-surface="review"]');
   await expect(review).toBeVisible();
   await expect(review.locator('[data-review-row="service"]')).toContainText("حلاقة اختبار");
@@ -374,7 +374,7 @@ test("mocked booking journey loads service, calendar, slot and review steps and 
   await expect(review).toContainText(/237|٢٣٧/);
   await review.locator('[data-review-row="customer"] button').click();
   await expect(details.locator("#o2-name")).toHaveValue("Fixture Customer");
-  await details.getByRole("button", { name: /متابعة للمراجعة|Continue to review/ }).click();
+  await details.getByRole("button", { name: /ابعت كود واتساب|Send WhatsApp code|متابعة للمراجعة|Continue to review/ }).click();
   await expect(review).toBeVisible();
   await review.locator('[data-review-row="appointment"] button').click();
   await expect(schedule).toBeVisible();

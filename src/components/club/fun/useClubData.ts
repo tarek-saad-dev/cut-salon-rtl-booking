@@ -10,6 +10,7 @@ import { gemsOf } from "../rewardLabels";
 import type { ClubReferralTree } from "@/lib/club/clubReferralTree";
 import { useClubFun } from "./ClubFunContext";
 import { demoDraw } from "./demoData";
+import { spendFetch } from "@/lib/club/freshCode";
 
 export type Load = "loading" | "ready" | "sign-in" | "off" | "error";
 
@@ -46,7 +47,7 @@ export type Bought = Readonly<{ nameAr: string; coinsCharged: number; gemsCharge
 export type WriteResult<T> = { ok: true; value: T } | { ok: false; reason: "sign-in" | "refused" | "failed" };
 
 async function postPurchase(body: Record<string, unknown>) {
-  const r = await fetch("/api/club/rewards/purchase", {
+  const r = await spendFetch("/api/club/rewards/purchase", {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });

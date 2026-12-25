@@ -79,7 +79,7 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|'/booking/quote'|'/booking/reserve'|`/wallet/activity?${string}`,
+  path:'/auth/start'|'/auth/verify'|'/auth/logout'|'/auth/reauth'|'/me'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|'/booking/quote'|'/booking/reserve'|`/wallet/activity?${string}`,
   options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string}={},
 ):Promise<unknown>{
   const {url,key}=config();
