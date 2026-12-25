@@ -516,12 +516,23 @@ export default function BookO2Client() {
                   s.groomCart
                     ? [
                         {
-                          name: `${s.groomCart.nameEn || s.groomCart.nameAr || (s.groomCart.kind === "groom" ? "Groom package" : "Package")} (${s.groomCart.included.length} ${ar ? "خدمات" : "services"})`,
+                          name: `${(ar ? s.groomCart.nameAr || s.groomCart.nameEn : s.groomCart.nameEn || s.groomCart.nameAr) || (s.groomCart.kind === "groom" ? (ar ? "باكدج العريس" : "Groom package") : ar ? "الباكدج" : "Package")} (${s.groomCart.included.length} ${ar ? "خدمات" : "services"})`,
                           durationLabel: `${s.groomCart.packageDurationMinutes ?? 0} ${ar ? "د" : "m"}`,
+                          priceLabel: (
+                            <span className="inline-flex items-baseline gap-1.5">
+                              {s.groomCart.packageOriginalPrice ? (
+                                <span className="text-xs text-cut-black/40 line-through">
+                                  {bookingFormat.price(s.groomCart.packageOriginalPrice)}
+                                </span>
+                              ) : null}
+                              <span>{bookingFormat.price(s.groomCart.packagePrice)}</span>
+                            </span>
+                          ),
                         },
                         ...s.groomCart.addons.map((addon) => ({
-                          name: addon.nameEn || addon.nameAr || `Service ${addon.proId}`,
+                          name: (ar ? addon.nameAr || addon.nameEn : addon.nameEn || addon.nameAr) || `Service ${addon.proId}`,
                           durationLabel: `${addon.durationMinutes ?? 0} ${ar ? "د" : "m"}`,
+                          priceLabel: bookingFormat.price(addon.price),
                         })),
                       ]
                     : s.selectedServices.map((x) => ({
@@ -718,14 +729,27 @@ function GroomPackageBookingPanel({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-cut-burgundy/70">
-              Package #{cart.packageId}
+              {kindLabel}
             </p>
             <h3 className="mt-1 text-lg font-black text-cut-black">{packageName}</h3>
             <p className="mt-1 text-sm text-cut-black/55">
               {cart.included.length} {ar ? "خدمات مشمولة" : "included services"}
             </p>
           </div>
-          <p className="text-lg font-black text-cut-burgundy">{money(cart.packagePrice, ar)}</p>
+          <div className="text-end">
+            {cart.packageOriginalPrice ? (
+              <p className="text-sm font-semibold text-cut-black/40 line-through" data-testid="package-struck-price">
+                {money(cart.packageOriginalPrice, ar)}
+              </p>
+            ) : null}
+            <p className="text-lg font-black text-cut-burgundy">{money(cart.packagePrice, ar)}</p>
+            {cart.packageOriginalPrice ? (
+              <p className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                {ar ? "وفّرت " : "You save "}
+                {money(cart.packageOriginalPrice - cart.packagePrice, ar)}
+              </p>
+            ) : null}
+          </div>
         </div>
         <ul className="mt-4 space-y-1.5 border-t border-cut-black/10 pt-3 text-sm text-cut-black/70">
           {cart.included.map((item) => (
