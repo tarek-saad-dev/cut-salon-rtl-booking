@@ -6,6 +6,9 @@ type Filter = "all" | "earn" | "spend";
 const filters: readonly { id: Filter; label: string }[] = [
   { id: "all", label: "الكل" }, { id: "earn", label: "اكتساب" }, { id: "spend", label: "صرف" },
 ];
+/** The cashier labels the 90-day expiry row with this title. */
+export const EXPIRED_MOVEMENT_TITLE = "نقاط انتهت صلاحيتها";
+export function isExpiredMovement(m: { title: string }): boolean { return m.title === EXPIRED_MOVEMENT_TITLE; }
 type ApiItem = { id: string; title: string; occurredAt: string; coinsDelta: number };
 
 function label(iso: string): string {
@@ -51,10 +54,10 @@ export default function MovementHistory({ initial }: { initial: readonly History
     </div>}
     {items.length === 0
       ? <p className="mt-5 text-sm text-[#bca69a]">مفيش حركات في الفلتر ده.</p>
-      : <ul className="mt-5 divide-y divide-white/10">{items.map(m => <li key={m.id} className="flex items-center justify-between gap-3 py-4">
-        <div><p className="text-sm font-semibold">{m.title}</p><p className="mt-1 text-xs text-[#b9a396]">{m.occurredAtLabel}</p></div>
-        <span dir="ltr" className="text-sm font-bold text-[#e9cbb0]">{m.coinsDelta > 0 ? "+" : ""}{m.coinsDelta} CC</span>
-      </li>)}</ul>}
+      : <ul className="mt-5 divide-y divide-white/10">{items.map(m => { const expired = isExpiredMovement(m); return <li key={m.id} data-expired={expired || undefined} className={"flex items-center justify-between gap-3 py-4" + (expired ? " opacity-60" : "")}>
+        <div><p className={"text-sm font-semibold" + (expired ? " text-[#8e7f7c]" : "")}>{m.title}</p><p className="mt-1 text-xs text-[#b9a396]">{expired ? "أقدم من 90 يوم · " : ""}{m.occurredAtLabel}</p></div>
+        <span dir="ltr" className={"text-sm font-bold " + (expired ? "text-[#8e7f7c]" : "text-[#e9cbb0]")}>{m.coinsDelta > 0 ? "+" : ""}{m.coinsDelta} CC</span>
+      </li>; })}</ul>}
     {error && <p role="alert" className="mt-3 text-xs text-red-300">تعذر تحميل السجل. حاول تاني بعد شوية.</p>}
     {!expanded
       ? <button type="button" disabled={loading} onClick={() => void load("all", null)} className="mt-4 text-sm font-bold text-[#e6c5a8] underline disabled:opacity-50">{loading ? "جاري التحميل…" : "عرض السجل الكامل"}</button>
