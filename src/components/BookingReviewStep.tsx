@@ -21,22 +21,29 @@ interface ReviewRowProps {
 function ReviewRow({ id, label, onEdit, children }: ReviewRowProps) {
   const { t } = useBookingTranslations();
   return (
-    <div className="py-3.5" data-review-row={id}>
-      <div className="flex items-center justify-between gap-3 mb-1.5">
-        <p className="text-[13px] font-medium text-[var(--booking-text-secondary)]">{label}</p>
+    <div className="py-3" data-review-row={id}>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <p className="text-[12px] font-medium text-[var(--booking-text-secondary)]">{label}</p>
         {onEdit ? (
           <button
             type="button"
             onClick={onEdit}
-            className="text-[13px] font-bold text-[var(--booking-text)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)] rounded"
+            className="rounded text-[12px] font-bold text-[var(--booking-accent)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)]"
           >
             {t("actions.edit")}
           </button>
         ) : null}
       </div>
-      <div className="text-[var(--booking-text)] font-medium text-sm leading-relaxed">
-        {children}
-      </div>
+      <div className="text-sm font-medium leading-relaxed text-[var(--booking-text)]">{children}</div>
+    </div>
+  );
+}
+
+/** Torn-paper divider between the visit details and the bill. */
+function ReceiptTear() {
+  return (
+    <div className="relative -mx-4 my-1 md:-mx-5" aria-hidden>
+      <div className="mx-4 border-t-2 border-dashed border-[var(--booking-border)] md:mx-5" />
     </div>
   );
 }
@@ -45,7 +52,9 @@ export interface BookingReviewStepProps {
   branchName: string;
   branchBadge?: ReactNode;
   barberName: string;
-  serviceLines: Array<{ name: string; durationLabel?: string }>;
+  serviceLines: Array<{ name: string; durationLabel?: string; priceLabel?: ReactNode }>;
+  /** Small line under the time, for example "after midnight". */
+  appointmentNote?: string;
   appointmentDateLabel: string;
   appointmentTimeLabel: string;
   customerName: string;
@@ -71,6 +80,7 @@ export default function BookingReviewStep({
   serviceLines,
   appointmentDateLabel,
   appointmentTimeLabel,
+  appointmentNote,
   customerName,
   customerPhone,
   totalDurationLabel,
@@ -97,51 +107,69 @@ export default function BookingReviewStep({
         <p className="text-[var(--booking-text-secondary)] text-xs mb-4">{t("review.subtitle")}</p>
         {mutationBanner}
 
-        <div className="rounded-2xl border border-[var(--booking-border)] bg-[var(--booking-bg)] px-4 md:px-5 divide-y divide-[var(--booking-border-subtle)]">
-          <ReviewRow id="branch" label={t("branch.label")} onEdit={onEditBranch}>
-            {branchBadge ?? branchName}
+        <div
+          className="overflow-hidden rounded-3xl border border-[var(--booking-border)] bg-[var(--booking-bg)] px-4 shadow-[0_10px_30px_rgba(74,0,15,0.06)] md:px-5"
+          data-review-receipt
+        >
+          <ReviewRow id="appointment" label={t("review.appointment")} onEdit={onEditAppointment}>
+            <p className="text-[15px] font-semibold">{appointmentDateLabel}</p>
+            <p className="mt-0.5 font-heading text-3xl font-black leading-tight tabular-nums">
+              {appointmentTimeLabel}
+            </p>
+            {appointmentNote ? (
+              <p className="text-[12px] text-[var(--booking-text-secondary)]">{appointmentNote}</p>
+            ) : null}
           </ReviewRow>
 
-          <ReviewRow id="barber" label={t("review.barber")} onEdit={onEditBarber}>
-            {barberName}
-          </ReviewRow>
+          <div className="grid grid-cols-2 gap-3 border-t border-[var(--booking-border-subtle)]">
+            <ReviewRow id="branch" label={t("branch.label")} onEdit={onEditBranch}>
+              {branchBadge ?? branchName}
+            </ReviewRow>
+            <ReviewRow id="barber" label={t("review.barber")} onEdit={onEditBarber}>
+              {barberName}
+            </ReviewRow>
+          </div>
+
+          <ReceiptTear />
 
           <ReviewRow id="service" label={t("review.service")} onEdit={onEditService}>
-            <ul className="space-y-1">
-              {serviceLines.map((line) => (
-                <li key={line.name}>
-                  <span className="font-semibold text-[var(--booking-text)]">{line.name}</span>
-                  {line.durationLabel ? (
-                    <span className="block text-[13px] font-normal text-[var(--booking-text-secondary)]">
-                      {line.durationLabel}
-                    </span>
+            <ul className="space-y-2.5">
+              {serviceLines.map((line, i) => (
+                <li key={`${line.name}-${i}`} className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-[var(--booking-text)]">{line.name}</span>
+                    {line.durationLabel ? (
+                      <span className="block text-[12px] font-normal text-[var(--booking-text-secondary)]">
+                        {line.durationLabel}
+                      </span>
+                    ) : null}
+                  </span>
+                  {line.priceLabel ? (
+                    <span className="shrink-0 text-end font-semibold tabular-nums">{line.priceLabel}</span>
                   ) : null}
                 </li>
               ))}
             </ul>
           </ReviewRow>
 
-          <ReviewRow id="appointment" label={t("review.appointment")} onEdit={onEditAppointment}>
-            <p className="font-semibold">{appointmentDateLabel}</p>
-            <p className="text-[15px] tabular-nums mt-0.5">{appointmentTimeLabel}</p>
-          </ReviewRow>
-
-          <ReviewRow id="customer" label={t("review.customerDetails")} onEdit={onEditCustomer}>
-            <p>{customerName}</p>
-            <p className="tabular-nums mt-0.5" dir="ltr">
-              {customerPhone}
-            </p>
-          </ReviewRow>
-
-          <div className="py-3.5 space-y-2">
+          <div className="space-y-2 border-t border-dashed border-[var(--booking-border)] py-3.5">
             <div className="flex justify-between gap-3 text-sm">
               <span className="text-[var(--booking-text-secondary)]">{t("review.durationFinal")}</span>
               <span className="font-semibold text-[var(--booking-text)]">{totalDurationLabel}</span>
             </div>
-            <div className="flex justify-between gap-3 text-sm">
-              <span className="text-[var(--booking-text-secondary)]">{t("review.totalFinal")}</span>
-              <span className="font-bold text-[var(--booking-text)]">{totalPriceLabel}</span>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[15px] font-bold text-[var(--booking-text)]">{t("review.totalFinal")}</span>
+              <span className="text-lg font-black text-[var(--booking-text)]">{totalPriceLabel}</span>
             </div>
+          </div>
+
+          <div className="border-t border-[var(--booking-border-subtle)]">
+            <ReviewRow id="customer" label={t("review.customerDetails")} onEdit={onEditCustomer}>
+              <p>{customerName}</p>
+              <p className="mt-0.5 tabular-nums" dir="ltr">
+                {customerPhone}
+              </p>
+            </ReviewRow>
           </div>
         </div>
       </div>

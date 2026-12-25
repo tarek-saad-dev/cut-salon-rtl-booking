@@ -27,6 +27,9 @@ import BookingServiceCart from "./BookingServiceCart";
 
 export const MOST_POPULAR_FILTER_ID = "most_popular";
 
+/** Most extras suggested after picking a service. */
+const MAX_ADDONS = 4;
+
 export interface BookingServiceStepProps {
   services: BookingService[];
   /** Admin categories from GET /api/public/booking/services (preferred display shape). */
@@ -224,9 +227,18 @@ export default function BookingServiceStep({
     return s ? isCoreService(s) : false;
   });
 
+  /** A few quick extras that fit the visit, not the whole catalog. */
   const addons = useMemo(() => {
     if (!hasMainSelected && selectedIds.length === 0) return [];
-    return getRecommendedAddons(visible, selectedIds);
+    const all = getRecommendedAddons(visible, selectedIds);
+    const mainPrice = Math.max(
+      0,
+      ...visible.filter((s) => selectedIds.includes(s.id)).map((s) => s.price),
+    );
+    const light = all.filter(
+      (s) => s.durationMinutes <= 30 && (mainPrice <= 0 || s.price <= mainPrice),
+    );
+    return (light.length > 0 ? light : all).slice(0, MAX_ADDONS);
   }, [visible, selectedIds, hasMainSelected]);
 
   const selectedServices = useMemo(() => {
@@ -470,7 +482,12 @@ export default function BookingServiceStep({
                           {cat.label}
                         </span>
                         <span className="mt-0.5 block text-[12px] text-[var(--booking-text-muted)]">
-                          {t("service.categoryCount", { count: cat.services.length })}
+                          {t(
+                            lang === "ar" && cat.services.length >= 3 && cat.services.length <= 10
+                              ? "service.categoryCountFew"
+                              : "service.categoryCount",
+                            { count: format.number(cat.services.length) },
+                          )}
                           {Number.isFinite(minPrice) ? (
                             <>
                               {" · "}

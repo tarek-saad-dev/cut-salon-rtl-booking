@@ -3,6 +3,7 @@
 import { Check, Clock, CalendarX, Zap, MoonStar } from "lucide-react";
 import type { AvailableSlot } from "@/lib/booking-api";
 import { useBookingTranslations } from "@/hooks/useBookingTranslations";
+import { tidySlotsToGrid } from "@/lib/bookingV2/tidySlots";
 
 interface BookingTimeSlotsProps {
   selectedTime?: string;
@@ -157,7 +158,9 @@ const BookingTimeSlots = ({
   if (isLoading) return <SlotsSkeleton dir={dir} />;
 
   const availableSlots = slots.filter((s) => s.available);
-  const visibleSlots = availableSlots;
+  const visibleSlots = tidySlotsToGrid(availableSlots, 15, (slot) =>
+    isSlotSelected(slot, selectedTime, selectedSlotProp),
+  );
   const overnightSlots = visibleSlots.filter((s) => getDayOffset(s) === 1);
 
   if (visibleSlots.length === 0) {
