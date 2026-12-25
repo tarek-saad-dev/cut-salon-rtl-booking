@@ -4,6 +4,8 @@
  * No internal IDs (BookingID, BranchID, CustomerID) exposed.
  */
 
+import type { BookingMarketingAttribution } from '@/lib/utm';
+
 // ─── Branch ──────────────────────────────────────────────────────────────────
 
 export interface PublicBranch {
@@ -303,6 +305,8 @@ export interface BookingCreateRequest {
   /** Groom package booking — must match the plan that issued planToken. */
   packageId?: number;
   addonProIds?: number[];
+  /** Optional, allowlisted v1 attribution. Does not affect booking decisions. */
+  marketingAttribution?: BookingMarketingAttribution;
 }
 
 export interface BookingCreateResponse {
