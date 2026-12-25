@@ -147,6 +147,7 @@ export const bookingCatalog = {
     searchPlaceholder: { ar: "دوّر على خدمة", en: "Search services" },
     searchNoResults: { ar: "مفيش خدمة بالاسم ده", en: "No service matches that name" },
     categoryCount: { ar: "{count} خدمة", en: "{count} services" },
+    categoryCountFew: { ar: "{count} خدمات", en: "{count} services" },
     categoryFrom: { ar: "من {price}", en: "from {price}" },
     otherChoices: { ar: "اختيارات أخرى", en: "Other choices" },
     otherServices: { ar: "خدمات أخرى", en: "Other services" },

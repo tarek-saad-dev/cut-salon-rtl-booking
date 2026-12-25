@@ -25,6 +25,7 @@ import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 // Only mount and load later-stage UI when the session actually reaches it.
 const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
 const BookingCalendar = lazy(() => import("@/components/BookingCalendar"));
+import BookingDayStrip from "@/components/book/BookingDayStrip";
 const BookingTimeSlots = lazy(() => import("@/components/BookingTimeSlots"));
 const BookingMultiBranchTimeSlots = lazy(() => import("@/components/BookingMultiBranchTimeSlots"));
 const BookingReviewStep = lazy(() => import("@/components/BookingReviewStep"));
@@ -77,6 +78,32 @@ export default function BookO2Client() {
     },
     [s.selectDate],
   );
+
+  const [showFullCalendar, setShowFullCalendar] = useState(false);
+  const scheduleDays = s.multiBranchDays.length ? s.multiBranchDays : s.days;
+
+  // Open the schedule on the first day that has times, so times show without an extra tap.
+  useEffect(() => {
+    if (s.step !== "schedule" || s.selectedDate) return;
+    const first = scheduleDays.find((d) => d.available);
+    if (!first) return;
+    const [y, m, d] = first.date.split("-").map(Number);
+    if (!y || !m || !d) return;
+    s.selectDate(new Date(y, m - 1, d));
+  }, [s.step, s.selectedDate, scheduleDays, s.selectDate]);
+
+  const nextAvailableDate = useMemo(() => {
+    if (!s.selectedDate) return null;
+    const after = s.selectedDate.getTime();
+    for (const d of scheduleDays) {
+      if (!d.available) continue;
+      const [y, m, day] = d.date.split("-").map(Number);
+      if (!y || !m || !day) continue;
+      const date = new Date(y, m - 1, day);
+      if (date.getTime() > after) return date;
+    }
+    return null;
+  }, [s.selectedDate, scheduleDays]);
 
   const visibleSteps = useMemo(() => {
     if (s.step === "intent") return ["intent", "services", "schedule", "details", "review"] as BookO2Step[];
@@ -339,14 +366,25 @@ export default function BookO2Client() {
 
                 {s.matrixStatus === "ready" || (s.days.length > 0 && s.matrixStatus !== "error") ? (
                   <div className="md:mt-4">
-                    <BookingCalendar
+                    <BookingDayStrip
                       selectedDate={s.selectedDate}
-                      onDateSelect={handleDateSelect}
-                      availableDays={s.multiBranchDays.length ? s.multiBranchDays : s.days}
-                      isLoading={s.matrixStatus === "loading" && s.days.length === 0}
-                      showBranchIndicators={multiBranch}
-                      legend={multiBranch}
+                      onDateSelect={s.selectDate}
+                      availableDays={scheduleDays}
+                      onShowCalendar={() => setShowFullCalendar((v) => !v)}
                     />
+                    {showFullCalendar ? (
+                      <BookingCalendar
+                        selectedDate={s.selectedDate}
+                        onDateSelect={(date) => {
+                          setShowFullCalendar(false);
+                          handleDateSelect(date);
+                        }}
+                        availableDays={scheduleDays}
+                        isLoading={s.matrixStatus === "loading" && s.days.length === 0}
+                        showBranchIndicators={multiBranch}
+                        legend={multiBranch}
+                      />
+                    ) : null}
                     {s.selectedDate ? (
                       <div
                         ref={timeSlotsRef}
@@ -369,6 +407,7 @@ export default function BookO2Client() {
                             selectedTime={s.selectedSlot?.time}
                             selectedSlot={s.selectedSlot}
                             onTimeSelect={s.selectSlot}
+                            onNextDay={nextAvailableDate ? () => s.selectDate(nextAvailableDate) : undefined}
                             isLoading={false}
                           />
                         )}
