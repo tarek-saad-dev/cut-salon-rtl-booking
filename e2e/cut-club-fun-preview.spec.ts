@@ -63,6 +63,19 @@ test("home fits a small iPhone and a tap never zooms", async ({ page }) => {
   await nothingUnderTabBar(page);
 });
 
+test("the site's top bar sits at the very top on an iPhone, even when the layout reserves a campaign bar", async ({ page }) => {
+  await page.setViewportSize(iphone);
+  await page.goto("/club/preview");
+  await expect(page.locator('[data-fun-ui="on"]')).toBeVisible();
+  // The root layout puts the campaign bar's height on <html> whenever a campaign runs; CUT CLUB shows no bar.
+  await page.evaluate(() => document.documentElement.style.setProperty("--cut-campaign-bar-height", "28px"));
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.waitForTimeout(300);
+  const top = await page.locator("header[data-global-mobile-nav]").evaluate(el => el.getBoundingClientRect().top);
+  expect(top).toBe(0);
+  await page.screenshot({ path: shots + "iphone-nav-scrolled.png" });
+});
+
 test("tapping a glowing seed opens the send-your-code sheet", async ({ page }) => {
   await page.setViewportSize(iphone);
   await page.goto("/club/preview");

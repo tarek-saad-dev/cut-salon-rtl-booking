@@ -40,7 +40,7 @@ function Ticket({ code, onCopy, copied }: { code: string; onCopy: () => void; co
     <span aria-hidden="true" className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#2b1720]" />
     <span aria-hidden="true" className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#2b1720]" />
     <span className="relative block text-[12px] font-bold text-[#d8c0ad]">{copied ? "اتنسخ! ابعته لصاحبك" : "كودك · دوس عليه تنسخه"}</span>
-    <span dir="ltr" className="relative mt-0.5 block break-all font-mono text-[19px] font-black tracking-[.08em] text-[#ffe3b0]">{code}</span>
+    <span dir="ltr" data-testid="club-code-text" className={"relative mt-0.5 block break-all font-mono font-black text-[#ffe3b0] " + (code.length > 20 ? "text-[14px] tracking-[0] min-[380px]:text-[15px]" : code.length > 14 ? "text-[17px] tracking-[.03em]" : "text-[19px] tracking-[.08em]")}>{code}</span>
     <AnimatePresence>{copied && <motion.span key="ok" aria-hidden="true"
       className="absolute -top-3 left-3 grid h-8 w-8 place-items-center rounded-full bg-[#58cc7a] text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
       initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 16 }}>

@@ -32,6 +32,14 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
   member: VerifiedClubMember | null; initialArea: ClubArea; privateMode: boolean; tiers: readonly PathTier[]; demo: boolean;
 }) {
   const reduced = useReducedMotion();
+  // The layout reserves room for the campaign bar, which CUT CLUB doesn't show. Without this the top bar
+  // floats below an empty strip where the page shows through (older browsers without CSS :has()).
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.style.getPropertyValue("--cut-campaign-bar-height");
+    root.style.setProperty("--cut-campaign-bar-height", "0px");
+    return () => { if (before) root.style.setProperty("--cut-campaign-bar-height", before); else root.style.removeProperty("--cut-campaign-bar-height"); };
+  }, []);
   const [tab, setTab] = useState<FunTab>(tabFor(initialArea));
   useEffect(() => {
     if (!privateMode) return;

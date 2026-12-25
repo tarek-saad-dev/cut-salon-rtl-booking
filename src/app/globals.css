@@ -597,6 +597,11 @@
   }
 }
 
+/* CUT CLUB never shows the campaign bar, so its top bar sits at the very top with no empty strip above it. */
+html:has([data-fun-ui="on"]) {
+  --cut-campaign-bar-height: 0px !important;
+}
+
 /* Global compact nav remains active until the xl desktop breakpoint. */
 @media (max-width: 1279px) {
   :root {
