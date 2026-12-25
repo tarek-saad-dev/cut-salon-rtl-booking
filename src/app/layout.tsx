@@ -8,6 +8,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import SiteChrome from "@/components/SiteChrome";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { UtmCapture } from "@/components/analytics/UtmCapture";
 import BrandFonts from "@/components/BrandFonts";
 import {
   CAMPAIGN_ANNOUNCEMENT_BAR_HEIGHT_PX,
@@ -102,6 +103,7 @@ export default async function RootLayout({
       <body className={`${laxr.variable} antialiased`}>
         <BrandFonts />
         <GoogleAnalytics />
+        <UtmCapture />
         <Providers>
           <SiteChrome />
           {children}
