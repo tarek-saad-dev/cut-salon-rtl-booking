@@ -3,6 +3,8 @@ name: CUT CLUB Fun UI Switch
 # Turns the playful CUT CLUB look (Shanabo) on or off for customers by setting
 # CUT_CLUB_FUN_UI_ENABLED in the website's production .env.local, then restarts
 # the site through the deploy workflow. report only reads the current value.
+# The VPS deploy script restarts only for a new commit on main, so a switch made right
+# after a release of the same commit is picked up by the next release.
 on:
   workflow_dispatch:
     inputs:
@@ -96,6 +98,12 @@ jobs:
           [[ -n "$run_id" ]] || { echo "ERROR: the deploy run was not found after triggering it." >&2; exit 1; }
           echo "Deploy run: https://github.com/$REPO/actions/runs/$run_id"
           gh run watch "$run_id" --repo "$REPO" --interval 10 --exit-status
+          # deploy-cutclient restarts the site only for a new commit. On the same commit it says
+          # "Already active and healthy" and the running site keeps the old setting.
+          if gh run view "$run_id" --repo "$REPO" --log 2>/dev/null | grep -q "Already active and healthy"; then
+            echo "::error::The setting is saved, but the site was not restarted (same release). It takes effect with the next release of main."
+            exit 3
+          fi
 
       - name: Verify the site
         run: |
