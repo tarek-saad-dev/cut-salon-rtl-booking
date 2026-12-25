@@ -1,0 +1,47 @@
+name: Booking speed probe
+
+# Read only. Times the public booking API calls the /book flow makes (catalog bootstrap and
+# 14-day availability), cold then warm, from a GitHub runner. No bookings, holds or customer data.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Booking API origin'
+        required: true
+        default: 'https://ops.cutsaloon.com'
+      branch:
+        description: 'Branch code'
+        required: true
+        default: 'GLEEM'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.actor == 'tarek-saad-dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Time booking calls
+        env:
+          BASE: ${{ inputs.base }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -uo pipefail
+          [[ "$BASE" =~ ^https://[a-z0-9.-]+$ ]] || { echo "bad base" >&2; exit 1; }
+          [[ "$BRANCH" =~ ^[A-Z0-9_]{1,40}$ ]] || { echo "bad branch" >&2; exit 1; }
+          from=$(TZ=Africa/Cairo date +%F); to=$(TZ=Africa/Cairo date -d '+13 days' +%F)
+          fmt='status=%{http_code} ttfb=%{time_starttransfer}s total=%{time_total}s size=%{size_download}B\n'
+          for i in 1 2 3; do
+            printf 'bootstrap  #%s ' "$i"; curl -s -o /dev/null -w "$fmt" --max-time 40 "$BASE/api/public/booking/v2/bootstrap"
+          done
+          body="{\"fromBusinessDate\":\"$from\",\"toBusinessDate\":\"$to\",\"branchCode\":\"$BRANCH\"}"
+          for i in 1 2 3; do
+            printf 'availability #%s ' "$i"; curl -s -o /dev/null -w "$fmt" --max-time 40 -X POST -H 'Content-Type: application/json' -d "$body" "$BASE/api/public/booking/v2/availability"
+            sleep 2
+          done
+          for i in 1 2; do
+            printf 'services   #%s ' "$i"; curl -s -o /dev/null -w "$fmt" --max-time 40 "$BASE/api/public/booking/services?branchCode=$BRANCH"
+          done

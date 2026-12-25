@@ -95,6 +95,10 @@ export default async function RootLayout({
         } as CSSProperties
       }
     >
+      <head>
+        {/* Barber and service photos come from Cloudinary: open the connection early. */}
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="" />
+      </head>
       <body className={`${laxr.variable} antialiased`}>
         <BrandFonts />
         <GoogleAnalytics />

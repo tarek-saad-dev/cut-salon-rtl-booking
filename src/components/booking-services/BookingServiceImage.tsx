@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Scissors, Sparkles, Droplets, Paintbrush, HandHelping } from "lucide-react";
 import type { ServiceVisual, ServiceVisualKey } from "@/lib/booking/service-visuals";
+import { optimizeImageUrl } from "@/lib/images/optimizeImageUrl";
 
 const ICONS: Record<ServiceVisualKey, typeof Scissors> = {
   haircut: Scissors,
@@ -50,7 +51,7 @@ export default function BookingServiceImage({
     >
       {showImage ? (
         <Image
-          src={visual.image!}
+          src={optimizeImageUrl(visual.image, 320) ?? visual.image!}
           alt={alt}
           fill
           sizes={sizes}

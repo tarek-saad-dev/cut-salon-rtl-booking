@@ -267,6 +267,7 @@ export default function BookProfessionalsClient() {
                         <BarberPhoto
                           src={resolveBarberPhotoUrl(barber)}
                           name={name}
+                          size={44}
                           className="h-full w-full"
                           imgClassName="h-full w-full object-cover object-top"
                         />
