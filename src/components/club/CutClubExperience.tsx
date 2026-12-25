@@ -13,11 +13,8 @@ import RewardsMarketplace from "./RewardsMarketplace";
 import ReferralCodePanel from "./ReferralCodePanel";
 import ReferralTreePanel from "./ReferralTreePanel";
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
 import { ClubFunProvider, type ClubDemo } from "./fun/ClubFunContext";
-import FunWalletHero from "./fun/FunWalletHero";
-import TierPath from "./fun/TierPath";
-import { MascotSays } from "./fun/FunBits";
+import FunShell from "./fun/FunShell";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeft, ArrowUpRight, BriefcaseBusiness, CalendarDays, CheckCircle2,
@@ -166,16 +163,16 @@ function Stat({ title, value, unit, icon: Icon, detail }: {
     <p className="mt-3 text-xs text-[#a9988f]">{value === null ? "يظهر بعد التحقق من الحساب" : detail}</p>
   </article>;
 }
-function WalletScreen({ member, go, fun = false }: { member: VerifiedClubMember | null; go: (area: Area) => void; fun?: boolean }) {
+function WalletScreen({ member, go }: { member: VerifiedClubMember | null; go: (area: Area) => void }) {
   const vouchers = member?.ownedVouchers ?? null;
   const movements = member?.movements ?? null;
   const activeVoucherCount = vouchers === null ? null : numberOrNull(vouchers.filter(v => v.status === "active").length);
   return <>
-    {fun ? <FunWalletHero member={member} go={go} /> : <Head en="YOUR SPACE / WALLET" title="محفظتك. كل حاجة في مكانها."
-      subtitle="نقاطك، الرصيد الترويجي، القسائم وحركة المحفظة؛ من غير خلط Coins بالرصيد بالجنيه." />}
-    <div className={"grid items-stretch gap-5 " + (fun ? "" : "xl:grid-cols-[1.05fr_.95fr]")}>
+    <Head en="YOUR SPACE / WALLET" title="محفظتك. كل حاجة في مكانها."
+      subtitle="نقاطك، الرصيد الترويجي، القسائم وحركة المحفظة؛ من غير خلط Coins بالرصيد بالجنيه." />
+    <div className="grid items-stretch gap-5 xl:grid-cols-[1.05fr_.95fr]">
       <MemberCard member={member} />
-      <div className={fun ? "hidden" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-1"}>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
         <Stat title="CUT Coins" icon={Coins} value={numberOrNull(member?.coins)} unit="CC" detail="رصيد النقاط" />
         <Stat title="رصيد ترويجي" icon={Wallet} value={creditOrNull(member?.promoCreditMinor)} unit="EGP" detail="رصيد مستقل عن CUT Coins" />
         {member?.gems && <Stat title="جواهر" icon={Gem} value={numberOrNull(member.gems.balance)} detail={nextTierLine(member.gems)} />}
@@ -209,10 +206,10 @@ function WalletScreen({ member, go, fun = false }: { member: VerifiedClubMember 
     <p className="sr-only" aria-live="polite">عدد القسائم المتاحة {activeVoucherCount ?? "غير متاح"}</p>
   </>;
 }
-function HomeScreen({ member, go, fun = false }: { member: VerifiedClubMember | null; go: (area: Area) => void; fun?: boolean }) {
+function HomeScreen({ member, go }: { member: VerifiedClubMember | null; go: (area: Area) => void }) {
   return <>
-    {fun ? <FunWalletHero member={member} go={go} /> : <Head en="CUT CLUB / YOUR HOME" title="كل زيارة ليها قيمة."
-      subtitle="هنا نقطة البداية: بطاقة العضوية، محفظتك، زياراتك، وكل اللي يخص تجربتك في CUT Salon." />}
+    <Head en="CUT CLUB / YOUR HOME" title="كل زيارة ليها قيمة."
+      subtitle="هنا نقطة البداية: بطاقة العضوية، محفظتك، زياراتك، وكل اللي يخص تجربتك في CUT Salon." />
     <div className="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
       <MemberCard member={member} />
       <section className={surface}>
@@ -222,7 +219,7 @@ function HomeScreen({ member, go, fun = false }: { member: VerifiedClubMember | 
         <a href="/book" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#eaddcc] px-5 text-sm font-bold text-[#381321] hover:bg-white">احجز زيارتك <ArrowLeft className="h-4 w-4" aria-hidden="true" /></a>
       </section>
     </div>
-    <div className={"mt-5 grid gap-4 " + (fun ? "hidden" : member?.gems ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
+    <div className={"mt-5 grid gap-4 " + (member?.gems ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
       <Stat title="CUT Coins" value={numberOrNull(member?.coins)} unit="CC" icon={Coins} detail="رصيدك الحالي" />
       {member?.gems && <Stat title="جواهر" value={numberOrNull(member.gems.balance)} icon={Gem} detail={nextTierLine(member.gems)} />}
       <Stat title="القسائم المملوكة" value={member?.ownedVouchers ? numberOrNull(member.ownedVouchers.length) : null} icon={Ticket} detail="جميع الحالات" />
@@ -247,19 +244,12 @@ function HomeScreen({ member, go, fun = false }: { member: VerifiedClubMember | 
 }
 
 function RewardsScreen(){return <RewardsMarketplace/>;}
-function MembershipsScreen({ member, fun = false }: { member: VerifiedClubMember | null; fun?: boolean }) {
+function MembershipsScreen({ member }: { member: VerifiedClubMember | null }) {
   const gems = member?.gems ?? null;
   return <>
     <Head en="CUT CLUB / MEMBERSHIP" title="عضوية على مقاسك"
       subtitle="المستوى بيعلى بالجواهر: جوهرة مع كل صاحب يجي بكودك ويدفع أول فاتورة." />
-    {fun && <div className="mb-6 space-y-4">
-      <MascotSays mood={gems?.nextTier ? "wink" : "happy"} size={88}>
-        {gems ? (gems.nextTier ? `انت هنا! ${gems.nextTier.gemsNeeded} ${gemsWord(gems.nextTier.gemsNeeded)} كمان وتوصل ${gems.nextTier.name}.` : "وصلت للقمة. شنبو فخور بيك!")
-          : "كل جوهرة خطوة على الطريق. أول صاحب يجي بكودك يحطك على أول خطوة."}
-      </MascotSays>
-      <TierPath tiers={GEM_TIER_LADDER} gems={gems ? gems.balance : null} />
-    </div>}
-    <div className={"grid gap-4 md:grid-cols-3" + (fun ? " sr-only" : "")}>
+    <div className="grid gap-4 md:grid-cols-3">
       {GEM_TIER_LADDER.map(tier => {
         const reached = gems ? gems.balance >= tier.minGems : false;
         const current = gems?.tierCode === tier.code;
@@ -305,11 +295,10 @@ function MembershipsScreen({ member, fun = false }: { member: VerifiedClubMember
     </div>
   </>;
 }
-function ChallengesScreen({ fun = false }: { fun?: boolean }) {
+function ChallengesScreen() {
   return <>
     <Head en="CUT CLUB / YOUR JOURNEY" title="كل زيارة بتقرّبك"
       subtitle="تحديات مرتبطة بالزيارات الفعلية والعناية، مش مجرد أرقام أو مكافآت غير مستحقة." />
-    {fun && <div className="mb-6"><MascotSays mood="wow" size={88}>شنبو بيحضّرلك تحديات حلوة. أول ما تفتح هتلاقيها هنا!</MascotSays></div>}
     <div className="grid gap-4 sm:grid-cols-2">
       {([
         { title: "رحلة الزيارات", desc: "تقدّمك في الزيارات المكتملة والمؤهلة", icon: Scissors },
@@ -321,12 +310,12 @@ function ChallengesScreen({ fun = false }: { fun?: boolean }) {
     </div>
   </>;
 }
-function ReferralsScreen({ fun = false }: { fun?: boolean }) {
+function ReferralsScreen() {
   return <>
     <Head en="CUT CLUB / INVITE" title="شارك تجربة CUT"
       subtitle="ادعُ أصحابك بكودك، وكل صاحب يدفع أول فاتورة بيحسب لك." />
     <div className={surface}>
-      <CardTitle icon={Users}>{fun ? "جيب صحابك، وخدوا انتو الاتنين" : "دعواتك وإحالاتك"}</CardTitle>
+      <CardTitle icon={Users}>دعواتك وإحالاتك</CardTitle>
       <ReferralCodePanel />
       <ReferralTreePanel />
       <a href="/book" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#e4c1a6] underline underline-offset-4">احجز زيارتك القادمة <ArrowUpRight className="h-4 w-4" /></a>
@@ -383,15 +372,18 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   };
   const selected = nav.find(item => item.id === area) ?? nav[1];
   let content: ReactNode;
-  if (area === "wallet") content = <WalletScreen member={member} go={navigate} fun={funUi} />;
-  else if (area === "home") content = <HomeScreen member={member} go={funUi ? navigate : setArea} fun={funUi} />;
+  if (funUi) return <ClubFunProvider enabled demo={demo}>
+    <FunShell member={member} initialArea={initialArea} privateMode={privateMode} tiers={GEM_TIER_LADDER} demo={!!demo} />
+  </ClubFunProvider>;
+  if (area === "wallet") content = <WalletScreen member={member} go={navigate} />;
+  else if (area === "home") content = <HomeScreen member={member} go={setArea} />;
   else if (area === "rewards") content = <RewardsScreen />;
-  else if (area === "memberships") content = <MembershipsScreen member={member} fun={funUi} />;
-  else if (area === "challenges") content = <ChallengesScreen fun={funUi} />;
-  else if (area === "referrals") content = <ReferralsScreen fun={funUi} />;
+  else if (area === "memberships") content = <MembershipsScreen member={member} />;
+  else if (area === "challenges") content = <ChallengesScreen />;
+  else if (area === "referrals") content = <ReferralsScreen />;
   else content = <ProfileScreen member={member} />;
 
-  return <ClubFunProvider enabled={funUi} demo={demo}><div dir="rtl" lang="ar" data-testid="cut-club-experience" data-fun-ui={funUi ? "on" : "off"}
+  return <div dir="rtl" lang="ar" data-testid="cut-club-experience" data-fun-ui="off"
     className="relative min-h-dvh bg-[#0d0a0e] font-body text-[#fff8f0] selection:bg-[#c9a58b]/30">
     <a href="#cut-club-content" className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-3 focus:z-[70] focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-black">انتقل لمحتوى CUT CLUB</a>
     <div className="mx-auto flex min-h-dvh max-w-[1800px]">
@@ -423,7 +415,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
           <div className="flex items-center gap-2">
             <a href="/prices" className="hidden min-h-10 items-center rounded-xl border border-[#c8a990]/30 px-4 text-xs font-bold text-[#dcc2ae] hover:bg-white/5 sm:inline-flex">الأسعار</a>
             <a href="/book" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ebd7c1] px-4 text-sm font-bold text-[#30151c] hover:bg-white"><CalendarDays className="h-4 w-4" aria-hidden="true" /> احجز الآن</a>
-            {member && !demo && <CutClubLogout />}
+            {member && <CutClubLogout />}
           </div>
         </header>
         <nav aria-label="الوصول السريع" className="flex gap-2 overflow-x-auto px-5 pt-4 md:px-8 lg:px-10">
@@ -452,16 +444,10 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
           return <button type="button" key={id} aria-label={item.title} aria-current={active ? "page" : undefined} onClick={() => setArea(id)}
             className={"flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#edcfb5] " +
               (active ? "text-[#f1d3b8]" : "text-[#a99a91]")}>
-            {funUi
-              ? <span className="relative grid h-8 w-12 place-items-center">
-                {active && <motion.span layoutId="club-fun-nav-pill" aria-hidden="true" className="absolute inset-0 rounded-full bg-[#f2c46d]/20 ring-2 ring-[#f2c46d]/50"
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }} />}
-                <Icon aria-hidden="true" className={"relative h-5 w-5 transition-transform " + (active ? "scale-110 text-[#ffe3b0]" : "")} />
-              </span>
-              : <Icon aria-hidden="true" className="h-5 w-5" />}{item.title}
+            <Icon aria-hidden="true" className="h-5 w-5" />{item.title}
           </button>;
         })}
       </div>
     </nav>
-  </div></ClubFunProvider>;
+  </div>;
 }

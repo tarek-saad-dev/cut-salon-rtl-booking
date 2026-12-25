@@ -82,3 +82,39 @@ export function lineOfTheDay(lines: readonly string[], seed = new Date()): strin
   const day = Math.floor(seed.getTime() / 86_400_000);
   return lines[((day % lines.length) + lines.length) % lines.length];
 }
+
+/** A panel that slides up from the bottom for one decision, above the tab bar and the phone's home bar. */
+export function BottomSheet({ open, title, onClose, children, testId }: {
+  open: boolean; title: string; onClose: () => void; children: ReactNode; testId?: string;
+}) {
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    ref.current?.querySelector<HTMLElement>("button")?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return <div className="fixed inset-0 z-[85] flex items-end justify-center [touch-action:manipulation]" data-testid={testId}>
+    <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute inset-0 bg-black/70" />
+    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={title} dir="rtl"
+      initial={reduced ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      className="relative w-full max-w-[560px] rounded-t-[28px] border-t-2 border-[#ffffff1a] bg-[#1d1319] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
+      <span aria-hidden="true" className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-white/20" />
+      <p className="mb-3 text-[19px] font-black text-[#fff6ea]">{title}</p>
+      {children}
+    </motion.div>
+  </div>;
+}
+
+/** A quiet "more" row that opens in place, so details stay out of the way until asked for. */
+export function More({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
+  return <details className="group rounded-2xl border-2 border-[#ffffff14] bg-[#1d1319]" data-testid={testId}>
+    <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-bold text-[#f3dcc6] [touch-action:manipulation] [&::-webkit-details-marker]:hidden">
+      {title}<span aria-hidden="true" className="text-xl transition-transform group-open:rotate-180">⌄</span>
+    </summary>
+    <div className="px-4 pb-4">{children}</div>
+  </details>;
+}

@@ -1,11 +1,27 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const shots = "test-results/cut-club-fun/shots/";
+const iphone = { width: 390, height: 844 };
+const small = { width: 375, height: 667 };
+
 async function noOverflow(page: Page) {
   const delta = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(delta).toBeLessThanOrEqual(2);
+  expect(delta).toBeLessThanOrEqual(1);
 }
-const phone = { width: 390, height: 844 };
+/** Scrolled to the bottom, the last button or link sits fully above the fixed tab bar. */
+async function nothingUnderTabBar(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(250);
+  const gap = await page.evaluate(() => {
+    const bar = document.querySelector('nav[aria-label="CUT CLUB الموبايل"]') as HTMLElement | null;
+    const main = document.getElementById("cut-club-content");
+    if (!bar || !main || getComputedStyle(bar).display === "none") return 999;
+    const els = Array.from(main.querySelectorAll("button, a")).filter(e => (e as HTMLElement).offsetParent);
+    const last = els[els.length - 1] as HTMLElement | undefined;
+    return last ? bar.getBoundingClientRect().top - last.getBoundingClientRect().bottom : 999;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+}
 
 let calls: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -15,68 +31,94 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => { expect(calls).toEqual([]); });
 
-for (const area of ["wallet", "memberships", "referrals", "challenges"] as const) {
-  test("preview " + area + " on a phone", async ({ page }) => {
-    await page.setViewportSize(phone);
-    await page.goto("/club/preview?area=" + area);
+for (const area of ["home", "wallet", "memberships", "challenges", "profile"] as const) {
+  test("preview " + area + " on an iPhone", async ({ page }) => {
+    await page.setViewportSize(iphone);
+    await page.goto("/club/preview" + (area === "home" ? "" : "?area=" + area));
     await expect(page.locator('[data-fun-ui="on"]')).toBeVisible();
-    await expect(page.getByTestId("shanabo").first()).toBeVisible();
-    await page.waitForTimeout(1800);
+    await expect(page.locator("[data-global-mobile-nav]")).toHaveCount(1);
+    await page.waitForTimeout(1500);
     await noOverflow(page);
-    await page.screenshot({ path: shots + "phone-" + area + ".png", fullPage: true });
+    await page.screenshot({ path: shots + "iphone-" + area + ".png" });
+    await page.screenshot({ path: shots + "iphone-" + area + "-full.png", fullPage: true });
+    await nothingUnderTabBar(page);
   });
 }
 
-test("preview store and mystery box reveal on a phone", async ({ page }) => {
+test("home fits a small iPhone and a tap never zooms", async ({ page }) => {
+  await page.setViewportSize(small);
+  await page.goto("/club/preview");
+  await page.waitForTimeout(1200);
+  await noOverflow(page);
+  await page.screenshot({ path: shots + "small-iphone-home.png" });
+  const share = page.getByTestId("club-share-whatsapp");
+  const before = await share.boundingBox();
+  await page.getByTestId("club-code-ticket").dblclick();
+  const after = await share.boundingBox();
+  expect(after?.width).toBe(before?.width);
+  expect(after?.height).toBe(before?.height);
+  const touchAction = await page.evaluate(() => getComputedStyle(document.querySelector('[data-fun-ui="on"]')!).touchAction);
+  expect(touchAction).toBe("manipulation");
+  await nothingUnderTabBar(page);
+});
+
+test("tapping a glowing seed opens the send-your-code sheet", async ({ page }) => {
+  await page.setViewportSize(iphone);
+  await page.goto("/club/preview");
+  await page.getByTestId("club-seed").first().click();
+  await expect(page.getByTestId("club-share-sheet")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: shots + "iphone-share-sheet.png" });
+});
+
+test("rewards: box, confirm, reveal frames, store and a purchase", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.999; });
-  await page.setViewportSize(phone);
+  await page.setViewportSize(iphone);
   await page.goto("/club/preview?area=rewards");
   await expect(page.getByTestId("mystery-box")).toBeVisible();
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(800);
   await noOverflow(page);
-  await page.screenshot({ path: shots + "phone-rewards.png", fullPage: true });
-  await page.getByRole("button", { name: /افتح بـ/ }).click();
+  await page.screenshot({ path: shots + "iphone-rewards-box.png" });
+  await page.getByTestId("club-open-box").click();
+  await expect(page.getByTestId("club-confirm-sheet")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: shots + "iphone-box-confirm.png" });
   await page.getByRole("button", { name: "افتح الصندوق" }).click();
-  await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "shaking");
-  // Frames of the whole opening, for an animated preview.
   for (let i = 0; i < 30; i++) {
     await page.screenshot({ path: shots + "frames/box-" + String(i).padStart(2, "0") + ".jpg", type: "jpeg", quality: 70, scale: "css" });
     await page.waitForTimeout(90);
   }
   await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "revealed", { timeout: 5000 });
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: shots + "phone-box-revealed.png" });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: shots + "iphone-box-revealed.png" });
   await page.getByRole("button", { name: "حلو! تمام" }).click();
-  await expect(page.getByTestId("club-box-reveal")).toHaveCount(0);
-  await page.getByRole("button", { name: /اشتري بـ/ }).first().click();
-  await page.getByRole("button", { name: "تأكيد الشراء" }).click();
+  await page.getByRole("tab", { name: "المتجر" }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: shots + "iphone-store.png" });
+  await nothingUnderTabBar(page);
+  await page.getByRole("button", { name: "اختار" }).first().click();
+  await expect(page.getByTestId("club-confirm-sheet")).toBeVisible();
+  await page.getByRole("button", { name: "اشتري" }).click();
   await expect(page.getByTestId("club-celebration")).toBeVisible();
   await page.waitForTimeout(700);
-  await page.screenshot({ path: shots + "phone-reward-bought.png" });
+  await page.screenshot({ path: shots + "iphone-reward-bought.png" });
 });
 
-test("preview wallet and store on a desktop, and the old look for comparison", async ({ page }) => {
+test("desktop keeps the site's top bar and one centered column", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/club/preview?area=wallet");
-  await page.waitForTimeout(1800);
+  await page.goto("/club/preview");
+  await page.waitForTimeout(1500);
   await noOverflow(page);
-  await page.screenshot({ path: shots + "desktop-wallet.png" });
-  await page.goto("/club/preview?area=rewards");
-  await page.waitForTimeout(1800);
-  await page.screenshot({ path: shots + "desktop-rewards.png", fullPage: true });
-  await page.setViewportSize(phone);
-  await page.goto("/club/preview?area=wallet&look=old");
-  await expect(page.locator('[data-fun-ui="off"]')).toBeVisible();
-  await page.screenshot({ path: shots + "phone-wallet-old-look.png", fullPage: true });
+  await page.screenshot({ path: shots + "desktop-home.png" });
 });
 
-test("preview respects reduced motion", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "reduce", viewport: phone, baseURL: "http://127.0.0.1:3101" });
+test("reduced motion: the prize shows with no confetti", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: iphone, baseURL: "http://127.0.0.1:3101" });
   const page = await context.newPage();
   await page.goto("/club/preview?area=rewards");
-  await page.getByRole("button", { name: /افتح بـ/ }).click();
+  await page.getByTestId("club-open-box").click();
   await page.getByRole("button", { name: "افتح الصندوق" }).click();
-  await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "revealed");
+  await expect(page.getByTestId("club-box-reveal")).toHaveAttribute("data-phase", "revealed", { timeout: 5000 });
   await expect(page.getByTestId("club-confetti")).toHaveCount(0);
   await context.close();
 });
