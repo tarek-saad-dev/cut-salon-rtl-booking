@@ -95,7 +95,7 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
             <p className="mt-2 text-xl font-black leading-[1.5] text-white" data-testid="club-box-prize" aria-label={result.prizeNameAr}>
               {(prizeEffect(result) === "مجانًا" ? "" : "على ") + prizeParts({ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }).service}</p>
             <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.</p>
-            <p className="mt-1 text-xs text-[#a99592]">دفعت {coins(result.coinsCharged)} CC، ورصيدك دلوقتي {coins(result.balanceAfter)} CC.</p>
+            <p className="mt-1 text-xs text-[#a99592]">دفعت {coins(result.coinsCharged)} كوين، ورصيدك دلوقتي {coins(result.balanceAfter)} كوين.</p>
           </motion.div>
           <div className="mt-3 flex justify-center"><Shanabo mood="happy" size={92} /></div>
           <div className="mt-2 flex flex-col gap-3">

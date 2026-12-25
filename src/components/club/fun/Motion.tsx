@@ -41,3 +41,15 @@ export function HopCoin({ className = "h-5 w-5 text-[#f5c451]" }: { className?: 
     <Coins className={className} />
   </motion.span>;
 }
+
+const ar = (n: number) => n.toLocaleString("ar-EG");
+/** A price as icons and bold numbers: "🪙 ٤٠ + 💎 ١", never a line of plain words. */
+export function Price({ coins = 0, gems = 0, size = "md" }: { coins?: number; gems?: number; size?: "md" | "lg" }) {
+  const n = size === "lg" ? "text-[30px]" : "text-[17px]";
+  const i = size === "lg" ? "h-7 w-7" : "h-[18px] w-[18px]";
+  return <span className="inline-flex items-center gap-2 font-black leading-none" data-testid="club-price">
+    {coins > 0 && <span className="inline-flex items-center gap-1 text-[#ffe3b0]"><Coins className={i + " text-[#f5c451]"} aria-hidden="true" /><span className={n}>{ar(coins)}</span><span className="sr-only">كوين</span></span>}
+    {coins > 0 && gems > 0 && <span className="text-[#a99592]" aria-hidden="true">+</span>}
+    {gems > 0 && <span className="inline-flex items-center gap-1 text-[#e2ccff]"><Gem className={i + " text-[#d1b3ff]"} aria-hidden="true" /><span className={n}>{ar(gems)}</span><span className="sr-only">{gems === 1 ? "جوهرة" : "جواهر"}</span></span>}
+  </span>;
+}

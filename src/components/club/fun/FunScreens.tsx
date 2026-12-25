@@ -17,7 +17,7 @@ import Celebration from "./Celebration";
 import { BottomSheet, CountUp, MascotSays, More, XpBar } from "./FunBits";
 import { btnGold, btnGoldSm, btnGhostBig, btnShare } from "./ClubFunContext";
 import PrizeOrbit, { Percent3D } from "./PrizeOrbit";
-import { HopCoin, Settle, SpinGem } from "./Motion";
+import { HopCoin, Price, Settle, SpinGem } from "./Motion";
 import { useVoucherPin, VoucherTicket } from "./VoucherPin";
 import { buyReward, coinsWord, gemsWordN, newKey, openBox, useCatalog, type Bought } from "./useClubData";
 import { chanceLabel, coins, gemsOf, prizeEffect, type BoxResult, type MysteryBox, type Reward } from "../rewardLabels";
@@ -88,6 +88,7 @@ export function FunRewards({ go }: { go: Go }) {
   const [odds, setOdds] = useState(false);
   const [reveal, setReveal] = useState<{ phase: "shaking" | "revealed"; result: BoxResult | null; box: MysteryBox } | null>(null);
   const [bought, setBought] = useState<Bought | null>(null);
+  const [boughtItem, setBoughtItem] = useState<Reward | null>(null);
   const pin = useVoucherPin();
   const balance = catalog?.balance ?? null;
   const gemBalance = typeof catalog?.gemBalance === "number" ? catalog.gemBalance : null;
@@ -114,7 +115,7 @@ export function FunRewards({ go }: { go: Go }) {
     const r = await buyReward(item, key, catalog, demo);
     setBusy(false); setConfirm(null);
     if (r.ok) {
-      setBought(r.value);
+      setBought(r.value); setBoughtItem(item);
       pin.add({ title: r.value.nameAr, expiresAfterDays: r.value.expiresAfterDays });
       if (demo) setCatalog(c => c && { ...c, balance: r.value.balanceAfter, gemBalance: typeof c.gemBalance === "number" ? Math.max(0, c.gemBalance - r.value.gemsCharged) : c.gemBalance });
       else refresh();
@@ -170,7 +171,7 @@ export function FunRewards({ go }: { go: Go }) {
               {off ? <Percent3D prize={{ nameAr: it.nameAr, kind: "DISCOUNT_PERCENT", discountPercent: it.discountPercent ?? null }} size={24} /> : <Gift className="h-8 w-8 text-[#2a1606]" aria-hidden="true" />}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-black leading-6 text-[#fff6ea]">{it.nameAr}</span>
-              <span className="mt-0.5 block text-[14px] text-[#d8c0ad]">{priceText(it)}</span>
+              <span className="mt-1.5 block"><Price coins={it.priceCoins} gems={gemsOf(it)} /></span>
             </span>
             {why || !catalog?.purchaseEnabled || !it.purchaseAvailable
               ? <span className="shrink-0 text-[13px] font-bold text-[#a99592]">{why ?? "قريب"}</span>
@@ -181,11 +182,15 @@ export function FunRewards({ go }: { go: Go }) {
 
     <BottomSheet open={!!confirm} title={confirm?.kind === "box" ? "تفتح الصندوق؟" : confirm?.kind === "item" ? confirm.item.nameAr : ""} onClose={() => !busy && setConfirm(null)} testId="club-confirm-sheet">
       {confirm?.kind === "box" && <div className="space-y-4">
+        <div className="flex items-center justify-between rounded-2xl bg-[#140c11] px-4 py-4">
+          <span className="text-[14px] font-bold text-[#d8c0ad]">السعر</span><Price coins={confirm.box.priceCoins} size="lg" /></div>
         <p className={sub}>هتدفع {coinsWord(confirm.box.priceCoins)}{balance !== null && `، ورصيدك هيبقى ${coinsWord(Math.max(0, balance - confirm.box.priceCoins))}`}. الجايزة بتتحدد لما تفتح.</p>
         <button type="button" disabled={busy} onClick={() => doOpen(confirm.box, confirm.key)} className={btnGold + " w-full"}>افتح الصندوق</button>
         <button type="button" disabled={busy} onClick={() => setConfirm(null)} className={btnGhostBig + " w-full"}>مش دلوقتي</button>
       </div>}
       {confirm?.kind === "item" && <div className="space-y-4">
+        <div className="flex items-center justify-between rounded-2xl bg-[#140c11] px-4 py-4">
+          <span className="text-[14px] font-bold text-[#d8c0ad]">السعر</span><Price coins={confirm.item.priceCoins} gems={gemsOf(confirm.item)} size="lg" /></div>
         <p className={sub}>{confirm.item.kind === "DISCOUNT_PERCENT" && typeof confirm.item.discountPercent === "number" ? `خصم ${confirm.item.discountPercent}% على الخدمة` : "الخدمة ببلاش"}
           {confirm.item.expiresAfterDays !== null && `، والقسيمة صالحة ${confirm.item.expiresAfterDays} يوم`}. هتدفع {priceText(confirm.item)}
           {balance !== null && confirm.item.priceCoins > 0 && `، ورصيدك هيبقى ${coinsWord(Math.max(0, balance - confirm.item.priceCoins))}`}.</p>
@@ -198,6 +203,7 @@ export function FunRewards({ go }: { go: Go }) {
       againLabel={reveal ? `افتح كمان بـ ${coinsWord(reveal.box.priceCoins)}` : ""}
       onClose={() => setReveal(null)} onAgain={() => { const b = reveal?.box; setReveal(null); if (b) setConfirm({ kind: "box", box: b, key: newKey() }); }} />
     <Celebration open={!!bought} title={bought ? `${bought.nameAr} بقت بتاعتك!` : ""} onClose={() => setBought(null)} closeLabel="يا سلام">
+      {boughtItem && <div className="flex justify-center pb-1"><Percent3D prize={{ nameAr: boughtItem.nameAr, kind: boughtItem.kind === "DISCOUNT_PERCENT" ? "DISCOUNT_PERCENT" : "FREE_SERVICE", discountPercent: boughtItem.discountPercent ?? null }} size={54} /></div>}
       <p>القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.</p>
       {bought && <button type="button" onClick={() => { setBought(null); go("wallet"); }} className="mt-1 h-11 text-[15px] font-bold underline underline-offset-4">شوف قسايمي</button>}
     </Celebration>
@@ -257,7 +263,9 @@ export function FunWallet({ member, go }: { member: VerifiedClubMember | null; g
 export function FunTier({ member, tiers }: { member: VerifiedClubMember | null; tiers: readonly PathTier[] }) {
   const gems = member?.gems ?? null;
   return <div className="space-y-4" data-testid="club-fun-tier">
-    <Settle order={0}><h1 className={title}>مستواك{gems ? `: ${gems.tierName}` : ""}</h1></Settle>
+    <Settle order={0} className="flex items-center justify-between gap-3"><h1 className={title}>مستواك{gems ? `: ${gems.tierName}` : ""}</h1>
+      {gems && <span className="inline-flex items-center gap-2 rounded-full bg-[#2c1d3f] px-4 py-2 ring-2 ring-[#b98cff]/40">
+        <SpinGem className="h-6 w-6 text-[#d1b3ff]" /><span className="text-[22px] font-black leading-none text-[#efe3ff]"><CountUp value={gems.balance} /></span></span>}</Settle>
     <Settle order={1}><MascotSays mood={gems?.nextTier ? "wink" : "happy"} size={84}>
       {gems ? (gems.nextTier ? `${gemsWordN(gems.nextTier.gemsNeeded)} كمان وتوصل ${gems.nextTier.name}.` : "وصلت للقمة!") : "كل صاحب يجي بكودك بيديك جوهرة."}
     </MascotSays></Settle>
