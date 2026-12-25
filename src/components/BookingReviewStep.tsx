@@ -55,6 +55,8 @@ export interface BookingReviewStepProps {
   serviceLines: Array<{ name: string; durationLabel?: string; priceLabel?: ReactNode }>;
   /** Small line under the time, for example "after midnight". */
   appointmentNote?: string;
+  /** Shown under the service lines, for example gifts from this month's offers. */
+  serviceExtra?: ReactNode;
   appointmentDateLabel: string;
   appointmentTimeLabel: string;
   customerName: string;
@@ -81,6 +83,7 @@ export default function BookingReviewStep({
   appointmentDateLabel,
   appointmentTimeLabel,
   appointmentNote,
+  serviceExtra,
   customerName,
   customerPhone,
   totalDurationLabel,
@@ -150,6 +153,7 @@ export default function BookingReviewStep({
                 </li>
               ))}
             </ul>
+            {serviceExtra}
           </ReviewRow>
 
           <div className="space-y-2 border-t border-dashed border-[var(--booking-border)] py-3.5">

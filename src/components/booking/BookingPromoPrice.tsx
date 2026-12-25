@@ -10,7 +10,8 @@
 import { applyBookingPricePromo } from "@/lib/booking/bookingPricePromo";
 import { useBookingPricePromo } from "@/context/BookingPricePromoContext";
 import { useMemberPricing } from "@/context/MemberPricingContext";
-import { Ticket } from "lucide-react";
+import { Gift, Sparkles, Ticket } from "lucide-react";
+import { bestPriceOffer, giftOffersFor, offerUnitPrice } from "@/lib/booking/bookingOffers";
 import { bestPerkFor, perkPrice } from "@/lib/club/bookingQuoteContract";
 
 type BookingPromoPriceProps = {
@@ -45,6 +46,52 @@ export default function BookingPromoPrice({
   const perk = Number.isSafeInteger(sid) && sid > 0 ? bestPerkFor(usable, sid) : null;
   const totalQuote = memberTotal && member.quote && member.quote.subtotal === Math.round(amount) && member.quote.discount > 0
     ? member.quote : null;
+  // Monthly offer on this service, used when it beats the member's own voucher (the cashier takes the best one).
+  const offer = Number.isSafeInteger(sid) && sid > 0 ? bestPriceOffer(member.offers, sid, amount) : null;
+  const offerPay = offer ? offerUnitPrice(amount, offer) : null;
+  const perkPay = perk ? perkPrice(amount, perk).pay : null;
+  const useOffer = offer != null && offerPay != null && (perkPay == null || offerPay < perkPay);
+  const gift = Number.isSafeInteger(sid) && sid > 0 ? giftOffersFor(member.offers, [sid])[0] ?? null : null;
+  const giftBadge = showLabel && gift ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#e3f1e6] px-2 py-0.5 text-[10.5px] font-bold text-[#1f5e33]" data-booking-offer-gift={gift.id}>
+      <Gift className="h-3 w-3" aria-hidden="true" />
+      {`معاها هدية: ${gift.giftNameAr ?? "خدمة مجانية"}`}
+    </span>
+  ) : null;
+  // Visitors without a member quote: the total takes the offers on the same selection.
+  const offerTotal = memberTotal && !totalQuote && member.offersDiscount > 0 && member.selectionSubtotal === Math.round(amount)
+    ? { subtotal: member.selectionSubtotal, total: member.selectionSubtotal - member.offersDiscount, discount: member.offersDiscount }
+    : null;
+
+  if (useOffer && offer && offerPay != null && offerPay < Math.round(amount)) {
+    return (
+      <span className="inline-flex flex-col items-end gap-0.5" data-booking-offer={offer.id}>
+        <span className={className}>
+          <span className={strikeClassName}>{formatPrice(Math.round(amount))}</span>
+          <span className="font-black text-[#9a6b12]">{formatPrice(offerPay)}</span>
+        </span>
+        {showLabel ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#f6e3b4] px-2 py-0.5 text-[10.5px] font-bold text-[#6b4a0c]">
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
+            {offer.titleAr}
+          </span>
+        ) : null}
+        {giftBadge}
+      </span>
+    );
+  }
+
+  if (offerTotal) {
+    return (
+      <span className="inline-flex flex-col items-end gap-0.5" data-booking-offer="total">
+        <span className={className}>
+          <span className={strikeClassName}>{formatPrice(offerTotal.subtotal)}</span>
+          <span className="font-black text-[#9a6b12]">{formatPrice(offerTotal.total)}</span>
+        </span>
+        <span className="text-[10.5px] font-bold text-[#6b4a0c]">وفّرت {formatPrice(offerTotal.discount)}</span>
+      </span>
+    );
+  }
 
   if (perk || totalQuote) {
     const view = totalQuote
@@ -73,6 +120,14 @@ export default function BookingPromoPrice({
 
   const { list, pay, showStrike } = applyBookingPricePromo(amount, promo);
   if (!showStrike) {
+    if (giftBadge) {
+      return (
+        <span className="inline-flex flex-col items-end gap-0.5">
+          <span className={payClassName}>{formatPrice(list)}</span>
+          {giftBadge}
+        </span>
+      );
+    }
     return <span className={payClassName}>{formatPrice(list)}</span>;
   }
   return (
