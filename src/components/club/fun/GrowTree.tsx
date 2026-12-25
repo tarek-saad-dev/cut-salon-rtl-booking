@@ -28,8 +28,12 @@ export function Plant({ stage, size = 150 }: { stage: number; size?: number }) {
         <ellipse cx="92" cy={118 - stem * 0.75} rx="13" ry="7" fill={LEAF} transform={`rotate(30 92 ${118 - stem * 0.75})`} />
       </>}
       {s >= 2 && <ellipse cx="66" cy={116 - stem * 0.95} rx="14" ry="8" fill={LEAF} transform={`rotate(-25 66 ${116 - stem * 0.95})`} />}
-      {s >= 3 && <circle cx="80" cy={112 - stem} r={s === 3 ? 22 : 34} fill={LEAF} />}
-      {s >= 3 && <circle cx={s === 3 ? 70 : 64} cy={106 - stem} r={s === 3 ? 7 : 10} fill="#8fe3a6" opacity=".8" />}
+      {s >= 3 && <g fill={LEAF}>
+        <circle cx={80 - (s === 3 ? 14 : 22)} cy={118 - stem} r={s === 3 ? 14 : 20} />
+        <circle cx={80 + (s === 3 ? 14 : 22)} cy={118 - stem} r={s === 3 ? 14 : 20} />
+        <circle cx="80" cy={106 - stem} r={s === 3 ? 18 : 26} />
+      </g>}
+      {s >= 3 && <circle cx={s === 3 ? 72 : 66} cy={100 - stem} r={s === 3 ? 6 : 9} fill="#8fe3a6" opacity=".8" />}
       {s === 4 && <>
         <circle cx="58" cy="44" r="5" fill="#f5c451" /><circle cx="100" cy="36" r="5" fill="#f5c451" /><circle cx="88" cy="58" r="4" fill="#e8798a" />
       </>}

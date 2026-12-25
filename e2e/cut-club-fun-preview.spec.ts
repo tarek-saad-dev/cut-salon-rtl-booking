@@ -16,7 +16,8 @@ async function nothingUnderTabBar(page: Page) {
     const bar = document.querySelector('nav[aria-label="CUT CLUB الموبايل"]') as HTMLElement | null;
     const main = document.getElementById("cut-club-content");
     if (!bar || !main || getComputedStyle(bar).display === "none") return 999;
-    const els = Array.from(main.querySelectorAll("button, a")).filter(e => (e as HTMLElement).offsetParent);
+    const els = Array.from(main.querySelectorAll("button, a, summary"))
+      .filter(e => (e as HTMLElement).offsetParent && !e.parentElement?.closest("details:not([open])"));
     const last = els[els.length - 1] as HTMLElement | undefined;
     return last ? bar.getBoundingClientRect().top - last.getBoundingClientRect().bottom : 999;
   });
@@ -76,7 +77,7 @@ test("rewards: box, confirm, reveal frames, store and a purchase", async ({ page
   await page.setViewportSize(iphone);
   await page.goto("/club/preview?area=rewards");
   await expect(page.getByTestId("mystery-box")).toBeVisible();
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1600);
   await noOverflow(page);
   await page.screenshot({ path: shots + "iphone-rewards-box.png" });
   await page.getByTestId("club-open-box").click();
