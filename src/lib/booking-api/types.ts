@@ -303,6 +303,16 @@ export interface BookingCreateRequest {
   /** Groom package booking — must match the plan that issued planToken. */
   packageId?: number;
   addonProIds?: number[];
+  /**
+   * Booking source captured from the landing link (utm_*), kept 30 days.
+   * Absent when the visitor arrived without utm parameters.
+   */
+  utm?: {
+    source?: string | null;
+    medium?: string | null;
+    campaign?: string | null;
+    content?: string | null;
+  };
 }
 
 export interface BookingCreateResponse {
