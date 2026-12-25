@@ -1,5 +1,6 @@
 "use client";
 
+import BookingContactAuth from "@/components/book/BookingContactAuth";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MapPin, Scissors, Zap } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -434,35 +435,16 @@ export default function BookO2Client() {
                 <h2 className="hidden text-xl font-black text-cut-black md:block">
                   {ar ? "بياناتك" : "Your details"}
                 </h2>
-                <div className="space-y-3 md:mt-5">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-cut-black/70" htmlFor="o2-phone">
-                      {ar ? "رقم الهاتف" : "Phone"}
-                    </label>
-                    <input
-                      id="o2-phone"
-                      type="tel"
-                      value={s.customerPhone}
-                      onChange={(e) => s.setCustomerPhone(e.target.value)}
-                      placeholder="01xxxxxxxxx"
-                      className="cut-input"
-                      dir="ltr"
-                      autoComplete="tel"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-cut-black/70" htmlFor="o2-name">
-                      {ar ? "الاسم" : "Name"}
-                    </label>
-                    <input
-                      id="o2-name"
-                      type="text"
-                      value={s.customerName}
-                      onChange={(e) => s.setCustomerName(e.target.value)}
-                      className="cut-input"
-                      autoComplete="name"
-                    />
-                  </div>
+                <BookingContactAuth
+                  ar={ar}
+                  name={s.customerName}
+                  phone={s.customerPhone}
+                  phoneReady={s.isPhoneReady()}
+                  setName={s.setCustomerName}
+                  setPhone={s.setCustomerPhone}
+                  planning={s.confirmStatus === "planning"}
+                  onContinue={() => void s.requestPlan()}
+                >
                   <div>
                     <label className="mb-1 block text-xs font-medium text-cut-black/70" htmlFor="o2-notes">
                       {ar ? "ملاحظات (اختياري)" : "Notes (optional)"}
@@ -475,29 +457,12 @@ export default function BookO2Client() {
                       className="cut-input"
                     />
                   </div>
-                </div>
+                </BookingContactAuth>
                 {s.confirmError ? (
                   <p className="mt-3 text-sm text-red-600" role="alert">
                     {s.confirmError}
                   </p>
                 ) : null}
-                <div className="sticky bottom-0 z-10 -mx-3 mt-6 border-t border-cut-burgundy/15 bg-cut-soft-ivory/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm md:-mx-8 md:px-8">
-                  <button
-                    type="button"
-                    disabled={
-                      s.confirmStatus === "planning" ||
-                      !s.isPhoneReady() ||
-                      s.customerName.trim().length < 2
-                    }
-                    onClick={() => void s.requestPlan()}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cut-burgundy py-3.5 text-[15px] font-black text-cut-ivory shadow-[0_10px_28px_rgba(74,0,15,0.38)] transition hover:bg-cut-burgundy-dark disabled:cursor-not-allowed disabled:bg-cut-burgundy/40 disabled:shadow-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cut-burgundy focus-visible:ring-offset-2"
-                  >
-                    {s.confirmStatus === "planning" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : null}
-                    {ar ? "متابعة للمراجعة" : "Continue to review"}
-                  </button>
-                </div>
                 {desktopOnlyFooter(<BookingNavFooter onBack={goBack} />)}
               </section>
             ) : null}

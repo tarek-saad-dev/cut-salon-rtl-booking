@@ -1,5 +1,6 @@
 import { NextRequest,NextResponse } from 'next/server';
 import { clubCookieNames, casherMemberRequest,UpstreamClubError } from '@/lib/club/serverCasher';
+import { CLUB_SESSION_MAX_AGE_SECONDS, CLUB_SESSION_REFRESH_MARKER } from '@/lib/club/clubSession';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -34,7 +35,8 @@ export async function POST(req:NextRequest){
       !['ACTIVE','UNLINKED','REVIEW_REQUIRED','SUSPENDED'].includes(String(result.status)))
       return response({ok:false,code:'CUT_CLUB_UNAVAILABLE'},503);
     const answer=response({ok:true,status:result.status});
-    answer.cookies.set(clubCookieNames.session,result.sessionToken,{...cookieOptions,maxAge:7200});
+    answer.cookies.set(clubCookieNames.session,result.sessionToken,{...cookieOptions,maxAge:CLUB_SESSION_MAX_AGE_SECONDS});
+    answer.cookies.set(CLUB_SESSION_REFRESH_MARKER,'1',{...cookieOptions,maxAge:86400});
     answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
     return answer;
   }catch(err){return fail(err);}

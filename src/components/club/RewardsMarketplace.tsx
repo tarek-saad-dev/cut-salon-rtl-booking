@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import {CheckCircle2,Coins,Gem,Gift,LockKeyhole,Percent,RefreshCw,ShieldCheck,Scissors} from "lucide-react";
 import {type Reward,type Catalog,type Bought,type BoxResult,gemsOf,gemsWord,priceLabel,effectLabel,reasonFor,coins} from "./rewardLabels";
 import MysteryBoxes,{BoxResultBanner} from "./MysteryBoxes";
+import { spendFetch } from "@/lib/club/freshCode";
 /** One key per purchase attempt; a retry of the same attempt reuses it, so a coin is never spent twice. */
 const newKey=()=>typeof crypto!=="undefined"&&"randomUUID" in crypto
   ? crypto.randomUUID()
@@ -20,7 +21,7 @@ export default function RewardsMarketplace(){
   async function buy(item:Reward,key:string){
     setBuying(true);setBuyError(null);
     try{
-      const r=await fetch("/api/club/rewards/purchase",{
+      const r=await spendFetch("/api/club/rewards/purchase",{
         method:"POST",credentials:"same-origin",cache:"no-store",
         headers:{"Content-Type":"application/json"},
         // A reward priced in gems also sends the gems price the member agreed to.

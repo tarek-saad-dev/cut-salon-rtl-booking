@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {Coins,Gift,LockKeyhole,Sparkles} from "lucide-react";
 import {type MysteryBox,type BoxResult,coins,chanceLabel,prizeEffect} from "./rewardLabels";
+import { spendFetch } from "@/lib/club/freshCode";
 
 /** One key per opening attempt; a retry of the same attempt reuses it, so a box is never charged twice. */
 const newKey=()=>typeof crypto!=="undefined"&&"randomUUID" in crypto
@@ -34,7 +35,7 @@ export default function MysteryBoxes({boxes,balance,purchaseEnabled,onResult,onE
   async function open(box:MysteryBox,key:string){
     setOpening(true);onError(null);
     try{
-      const r=await fetch("/api/club/rewards/purchase",{method:"POST",credentials:"same-origin",cache:"no-store",
+      const r=await spendFetch("/api/club/rewards/purchase",{method:"POST",credentials:"same-origin",cache:"no-store",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({itemId:box.id,expectedCoins:box.priceCoins,idempotencyKey:key})});
       const data=await r.json().catch(()=>null) as {ok?:boolean;coinsCharged?:number;balanceAfter?:number;voucherCode?:string;
