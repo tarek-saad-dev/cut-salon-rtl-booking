@@ -8,6 +8,8 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bookingQuoteResponse, quoteMatches, type BookingPerk, type BookingQuote } from "@/lib/club/bookingQuoteContract";
+import { bookingOffersResponse, offersDiscount, type BookingOffer } from "@/lib/booking/bookingOffers";
+import { getBookingApiBaseUrl } from "@/lib/booking-api";
 
 export type MemberPricing = Readonly<{
   perks: readonly BookingPerk[];
@@ -16,6 +18,12 @@ export type MemberPricing = Readonly<{
   toggleRef: (ref: string) => void;
   /** Hold the vouchers for a booking just made. Resolves to the held quote or null. */
   reserve: (bookingCode: string) => Promise<BookingQuote | null>;
+  /** Monthly offers and gifts anyone can see at this branch today. */
+  offers: readonly BookingOffer[];
+  /** EGP off the current selection from offers (for visitors without a member quote). */
+  offersDiscount: number;
+  /** Catalog total of the current selection, so a total can tell it is the same cart. */
+  selectionSubtotal: number;
 }>;
 
 /** What the booking confirmed page needs to hold the vouchers after create. */
@@ -42,7 +50,7 @@ export function readMemberPricingSnapshot(): MemberPricingSnapshot | null {
   } catch { return null; }
 }
 
-const EMPTY: MemberPricing = { perks: [], quote: null, excludedRefs: [], toggleRef: () => {}, reserve: async () => null };
+const EMPTY: MemberPricing = { perks: [], quote: null, excludedRefs: [], toggleRef: () => {}, reserve: async () => null, offers: [], offersDiscount: 0, selectionSubtotal: 0 };
 const Ctx = createContext<MemberPricing>(EMPTY);
 
 async function post(path: string, body: unknown): Promise<{ status: number; quote: BookingQuote | null }> {
@@ -52,12 +60,31 @@ async function post(path: string, body: unknown): Promise<{ status: number; quot
   return { status: res.status, quote: parsed.success ? parsed.data : null };
 }
 
-export function MemberPricingProvider({ branchCode, serviceIds, enabled = true, children }: {
+export function MemberPricingProvider({ branchCode, serviceIds, selectedPrices = [], enabled = true, children }: {
   branchCode: string | null | undefined;
   serviceIds: readonly number[];
+  /** Catalog prices of the selection, to price offers for visitors. */
+  selectedPrices?: readonly { id: number; price: number }[];
   enabled?: boolean;
   children: ReactNode;
 }) {
+  const [offers, setOffers] = useState<readonly BookingOffer[]>([]);
+
+  // Offers are public and change rarely: one small read per branch, never blocking the catalog.
+  useEffect(() => {
+    if (!enabled || !branchCode) return;
+    let alive = true;
+    (async () => {
+      try {
+        const base = getBookingApiBaseUrl();
+        const res = await fetch(`${base}/api/public/booking/offers?branchCode=${encodeURIComponent(branchCode)}`, { credentials: "omit" });
+        if (!res.ok) return;
+        const parsed = bookingOffersResponse.safeParse(await res.json().catch(() => null));
+        if (alive && parsed.success) setOffers(parsed.data.offers);
+      } catch { /* catalog prices stay */ }
+    })();
+    return () => { alive = false; };
+  }, [enabled, branchCode]);
   const [perks, setPerks] = useState<readonly BookingPerk[]>([]);
   const [quote, setQuote] = useState<BookingQuote | null>(null);
   const [excludedRefs, setExcluded] = useState<readonly string[]>([]);
@@ -96,9 +123,15 @@ export function MemberPricingProvider({ branchCode, serviceIds, enabled = true, 
   const current = quoteMatches(quote, key ? key.split(",").map(Number) : []) ? quote : null;
   useEffect(() => { writeSnapshot(current, excludedRefs); }, [current, excludedRefs]);
 
+  const priceKey = selectedPrices.map((l) => `${l.id}:${l.price}`).join(",");
+  const { discountFromOffers, subtotal } = useMemo(() => {
+    const lines = priceKey ? priceKey.split(",").map((x) => { const [id, price] = x.split(":"); return { id: Number(id), price: Number(price) }; }) : [];
+    return { discountFromOffers: offersDiscount(offers, lines), subtotal: lines.reduce((n, l) => n + Math.round(l.price), 0) };
+  }, [offers, priceKey]);
+
   const value = useMemo<MemberPricing>(() => ({
-    perks, quote: current, excludedRefs, toggleRef, reserve,
-  }), [perks, current, excludedRefs, toggleRef, reserve]);
+    perks, quote: current, excludedRefs, toggleRef, reserve, offers, offersDiscount: discountFromOffers, selectionSubtotal: subtotal,
+  }), [perks, current, excludedRefs, toggleRef, reserve, offers, discountFromOffers, subtotal]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

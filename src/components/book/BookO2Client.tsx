@@ -22,6 +22,7 @@ import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
 import { barberRoleLine } from "@/lib/barberSpecialties";
 import { MemberPricingProvider } from "@/context/MemberPricingContext";
 import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
+import OfferGiftLines from "@/components/booking/OfferGiftLines";
 
 // Only mount and load later-stage UI when the session actually reaches it.
 const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
@@ -181,6 +182,7 @@ export default function BookO2Client() {
     <MemberPricingProvider
       branchCode={s.effectiveBranchCode ? String(s.effectiveBranchCode) : null}
       serviceIds={s.groomCart ? [] : s.serviceIds}
+      selectedPrices={s.groomCart ? [] : s.selectedServices.map((x) => ({ id: x.id, price: x.price }))}
     >
     <BookFlowChrome
       backHref={chromeBack.href}
@@ -542,6 +544,9 @@ export default function BookO2Client() {
                         month: "long",
                       })
                     : ""
+                }
+                serviceExtra={
+                  s.groomCart ? null : <OfferGiftLines serviceIds={s.serviceIds} formatPrice={bookingFormat.price} />
                 }
                 appointmentTimeLabel={s.selectedSlot?.time ? bookingFormat.time(s.selectedSlot.time) : ""}
                 appointmentNote={
