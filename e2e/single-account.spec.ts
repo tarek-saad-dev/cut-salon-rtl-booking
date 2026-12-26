@@ -60,7 +60,7 @@ test("desktop top bar, signed out and signed in", async ({ page }) => {
   await expect(page.getByRole("menuitem", { name: "حسابي" })).toHaveCount(0);
   await page.screenshot({ path: shots + "4-desktop-signed-out.png", clip: { x: 0, y: 0, width: 1440, height: 120 } });
   await signIn(page);
-  await page.reload();
+  await page.goto("/?signed-in");
   await expect(page.getByTestId("club-account-button")).toHaveText(/محفظتي/);
   await page.screenshot({ path: shots + "5-desktop-signed-in.png", clip: { x: 0, y: 0, width: 1440, height: 120 } });
 });
