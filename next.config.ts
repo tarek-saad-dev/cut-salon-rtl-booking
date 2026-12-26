@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
     ],
   },
   // Legacy short branch URLs (linked from older profiles/posts). Query strings such as UTM tags are preserved.
+  // Shareable link to the animated «إزاي CUT CLUB بيشتغل؟» stories (a static page in public/).
+  async rewrites() {
+    return [{ source: "/cut-club/story", destination: "/cut-club-story.html" }];
+  },
   async redirects() {
     return [
       { source: "/gleem", destination: "/branches/gleem", statusCode: 301 },

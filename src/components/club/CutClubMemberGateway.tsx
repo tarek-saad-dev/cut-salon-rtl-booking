@@ -11,11 +11,13 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
   const funUi=process.env.CUT_CLUB_FUN_UI_ENABLED==="true";
   // /club with no section opens the playful home (with the referral code); the old look opens the wallet.
   const area:ClubArea=requested??(funUi?"home":"wallet");
+  // «إزاي CUT CLUB بيشتغل؟» story ring: on unless CUT_CLUB_STORY_ENABLED is "false".
+  const story=process.env.CUT_CLUB_STORY_ENABLED!=="false";
   if(process.env.CUT_CLUB_WEBSITE_AUTH_ENABLED!=="true"){
-    return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi}/>;
+    return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>;
   }
   const member=await readCutClubMember();
-  if(!member)return <CutClubAuth/>;
+  if(!member)return <CutClubAuth story={story}/>;
   const reviewed=member.linkStatus==="REVIEW_REQUIRED";
   const suspended=member.linkStatus==="SUSPENDED";
 
@@ -68,6 +70,6 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
         <CutClubLogout/>
       </div>
     </section>}
-    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi}/>
+    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>
   </div>;
 }

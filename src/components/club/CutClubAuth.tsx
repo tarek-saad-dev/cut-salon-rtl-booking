@@ -2,6 +2,7 @@
 
 import { useEffect,useRef,useState,type FormEvent,type ClipboardEvent } from "react";
 import { useRouter } from "next/navigation";
+import CutClubStoryRing from "@/components/club/CutClubStory";
 import { ArrowLeft, CheckCircle2, ChevronRight, LoaderCircle, LockKeyhole, MessageCircle, Phone, ShieldCheck, Sparkles } from "lucide-react";
 
 type Mode="LOGIN"|"CUT_CLUB_SIGNUP";
@@ -27,7 +28,7 @@ async function jsonPost(path:string,body:unknown) {
 function MaskedPhone({phone}:{phone:string}) {
   return <span dir="ltr" className="font-bold tabular-nums">{phone}</span>;
 }
-export default function CutClubAuth(){
+export default function CutClubAuth({story=false}:{story?:boolean}={}){
   const router=useRouter();
   const [mode,setMode]=useState<Mode>("LOGIN");
   const [phone,setPhone]=useState("");
@@ -79,6 +80,7 @@ export default function CutClubAuth(){
           <h1 className="mt-3 text-4xl font-black leading-[1.4] sm:text-5xl">مكافآتك
             <span className="block text-[#ead1b9]">في محفظتك.</span></h1>
           <p className="mt-5 max-w-sm text-sm leading-8 text-[#dec2b1]">CUT Coins، القسائم، سجل الزيارات والمكافآت، كلهم في حسابك الشخصي.</p>
+          {story&&<CutClubStoryRing variant="auth"/>}
         </div>
         <p className="relative mt-8 flex items-center gap-2 text-xs text-[#dcc2b2]"><ShieldCheck className="h-4 w-4"/> بياناتك ما بتظهرش إلا بعد التحقق من هويتك.</p>
       </section>
