@@ -14,6 +14,7 @@ import type { ClubArea, VerifiedClubMember } from "../CutClubExperience";
 import type { PathTier } from "./TierPath";
 import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, type FunTab } from "./FunScreens";
 import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
+import CutClubStoryRing from "../CutClubStory";
 
 const tabs: readonly { id: FunTab; label: string; icon: LucideIcon }[] = [
   { id: "home", label: "الرئيسية", icon: House },
@@ -28,8 +29,8 @@ export function tabFor(area: ClubArea): FunTab {
 }
 const pathFor = (tab: FunTab) => tab === "home" ? "/club" : tab === "memberships" ? "/club/memberships" : "/club/" + tab;
 
-export default function FunShell({ member, initialArea, privateMode, tiers, demo }: {
-  member: VerifiedClubMember | null; initialArea: ClubArea; privateMode: boolean; tiers: readonly PathTier[]; demo: boolean;
+export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false }: {
+  member: VerifiedClubMember | null; initialArea: ClubArea; privateMode: boolean; tiers: readonly PathTier[]; demo: boolean; story?: boolean;
 }) {
   const reduced = useReducedMotion();
   // The layout reserves room for the campaign bar, which CUT CLUB doesn't show. Without this the top bar
@@ -74,6 +75,7 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
           className={"flex h-12 items-center justify-center gap-1.5 rounded-xl text-[14px] font-black " + (activeTab === t.id ? "bg-[#f5c451] text-[#2a1606] shadow-[0_3px_0_#b8860b]" : "text-[#d8c0ad] hover:bg-white/[.04]")}>
           <t.icon className="h-4 w-4" aria-hidden="true" />{t.label}</button>)}
       </nav>
+      {story && tab === "home" && <CutClubStoryRing />}
       {tab !== "wallet" && <VoucherPin account={accountVouchers} />}
       <main id="cut-club-content">
         <AnimatePresence mode="wait" initial={false}>

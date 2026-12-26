@@ -346,7 +346,7 @@ function ProfileScreen({member}:{member:VerifiedClubMember|null}) {
   </>;
 }
 
-export default function CutClubExperience({ member = null, initialArea = "wallet", privateMode = false, funUi = false, demo = null }: {
+export default function CutClubExperience({ member = null, initialArea = "wallet", privateMode = false, funUi = false, demo = null, story = false }: {
   member?: VerifiedClubMember | null;
   initialArea?: ClubArea;
   privateMode?: boolean;
@@ -354,6 +354,8 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   funUi?: boolean;
   /** Sample data for the owner's preview page only; no request leaves the page while it is set. */
   demo?: ClubDemo | null;
+  /** «إزاي CUT CLUB بيشتغل؟» story ring on the home screen (CUT_CLUB_STORY_ENABLED). */
+  story?: boolean;
 }) {
   const [area, setArea] = useState<Area>(initialArea);
   useEffect(() => {
@@ -375,7 +377,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   const selected = nav.find(item => item.id === area) ?? nav[1];
   let content: ReactNode;
   if (funUi) return <ClubFunProvider enabled demo={demo}>
-    <FunShell member={member} initialArea={initialArea} privateMode={privateMode} tiers={GEM_TIER_LADDER} demo={!!demo} />
+    <FunShell member={member} initialArea={initialArea} privateMode={privateMode} tiers={GEM_TIER_LADDER} demo={!!demo} story={story} />
   </ClubFunProvider>;
   if (area === "wallet") content = <WalletScreen member={member} go={navigate} />;
   else if (area === "home") content = <HomeScreen member={member} go={setArea} />;
