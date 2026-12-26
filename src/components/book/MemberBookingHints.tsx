@@ -6,10 +6,11 @@
  * A guest sees nothing; a slow or failed read shows nothing and never blocks booking.
  */
 import { useEffect, useState } from "react";
-import { RotateCcw, Ticket } from "lucide-react";
+import { Coins, RotateCcw, Ticket } from "lucide-react";
+import { usePayableTotal } from "@/components/booking/BookingPromoPrice";
 import type { BookingService, PublicBarber } from "@/lib/booking-api/types";
 import {
-  loadMemberBookingHints, planRebook, voucherEndsLabel,
+  expectedCoins, loadMemberBookingHints, planRebook, voucherEndsLabel,
   type MemberBookingHints, type RebookPlan,
 } from "@/lib/booking/memberHints";
 
@@ -94,5 +95,28 @@ export function VoucherEndingNote({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * "You'll earn about N coins" under the booking total, by the cashier's own rule.
+ * Members use their tier multiplier; everyone else earns at x1.
+ */
+export function ExpectedCoinsLine({
+  ar, amount, memberTotal = true, hints,
+}: {
+  ar: boolean;
+  amount: number;
+  memberTotal?: boolean;
+  hints: MemberBookingHints | null;
+}) {
+  const pay = usePayableTotal(amount, memberTotal);
+  const coins = expectedCoins(pay, hints?.coinMultiplier ?? 1);
+  if (coins <= 0) return null;
+  return (
+    <span data-expected-coins={coins} className="mt-1 flex items-center justify-end gap-1.5 text-[12.5px] font-bold text-[#6b4a0c]">
+      <Coins className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+      {ar ? `هتكسب حوالي ${coins} كوينز في CUT CLUB من الزيارة دي` : `You'll earn about ${coins} CUT CLUB coins from this visit`}
+    </span>
   );
 }
