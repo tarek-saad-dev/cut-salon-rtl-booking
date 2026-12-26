@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Calendar } from "lucide-react";
 import ClientProfileWidget from "./ClientProfileWidget";
+import ClubAccountButton from "./ClubAccountButton";
+import { useAccountEntry } from "@/context/AccountEntryContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { navigationLabels } from "@/lib/i18n/navigation";
 import { localizedPair } from "@/lib/localizedRoutes";
@@ -48,6 +50,9 @@ export default function MainNav() {
   const label = (key: keyof typeof navigationLabels) => navigationLabels[key][lang];
   const barberHref = "/#barbers";
   const goToBook = () => router.push("/book");
+  const { single } = useAccountEntry();
+  // One account: «حسابي» (/client) is gone, CUT CLUB is the account.
+  const navLinks = single ? DESKTOP_NAV_LINKS.filter(link => link.label !== "account") : DESKTOP_NAV_LINKS;
 
   // Dedicated booking entry has its own header chrome on desktop.
   if (pathname?.startsWith("/book")) return null;
@@ -98,7 +103,7 @@ export default function MainNav() {
             aria-label={lang === "ar" ? "التنقل الرئيسي" : "Main navigation"}
           >
             <ul className="flex items-center justify-center gap-x-3 xl:gap-x-5" role="menubar">
-              {DESKTOP_NAV_LINKS.map((link) => (
+              {navLinks.map((link) => (
                 <li key={link.label} role="none" className="shrink-0">
                   <a
                     href={link.label === "barbers" ? barberHref : link.href}
@@ -129,7 +134,7 @@ export default function MainNav() {
               <Calendar className="h-4 w-4" />
               <span className="whitespace-nowrap">{label("booking")}</span>
             </button>
-            <ClientProfileWidget />
+            {single ? <ClubAccountButton /> : <ClientProfileWidget />}
           </div>
         </div>
       </motion.header>

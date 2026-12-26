@@ -13,8 +13,9 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { MobileNavProvider } from "@/context/MobileNavContext";
 import { BookingControllerProvider } from "@/context/BookingController";
 import BookingPrefetchBoot from "@/components/BookingPrefetchBoot";
+import { AccountEntryProvider, type AccountEntry } from "@/context/AccountEntryContext";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, accountEntry = { single: false, signedIn: false } }: { children: React.ReactNode; accountEntry?: AccountEntry }) {
   const pathname = usePathname();
   const [queryClient] = useState(() => new QueryClient());
 
@@ -29,7 +30,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <MobileNavProvider>
               <BranchProvider>
                 <BookingPrefetchBoot />
-                <BookingControllerProvider>{children}</BookingControllerProvider>
+                <BookingControllerProvider><AccountEntryProvider value={accountEntry}>{children}</AccountEntryProvider></BookingControllerProvider>
               </BranchProvider>
             </MobileNavProvider>
           </LanguageProvider>

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, ExternalLink, Gift, Sparkles, User, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { navigationLabels } from "@/lib/i18n/navigation";
+import { CLUB_ACCOUNT_HREF, useAccountEntry } from "@/context/AccountEntryContext";
 
 import { MOBILE_MENU_ID } from "./CutLogoMark";
 export { MOBILE_MENU_ID } from "./CutLogoMark";
@@ -59,6 +60,7 @@ export default function MobileMenuSheet({
   const { lang, dir } = useLanguage();
   const wasOpenRef = useRef(false);
   const label = (key: keyof typeof navigationLabels) => navigationLabels[key][lang];
+  const { single, signedIn } = useAccountEntry();
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -182,14 +184,16 @@ export default function MobileMenuSheet({
                 </span>
               </Link>
 
-              <Link
-                href="/client"
+              {/* One account: the CUT CLUB card above is the account, so a signed-in customer sees no second link. */}
+              {!(single && signedIn) && <Link
+                href={single ? CLUB_ACCOUNT_HREF : "/client"}
                 onClick={onClose}
+                data-testid="menu-account-link"
                 className="mt-3 flex min-h-11 items-center gap-2.5 rounded-lg border border-cut-bronze/25 px-3 text-sm font-semibold text-cut-ivory"
               >
                 <User className="h-4 w-4 text-cut-warm-beige" strokeWidth={1.9} />
-                {label("account")}
-              </Link>
+                {label(single ? "signIn" : "account")}
+              </Link>}
             </nav>
           </motion.div>
         </>
