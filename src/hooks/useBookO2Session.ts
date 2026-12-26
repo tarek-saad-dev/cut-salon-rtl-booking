@@ -1,9 +1,9 @@
-import { clearInviteCode, readInviteCode } from "@/lib/booking/inviteCode";
 /**
  * Canonical /book Booking V2 (O2) session — one matrix per scope, local picks.
  * First paint never awaits network.
  */
 "use client";
+import { clearInviteCode, readInviteCode } from "@/lib/booking/inviteCode";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
