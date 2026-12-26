@@ -51,7 +51,7 @@ test("old «حسابي» links open the CUT CLUB sign-in", async ({ page }) => {
   await page.screenshot({ path: shots + "3-phone-client-opens-cut-club-sign-in.png" });
 });
 
-test("desktop top bar, signed out and signed in", async ({ page }) => {
+test("desktop top bar, signed out", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.goto("/");
   const button = page.getByTestId("club-account-button");
@@ -59,9 +59,14 @@ test("desktop top bar, signed out and signed in", async ({ page }) => {
   await expect(button).toHaveAttribute("href", "/club");
   await expect(page.getByRole("menuitem", { name: "حسابي" })).toHaveCount(0);
   await page.screenshot({ path: shots + "4-desktop-signed-out.png", clip: { x: 0, y: 0, width: 1440, height: 120 } });
+});
+
+test("desktop top bar, signed in", async ({ page }) => {
   await signIn(page);
-  await page.goto("/?signed-in");
+  await page.setViewportSize(desktop);
+  await page.goto("/");
   await expect(page.getByTestId("club-account-button")).toHaveText(/محفظتي/);
+  await expect(page.getByRole("menuitem", { name: "حسابي" })).toHaveCount(0);
   await page.screenshot({ path: shots + "5-desktop-signed-in.png", clip: { x: 0, y: 0, width: 1440, height: 120 } });
 });
 
