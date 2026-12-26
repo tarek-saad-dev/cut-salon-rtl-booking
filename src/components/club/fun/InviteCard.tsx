@@ -10,8 +10,9 @@ import { Settle } from "./Motion";
 import { BottomSheet } from "./FunBits";
 import { btnGold, btnShare, btnSoft } from "./ClubFunContext";
 import { friendsWord, milestonePrize, useReferral, useTree, type ActiveTree } from "./useClubData";
+import { inviteLink } from "@/lib/booking/inviteCode";
 
-const shareText = (code: string) => `استخدم كودي ${code} في CUT Salon وخد خصم على أول زيارة ليك.`;
+const shareText = (code: string) => `استخدم كودي ${code} في CUT Salon وخد خصم على أول زيارة ليك.\nاحجز من هنا: ${inviteLink(code)}`;
 const waLink = (code: string) => `https://wa.me/?text=${encodeURIComponent(shareText(code))}`;
 
 /** "كبّرها بـ٥ أصحاب" with the right Arabic count. */

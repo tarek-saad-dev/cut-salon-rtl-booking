@@ -298,6 +298,8 @@ export interface BookingCreateRequest {
   mode: "specific" | "nearest";
   empId?: number;
   notes?: string;
+  /** Friend's CUT code from an invite link; the cashier saves it on the customer. */
+  referralCode?: string;
   planToken: string;
   clientRequestId: string;
   /** Groom package booking — must match the plan that issued planToken. */

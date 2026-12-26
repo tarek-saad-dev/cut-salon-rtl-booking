@@ -336,6 +336,7 @@ export async function submitBookingFromPlan(params: {
   plan: BookingPlan;
   customer: BookingCustomer;
   notes?: string;
+  referralCode?: string;
   branchCode: string;
   date: string;
   time: string;
@@ -430,6 +431,7 @@ export async function submitBookingFromPlan(params: {
     mode: params.mode,
     empId: params.empId,
     notes: params.notes,
+    ...(params.referralCode ? { referralCode: params.referralCode } : {}),
     planToken: session.planToken,
     clientRequestId,
     ...(params.packageId != null && params.packageId > 0
