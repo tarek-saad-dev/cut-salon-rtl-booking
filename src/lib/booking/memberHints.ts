@@ -22,6 +22,8 @@ export const memberBookingHintsResponse = z.object({
     expiresAt: z.string().max(40),
     daysLeft: z.number().int().min(0).max(31),
   }).strict()).max(5),
+  /** The member's coin tier multiplier from the cashier (Silver 1.1, Gold 1.2, VIP 1.3). */
+  coinMultiplier: z.number().min(1).max(3).optional(),
 }).strict();
 export type MemberBookingHints = z.infer<typeof memberBookingHintsResponse>;
 export type MemberLastVisit = NonNullable<MemberBookingHints["lastVisit"]>;
@@ -76,6 +78,18 @@ export function planRebook(
     branchCode,
     branchName: branch ? branch.branchName || branch.branchCode : null,
   };
+}
+
+/**
+ * Coins a paid visit earns, the cashier's own rule (sp_Loyalty_EarnPointsFromSale, read
+ * 2026-12-26): one coin per full 10 EGP of the invoice total, times the customer's tier
+ * multiplier, rounded down both times. A visitor or a member without a tier earns at x1.
+ */
+export function expectedCoins(payableTotal: number, multiplier = 1): number {
+  if (!Number.isFinite(payableTotal) || payableTotal <= 0) return 0;
+  const m = Number.isFinite(multiplier) && multiplier >= 1 && multiplier <= 3 ? multiplier : 1;
+  const base = Math.floor(Math.round(payableTotal * 100) / 1000);
+  return Math.floor(Math.round(base * m * 100) / 100);
 }
 
 /** "today", "tomorrow", "in 2 days" … for a voucher that ends soon. */

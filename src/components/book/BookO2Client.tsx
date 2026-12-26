@@ -1,7 +1,7 @@
 "use client";
 
 import BookingContactAuth from "@/components/book/BookingContactAuth";
-import { RebookCard, VoucherEndingNote, useMemberBookingHints } from "@/components/book/MemberBookingHints";
+import { ExpectedCoinsLine, RebookCard, VoucherEndingNote, useMemberBookingHints } from "@/components/book/MemberBookingHints";
 import { readInviteCode, saveInviteCodeFromUrl } from "@/lib/booking/inviteCode";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MapPin, Scissors, Zap } from "lucide-react";
@@ -576,11 +576,19 @@ export default function BookO2Client() {
                   Number(s.plan.totalDurationMinutes ?? s.groomCart?.totalDurationMinutes ?? s.durationMinutes),
                 )}
                 totalPriceLabel={
-                  <BookingPromoPrice
-                    amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
-                    memberTotal={!s.groomCart}
-                    formatPrice={bookingFormat.price}
-                  />
+                  <span className="inline-flex flex-col items-end">
+                    <BookingPromoPrice
+                      amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
+                      memberTotal={!s.groomCart}
+                      formatPrice={bookingFormat.price}
+                    />
+                    <ExpectedCoinsLine
+                      ar={ar}
+                      amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
+                      memberTotal={!s.groomCart}
+                      hints={memberHints}
+                    />
+                  </span>
                 }
                 mutationBanner={
                   s.confirmStatus === "creating" ? (

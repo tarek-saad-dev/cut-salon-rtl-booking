@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { RebookCard, VoucherEndingNote } from "../MemberBookingHints";
-import { memberBookingHintsResponse, planRebook, voucherEndsLabel, type MemberBookingHints } from "@/lib/booking/memberHints";
+import { ExpectedCoinsLine, RebookCard, VoucherEndingNote } from "../MemberBookingHints";
+import { expectedCoins, memberBookingHintsResponse, planRebook, voucherEndsLabel, type MemberBookingHints } from "@/lib/booking/memberHints";
 import type { BookingService, PublicBarber } from "@/lib/booking-api/types";
 
 const svc = (id: number, nameAr: string, extra: Partial<BookingService> = {}): BookingService => ({
@@ -84,5 +84,31 @@ describe("booking page hints", () => {
     const h = hints({ expiringVouchers: [{ id: "11", title: "خصم", serviceId: 5, expiresAt: "x", daysLeft: 1 }] });
     render(<VoucherEndingNote ar hints={h} services={services} selectedIds={[5]} onAdd={() => {}} />);
     expect(screen.queryByText("ضيف الخدمة")).toBeNull();
+  });
+});
+
+
+describe("expected coins, the cashier's rule", () => {
+  it("gives one coin per full 10 EGP, times the tier, rounded down", () => {
+    expect(expectedCoins(180)).toBe(18);
+    expect(expectedCoins(185.5)).toBe(18);
+    expect(expectedCoins(180, 1.1)).toBe(19);
+    expect(expectedCoins(100, 1.1)).toBe(11);
+    expect(expectedCoins(250, 1.3)).toBe(32);
+    expect(expectedCoins(9)).toBe(0);
+    expect(expectedCoins(0)).toBe(0);
+    expect(expectedCoins(180, 7)).toBe(18);
+  });
+  it("shows the line under the total, at x1 for a visitor", () => {
+    render(<ExpectedCoinsLine ar amount={250} hints={null} />);
+    expect(screen.getByText("هتكسب حوالي 25 كوينز في CUT CLUB من الزيارة دي")).toBeTruthy();
+  });
+  it("uses the member's tier multiplier", () => {
+    render(<ExpectedCoinsLine ar amount={250} hints={hints({ coinMultiplier: 1.2 })} />);
+    expect(screen.getByText(/حوالي 30 كوينز/)).toBeTruthy();
+  });
+  it("shows nothing for a free visit", () => {
+    const { container } = render(<ExpectedCoinsLine ar amount={0} hints={null} />);
+    expect(container.innerHTML).toBe("");
   });
 });

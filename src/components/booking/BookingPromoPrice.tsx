@@ -28,6 +28,19 @@ type BookingPromoPriceProps = {
   payClassName?: string;
 };
 
+/**
+ * What the customer pays for a cart total, by the same rules the total line shows:
+ * the member's quote on this cart, else the monthly offers on it, else a display promo.
+ */
+export function usePayableTotal(amount: number, memberTotal = true): number {
+  const promo = useBookingPricePromo();
+  const member = useMemberPricing();
+  const rounded = Math.round(amount);
+  if (memberTotal && member.quote && member.quote.subtotal === rounded && member.quote.discount > 0) return member.quote.total;
+  if (memberTotal && member.offersDiscount > 0 && member.selectionSubtotal === rounded) return member.selectionSubtotal - member.offersDiscount;
+  return applyBookingPricePromo(amount, promo).pay;
+}
+
 export default function BookingPromoPrice({
   amount,
   formatPrice,
