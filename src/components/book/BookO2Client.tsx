@@ -1,6 +1,7 @@
 "use client";
 
 import BookingContactAuth from "@/components/book/BookingContactAuth";
+import { RebookCard, VoucherEndingNote, useMemberBookingHints } from "@/components/book/MemberBookingHints";
 import { readInviteCode, saveInviteCodeFromUrl } from "@/lib/booking/inviteCode";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MapPin, Scissors, Zap } from "lucide-react";
@@ -44,6 +45,7 @@ export default function BookO2Client() {
   const ar = lang === "ar";
   const { format: bookingFormat } = useBookingTranslations();
   const s = useBookO2Session();
+  const memberHints = useMemberBookingHints();
   const [branchFilter, setBranchFilter] = useState<MultiBranchFilter>("all");
   const timeSlotsRef = useRef<HTMLDivElement | null>(null);
   const reduceMotion = useReducedMotion();
@@ -238,6 +240,19 @@ export default function BookO2Client() {
               </div>
             }>
             {s.step === "intent" ? (
+              <>
+                <RebookCard
+                  ar={ar}
+                  hints={memberHints}
+                  services={s.services}
+                  barbers={s.barbers}
+                  branches={s.branches}
+                  onRebook={s.rebook}
+                />
+                <VoucherEndingNote ar={ar} hints={memberHints} services={s.services} />
+              </>
+            ) : null}
+            {s.step === "intent" ? (
               <IntentStep
                 ar={ar}
                 onNearest={s.selectIntentNearest}
@@ -309,6 +324,15 @@ export default function BookO2Client() {
                       ? "جاي بدعوة من صاحبك. لو دي أول زيارة ليك، الخصم بيتطبق عند الكاشير."
                       : "You came with a friend's invite. If this is your first visit, the discount is applied at the salon."}
                   </p>
+                ) : null}
+                {!s.groomCart ? (
+                  <VoucherEndingNote
+                    ar={ar}
+                    hints={memberHints}
+                    services={s.services}
+                    selectedIds={s.serviceIds}
+                    onAdd={(id) => { if (!s.serviceIds.includes(id)) s.toggleService(id); }}
+                  />
                 ) : null}
                 {s.catalogLoading || s.groomHydrationStatus === "loading" ? (
                   <SkeletonRows />
