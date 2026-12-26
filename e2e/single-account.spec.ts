@@ -3,11 +3,13 @@ import { expect, test, type Page } from "@playwright/test";
 const shots = "test-results/single-account/shots/";
 const iphone = { width: 390, height: 844 };
 const desktop = { width: 1440, height: 900 };
-const base = "http://127.0.0.1:3102";
 
-/** A made-up sign-in cookie. The layout only checks that one is there; nothing here reaches the cashier. */
+/**
+ * A made-up sign-in cookie, sent as a request header: a browser won't store a __Host- cookie
+ * over plain http. The layout only checks that one is there; nothing here reaches the cashier.
+ */
 async function signIn(page: Page) {
-  await page.context().addCookies([{ name: "__Host-cutclub_session", value: "A".repeat(43), url: base + "/", secure: true, httpOnly: true, sameSite: "Lax" }]);
+  await page.setExtraHTTPHeaders({ cookie: "__Host-cutclub_session=" + "A".repeat(43) });
 }
 
 test.beforeEach(async ({ page }) => {
