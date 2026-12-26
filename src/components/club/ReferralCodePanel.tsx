@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {Check,Copy,LockKeyhole,MessageCircle,Share2} from "lucide-react";
+import {inviteLink} from "@/lib/booking/inviteCode";
 
 type Referral=
   |{status:"LINK_REQUIRED";code:null}
@@ -8,7 +9,7 @@ type Referral=
 type Status="loading"|"ready"|"sign-in"|"not-released"|"error";
 
 function referralShareText(code:string){
-  return `استخدم كودي ${code} في CUT Salon وخد خصم على أول زيارة ليك.`;
+  return `استخدم كودي ${code} في CUT Salon وخد خصم على أول زيارة ليك.\nاحجز من هنا: ${inviteLink(code)}`;
 }
 
 /** The signed-in member's own referral code: copy, WhatsApp and the phone's share sheet. Read only. */

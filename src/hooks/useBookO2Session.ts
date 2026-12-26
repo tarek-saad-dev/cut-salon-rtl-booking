@@ -1,4 +1,5 @@
-﻿/**
+import { clearInviteCode, readInviteCode } from "@/lib/booking/inviteCode";
+/**
  * Canonical /book Booking V2 (O2) session — one matrix per scope, local picks.
  * First paint never awaits network.
  */
@@ -918,6 +919,7 @@ export function useBookO2Session() {
           phone: normalizeEgyptianPhone(customerPhone) || customerPhone,
         },
         notes: notes.trim() || undefined,
+        referralCode: readInviteCode() ?? undefined,
         branchCode: String(effectiveBranchCode || ""),
         date: dateStr,
         time: selectedSlot?.time || "",
@@ -983,6 +985,8 @@ export function useBookO2Session() {
         setConfirmError(result.error?.message || "create_failed");
         return;
       }
+      // The friend's code now sits on the customer at the cashier; don't send it again.
+      clearInviteCode();
 
       if (selectedDate && selectedSlot && durationMinutes > 0) {
         // Nearest/any_barber: server may assign a different emp than the FreeMask

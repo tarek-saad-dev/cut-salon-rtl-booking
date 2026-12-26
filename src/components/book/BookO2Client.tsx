@@ -1,6 +1,7 @@
 "use client";
 
 import BookingContactAuth from "@/components/book/BookingContactAuth";
+import { readInviteCode, saveInviteCodeFromUrl } from "@/lib/booking/inviteCode";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MapPin, Scissors, Zap } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -48,6 +49,12 @@ export default function BookO2Client() {
   const reduceMotion = useReducedMotion();
   const prevStepRef = useRef<BookO2Step>(s.step);
   const [goingBack, setGoingBack] = useState(false);
+  // A friend's invite link (?ref=CUT-…): keep the code for the booking and say so once.
+  const [invited, setInvited] = useState(false);
+  useEffect(() => {
+    saveInviteCodeFromUrl(window.location.search);
+    setInvited(readInviteCode() != null);
+  }, []);
 
   useEffect(() => {
     const prev = prevStepRef.current;
@@ -296,6 +303,13 @@ export default function BookO2Client() {
 
             {s.step === "services" ? (
               <section className="flex min-h-0 flex-col md:min-h-[50svh]">
+                {invited ? (
+                  <p data-invite-banner className="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                    {ar
+                      ? "جاي بدعوة من صاحبك. لو دي أول زيارة ليك، الخصم بيتطبق عند الكاشير."
+                      : "You came with a friend's invite. If this is your first visit, the discount is applied at the salon."}
+                  </p>
+                ) : null}
                 {s.catalogLoading || s.groomHydrationStatus === "loading" ? (
                   <SkeletonRows />
                 ) : s.groomCart ? (
