@@ -743,6 +743,42 @@ export function useBookO2Session() {
     goToStep("details");
   }, [goToStep]);
 
+  /** One tap: same services, barber and branch as the last visit, straight to the days (batch 6). */
+  const rebook = useCallback(
+    (plan: { serviceIds: number[]; barber: PublicBarber | null; branchCode: string | null }) => {
+      if (plan.serviceIds.length === 0) return;
+      stepHistoryRef.current = [];
+      setPackageId(null);
+      setAddonProIds([]);
+      setGroomCart(null);
+      setGroomPack(null);
+      setSelectedDate(undefined);
+      setSelectedSlot(undefined);
+      setPlan(null);
+      setConfirmStatus("idle");
+      setConfirmError(null);
+      setStaleSlotNotice(null);
+      setBranchCode(plan.branchCode);
+      const ids = [...new Set(plan.serviceIds)].slice(0, MAX_SERVICES);
+      setServiceIds(ids);
+      if (plan.barber) {
+        setMode("specific");
+        setEmpId(plan.barber.id);
+        setBarberName(plan.barber.nameAr || plan.barber.nameEn || plan.barber.name || "");
+        setBarberImage(plan.barber.photoUrl || plan.barber.imageUrl || null);
+        router.replace(buildBookHref({ mode: "barber", empId: plan.barber.id, branch: plan.branchCode, serviceIds: ids }));
+      } else {
+        setMode("nearest");
+        setEmpId(null);
+        setBarberName("");
+        setBarberImage(null);
+        router.replace(buildBookHref({ mode: "nearest", branch: plan.branchCode, serviceIds: ids }));
+      }
+      goToStep("schedule");
+    },
+    [router, goToStep],
+  );
+
   const goSchedule = useCallback(() => {
     const ids = groomCart?.serviceIds ?? serviceIds;
     if (ids.length === 0) return;
@@ -1157,6 +1193,7 @@ export function useBookO2Session() {
     selectDate,
     selectSlot,
     goSchedule,
+    rebook,
     requestPlan,
     confirmCreate,
   };
