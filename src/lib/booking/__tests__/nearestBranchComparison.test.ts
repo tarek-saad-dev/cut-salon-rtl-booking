@@ -6,7 +6,7 @@ const camp={branchCode:"CAMP_CAESAR",branchName:"Camp Caesar",timezone:"Africa/C
 const slot=(time:string,dayOffset:number=0,extra:Record<string,unknown>={})=>({time,dayOffset,available:true,...extra});
 
 describe("nearest slot across explicitly selected public branches",()=>{
- it("compares authenticated-by-scope server responses by actual calendar time and retains equal-time branch options",()=>{
+ it("compares authoritative branch-scoped server responses by actual calendar time and retains equal-time branch options",()=>{
   const result=summarizeNearestBranchSlots([gleem,camp],[
     {...gleem,status:"ok",days:[{businessDate:"2026-12-27",slots:[slot("01:00",1),slot("23:45")]}]},
     {...camp,status:"ok",days:[{businessDate:"2026-12-27",slots:[slot("23:45")]},{businessDate:"2026-12-28",slots:[slot("00:30")]}]},
