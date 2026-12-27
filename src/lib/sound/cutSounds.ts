@@ -15,7 +15,7 @@ import { useSyncExternalStore } from "react";
 
 export type CutSoundScope = "club" | "booking";
 export type CutSound =
-  | "tap" | "copy" | "on" | "err" | "coin" | "gem" | "tier" | "buy" | "friend" | "tree"
+  | "tap" | "snip" | "copy" | "on" | "err" | "coin" | "gem" | "tier" | "buy" | "friend" | "tree"
   | "shake" | "reveal-common" | "reveal-rare" | "reveal-legendary";
 
 const SOUND_KEY = "cutclub-sound";
@@ -119,7 +119,8 @@ const coin = (c: Ctx, t: number) => { bell(c, N.A6, t, 0.25, 0.15, 3.01, 0.8); b
 const open = (c: Ctx, t: number) => { noise(c, t, 0.32, { f: 500, to: 3600, q: 1.3, g: 0.16, a: 0.12 }); pop(c, t + 0.3, 520, 0.2); };
 
 const SYNTH: Record<CutSound, (c: Ctx, t: number) => void> = {
-  tap: (c, t) => noise(c, t, 0.012, { f: 6000, q: 4, g: 0.1 }),
+  tap: (c, t) => { noise(c, t, 0.012, { f: 5600, q: 4, g: 0.13 }); tone(c, 1800, t, 0.03, { g: 0.03, to: 2400 }); },
+  snip: (c, t) => snip(c, t, 0.12),
   copy: (c, t) => { snip(c, t); pop(c, t + 0.09, 700, 0.14); },
   on: (c, t) => bell(c, N.A6, t, 0.32, 0.1, 2, 0.6),
   err: (c, t) => { tone(c, N.A4, t, 0.15, { type: "triangle", g: 0.14, lp: 1400 }); tone(c, N.F4, t + 0.14, 0.22, { type: "triangle", g: 0.14, lp: 1200 }); },
@@ -145,7 +146,7 @@ const SYNTH: Record<CutSound, (c: Ctx, t: number) => void> = {
   },
 };
 export const HAPTICS: Record<CutSound, number[]> = {
-  tap: [8], copy: [10, 40, 10], on: [12], err: [40, 70, 40], coin: [12], gem: [15, 40, 15, 40, 30], tier: [20, 60, 20, 60, 60],
+  tap: [8], snip: [6, 30, 6], copy: [10, 40, 10], on: [12], err: [40, 70, 40], coin: [12], gem: [15, 40, 15, 40, 30], tier: [20, 60, 20, 60, 60],
   buy: [35, 40, 20], friend: [15, 140, 15], tree: [10, 60, 10], shake: [15, 40, 15, 40, 15],
   "reveal-common": [25], "reveal-rare": [15, 40, 15, 40, 30], "reveal-legendary": [20, 50, 20, 50, 20, 50, 80],
 };
