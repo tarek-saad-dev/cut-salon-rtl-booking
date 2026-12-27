@@ -1,5 +1,6 @@
 import { publicPageMetadata } from "@/lib/seo";
 import CutClubMemberGateway from "@/components/club/CutClubMemberGateway";
+import CutClubMarketingLocalized from "@/components/club/marketing/CutClubMarketingLocalized";
 
 // Public entry can render a signed-in member. It must NEVER enter the CDN cache.
 export const dynamic = "force-dynamic";
@@ -13,5 +14,5 @@ export const metadata = publicPageMetadata("/cut-club",
 
 /** Public entry to the actual member experience, with NO fake member data. */
 export default function CutClubPage() {
-  return <CutClubMemberGateway privateMode={false} />;
+  return <><CutClubMarketingLocalized /><CutClubMemberGateway privateMode={false} /></>;
 }
