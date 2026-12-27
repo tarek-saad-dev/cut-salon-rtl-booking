@@ -185,7 +185,7 @@ interface CreateApiResponse {
 }
 
 /** Compat: live create may nest fields and use `code` instead of `bookingCode`. */
-function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse {
+export function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse {
   const nested = raw.booking && typeof raw.booking === "object" ? raw.booking : null;
   const src = nested ?? raw;
 
