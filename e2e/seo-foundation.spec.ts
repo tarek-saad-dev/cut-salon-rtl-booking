@@ -450,7 +450,7 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     await step.getByRole("button",{name:language === "ar" ? "امسح البحث" : "Clear search"}).click();
     await expect(skin).toHaveAttribute("aria-expanded","true");
     await expect(step.locator("[data-service-summary]")).toContainText(/350|٣٥٠/);
-    const shot = await page.screenshot();
+    const shot = await page.screenshot({path:testInfo.outputPath(`booking-${language}-${width}.png`)});
     await testInfo.attach(`booking-${language}-${width}.png`,{body:shot,contentType:"image/png"});
     expect(forbiddenWrites).toBe(0);
   });
