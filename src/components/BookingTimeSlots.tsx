@@ -13,6 +13,8 @@ interface BookingTimeSlotsProps {
   onSwitchToNearest?: () => void;
   slots: AvailableSlot[];
   isLoading?: boolean;
+  /** Short label for a slot inside a discount event, e.g. «½ السعر». */
+  badgeFor?: (slot: AvailableSlot) => string | null;
 }
 
 function getDayOffset(slot: AvailableSlot): number {
@@ -122,11 +124,13 @@ const SlotPill = ({
   selected,
   onSelect,
   formatTime,
+  badge,
 }: {
   slot: AvailableSlot;
   selected: boolean;
   onSelect: () => void;
   formatTime: (time: string) => string;
+  badge?: string | null;
 }) => (
   <button
     type="button"
@@ -140,6 +144,9 @@ const SlotPill = ({
     `}
   >
     <span className="relative">{slot.label ?? formatTime(slot.time)}</span>
+    {badge ? (
+      <span data-slot-event-badge className="rounded-full bg-[#f6e3b4] px-1.5 py-0.5 text-[10.5px] font-black leading-none text-[#5a3d08]">{badge}</span>
+    ) : null}
     {selected ? <Check className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={3} aria-hidden /> : null}
   </button>
 );
@@ -152,6 +159,7 @@ const BookingTimeSlots = ({
   onSwitchToNearest,
   slots,
   isLoading = false,
+  badgeFor,
 }: BookingTimeSlotsProps) => {
   const { t, dir, format } = useBookingTranslations();
 
@@ -316,6 +324,7 @@ const BookingTimeSlots = ({
                       selected={isSlotSelected(slot, selectedTime, selectedSlotProp)}
                       onSelect={() => onTimeSelect(slot)}
                       formatTime={formatTime}
+                      badge={badgeFor?.(slot) ?? null}
                     />
                   ))}
                 </div>
@@ -345,6 +354,7 @@ const BookingTimeSlots = ({
                 selected={isSlotSelected(slot, selectedTime, selectedSlotProp)}
                 onSelect={() => onTimeSelect(slot)}
                 formatTime={formatTime}
+                badge={badgeFor?.(slot) ?? null}
               />
             ))}
           </div>
