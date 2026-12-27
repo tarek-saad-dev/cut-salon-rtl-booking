@@ -18,7 +18,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
    // Never open the external link or send a real message.
    await expect.poll(()=>polls).toBeGreaterThan(0);
    expect(starts).toBe(1);expect(otpStarts).toBe(0);
-   await expect(page.getByRole("status")).toContainText("في انتظار الرسالة");
+   await expect(page.getByRole("status").filter({hasText:"في انتظار الرسالة"})).toContainText("في انتظار الرسالة");
    await page.getByRole("button",{name:"استخدم OTP أو عدّل الرقم"}).click();
    await expect(page.locator("#cutclub-phone")).toBeVisible();
    expect(cancels).toBe(1);
