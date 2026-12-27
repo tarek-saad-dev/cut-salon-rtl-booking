@@ -5,6 +5,17 @@ import {
 } from "@/lib/booking-api/services";
 
 describe("normalizeServicesCatalog", () => {
+  it("preserves only positive integer booking recommendation ranks from the catalog", () => {
+    const raw = [1, 2, 3, 4, 5].map((id,index) => ({
+      id, name: "Service " + id, nameAr: null, nameEn: "Service " + id,
+      price: 100, durationMinutes: 30, categoryName: "Hair", isBookableOnline: true,
+      bookingRecommendationRank: [2, "1", 0, 1.5, null][index],
+    }));
+    const result = normalizeServicesCatalog({ok:true,services:raw as unknown as NonNullable<Parameters<typeof normalizeServicesCatalog>[0]["services"]>});
+    expect(result.services.map(s=>[s.id,s.bookingRecommendationRank])).toEqual([[1,2],[2,undefined],[3,undefined],[4,undefined],[5,undefined]]);
+    expect(result.services[0]).toMatchObject({price:100,durationMinutes:30});
+  });
+
   it("prefers categories order from admin sortOrder", () => {
     const catalog = normalizeServicesCatalog({
       ok: true,
