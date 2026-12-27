@@ -33,6 +33,8 @@ import { saveBookFlowConfirmation } from "@/lib/book-flow-confirmation";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { businessDateToLocalDate, localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
 import { findBootstrapBarber } from "@/lib/bookingV2/catalogMap";
+import { resolveBookingBarberName, resolveConfirmedBookingBarberName } from "@/lib/barberDisplayName";
+import { confirmedBookingTotal, confirmedBookingDuration, validQuoteMoney, validQuoteDuration } from "@/lib/booking/booking-quote";
 import {
   applyLocalOccupancyToAllCachedMatrices,
   applyLocalOccupancyToMatrix,
@@ -45,6 +47,8 @@ import {
   type StaleSlotNotice,
 } from "@/lib/bookingV2/recoverStaleSlot";
 import type { AvailabilityMatrix, BookingV2Bootstrap } from "@/lib/bookingV2/types";
+import type { NearestBranchSelection } from "@/components/book/NearestBranchFinder";
+import type { ServicesCatalog } from "@/lib/booking-api/types";
 import { trackBookingError } from "@/lib/bookingV2/metrics";
 import { CAMP_CAESAR_BOOK_EVENT } from "@/lib/campaignEvents";
 import { getPackageById, type ApiPackage } from "@/lib/packagesApi";
@@ -92,7 +96,7 @@ function parseEmpId(raw: string | null): number | null {
 
 export { buildBookHref };
 
-export function useBookO2Session() {
+export function useBookO2Session(lang: "ar" | "en" = "ar") {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -125,6 +129,9 @@ export function useBookO2Session() {
         : "nearest",
   );
   const [branchCode, setBranchCode] = useState<string | null>(branchParam);
+  const [nearestSearch,setNearestSearch]=useState(modeParam==="nearest"&&!branchParam&&!packageIdParam&&!empIdParam);
+  const [nearestCatalogOverride,setNearestCatalogOverride]=useState<ServicesCatalog|null>(null);
+  const [nearestSearchNotice,setNearestSearchNotice]=useState(false);
   const [empId, setEmpId] = useState<number | null>(empIdParam);
   const [barberName, setBarberName] = useState<string>("");
   const [barberImage, setBarberImage] = useState<string | null>(null);
@@ -170,12 +177,26 @@ export function useBookO2Session() {
     });
   }, []);
 
+  const clearNearestFinder=useCallback(()=>{
+    setNearestSearch(false);setNearestCatalogOverride(null);setNearestSearchNotice(false);
+  },[]);
+  const reopenNearestFinder=useCallback((showNotice=false)=>{
+    setNearestSearch(true);setNearestSearchNotice(showNotice);setNearestCatalogOverride(null);
+    setMode("nearest");setEmpId(null);setBarberName("");setBarberImage(null);
+    setBranchCode(null);setSelectedDate(undefined);setSelectedSlot(undefined);setPlan(null);
+    setConfirmStatus("idle");setConfirmError(null);setStaleSlotNotice(null);
+    stepHistoryRef.current=["intent"];
+    setStep("branch");
+    router.replace(buildBookHref({mode:"nearest",serviceIds:serviceIds.length?serviceIds:undefined}));
+  },[router,serviceIds]);
+
   useEffect(() => {
     const onCampCaesarBook = (event: Event) => {
       const code = (event as CustomEvent<{ branchCode?: string }>).detail?.branchCode?.trim();
       if (!code) return;
 
       stepHistoryRef.current = [];
+      clearNearestFinder();
       setMode("nearest");
       setEmpId(null);
       setBarberName("");
@@ -193,7 +214,7 @@ export function useBookO2Session() {
 
     window.addEventListener(CAMP_CAESAR_BOOK_EVENT, onCampCaesarBook);
     return () => window.removeEventListener(CAMP_CAESAR_BOOK_EVENT, onCampCaesarBook);
-  }, [router]);
+  }, [router,clearNearestFinder]);
 
   const syncUrlForStep = useCallback(
     (target: BookO2Step, opts?: { empId?: number | null; branchCode?: string | null }) => {
@@ -211,7 +232,7 @@ export function useBookO2Session() {
       if (target === "branch") {
         router.replace(
           buildBookHref({
-            mode: mode === "specific" ? "barber" : "branch",
+            mode: mode === "specific" ? "barber" : nearestSearch ? "nearest" : "branch",
             ...packageOpts,
           }),
         );
@@ -250,13 +271,14 @@ export function useBookO2Session() {
       }
       // schedule / details / review keep current query intent
     },
-    [router, empId, branchCode, packageId, addonProIds, serviceIds, mode],
+    [router, empId, branchCode, packageId, addonProIds, serviceIds, mode,nearestSearch],
   );
 
   const goBack = useCallback(() => {
     const prev = stepHistoryRef.current.pop();
     if (prev) {
       if (prev === "intent") {
+        clearNearestFinder();
         setEmpId(null);
         setBarberName("");
         setBarberImage(null);
@@ -277,6 +299,7 @@ export function useBookO2Session() {
         return;
       }
       if (prev === "branch") {
+        if(nearestSearch){reopenNearestFinder();return;}
         setStep("branch");
         setEmpId(null);
         setBarberName("");
@@ -296,6 +319,7 @@ export function useBookO2Session() {
       return;
     }
     stepHistoryRef.current = [];
+    clearNearestFinder();
     setEmpId(null);
     setBarberName("");
     setBarberImage(null);
@@ -307,15 +331,15 @@ export function useBookO2Session() {
       window.history.replaceState(window.history.state, "", "/book");
     }
     router.replace("/book");
-  }, [step, router, branchCode, syncUrlForStep]);
+  }, [step, router, branchCode, syncUrlForStep, nearestSearch,reopenNearestFinder,clearNearestFinder]);
 
   const catalog = useMemo(
     () => (bootstrap ? catalogFromBootstrap(bootstrap) : null),
     [bootstrap],
   );
 
-  const catalogServices: BookingService[] = catalog?.services ?? [];
-  const categories: BookingServiceCategory[] = catalog?.categories ?? [];
+  const catalogServices: BookingService[] = nearestCatalogOverride?.services ?? catalog?.services ?? [];
+  const categories: BookingServiceCategory[] = nearestCatalogOverride?.categories ?? catalog?.categories ?? [];
   const barbers: PublicBarber[] = catalog?.barbers ?? [];
   const branches = bootstrap?.branches ?? [];
 
@@ -483,11 +507,11 @@ export function useBookO2Session() {
 
   useEffect(() => {
     if (!empId || !v2Barber) return;
-    const name = v2Barber.nameAr || v2Barber.nameEn || v2Barber.name || "";
+    const name = resolveBookingBarberName(v2Barber, lang);
     if (name) setBarberName(name);
     const img = v2Barber.photoUrl || v2Barber.imageUrl || null;
     if (img) setBarberImage(img);
-  }, [empId, v2Barber]);
+  }, [empId, v2Barber, lang]);
 
   const allBranchCodes = useMemo(
     () => branches.map((b) => b.branchCode),
@@ -495,7 +519,7 @@ export function useBookO2Session() {
   );
 
   const scope = useMemo(() => {
-    if (!bootstrap) return null;
+    if (!bootstrap || nearestSearch) return null;
     if (mode === "specific" && !empId) return null;
     return resolveV2Scope({
       mode,
@@ -513,7 +537,7 @@ export function useBookO2Session() {
             : null,
       specificBranchCode: branchCode,
     });
-  }, [bootstrap, mode, empId, v2Barber, branchCode, allBranchCodes]);
+  }, [bootstrap, mode, empId, v2Barber, branchCode, allBranchCodes,nearestSearch]);
 
   useEffect(() => {
     let cancelled = false;
@@ -608,6 +632,8 @@ export function useBookO2Session() {
   }, [matrix, selectedDate, durationMinutes, mode, empId, branchCode, intervalMinutes, minNoticeMinutes]);
 
   const selectIntentNearest = useCallback(() => {
+    setNearestSearch(!branchCode);setNearestCatalogOverride(null);setNearestSearchNotice(false);
+    setSelectedSlot(undefined);setSelectedDate(undefined);setPlan(null);
     setMode("nearest");
     setEmpId(null);
     setBarberName("");
@@ -621,6 +647,7 @@ export function useBookO2Session() {
   }, [router, branchCode, goToStep]);
 
   const selectIntentBranch = useCallback(() => {
+    clearNearestFinder();
     setMode("nearest");
     setEmpId(null);
     setPackageId(null);
@@ -630,9 +657,10 @@ export function useBookO2Session() {
     setServiceIds([]);
     router.replace(buildBookHref({ mode: "branch" }));
     goToStep("branch");
-  }, [router, goToStep]);
+  }, [router, goToStep,clearNearestFinder,lang]);
 
   const selectIntentBarber = useCallback(() => {
+    clearNearestFinder();
     setMode("specific");
     setPackageId(null);
     setAddonProIds([]);
@@ -641,10 +669,11 @@ export function useBookO2Session() {
     setServiceIds([]);
     router.replace(buildBookHref({ mode: "barber" }));
     goToStep("barber");
-  }, [router, goToStep]);
+  }, [router, goToStep,clearNearestFinder]);
 
   const selectBranch = useCallback(
     (code: string) => {
+      clearNearestFinder();
       setBranchCode(code);
       const packageOpts = {
         packageId,
@@ -666,14 +695,15 @@ export function useBookO2Session() {
       router.replace(buildBookHref({ mode: "nearest", branch: code, ...packageOpts }));
       goToStep("services");
     },
-    [mode, empId, router, goToStep, packageId, addonProIds, serviceIds],
+    [mode, empId, router, goToStep, packageId, addonProIds, serviceIds,clearNearestFinder],
   );
 
   const selectBarber = useCallback(
     (barber: PublicBarber) => {
+      clearNearestFinder();
       setMode("specific");
       setEmpId(barber.id);
-      setBarberName(barber.nameAr || barber.nameEn || barber.name || "");
+      setBarberName(resolveBookingBarberName(barber, lang));
       setBarberImage(barber.photoUrl || barber.imageUrl || null);
       const codes = (barber.branches ?? []).map((b) => b.branchCode);
       const nextBranch =
@@ -699,7 +729,7 @@ export function useBookO2Session() {
       );
       goToStep("services");
     },
-    [router, branchCode, goToStep, packageId, addonProIds, serviceIds],
+    [router, branchCode, goToStep, packageId, addonProIds, serviceIds,clearNearestFinder,lang],
   );
 
   const selectServices = useCallback((ids: number[]) => {
@@ -743,10 +773,33 @@ export function useBookO2Session() {
     goToStep("details");
   }, [goToStep]);
 
+  const chooseBranchInstead=useCallback((ids?:number[])=>{
+    const chosen=ids??serviceIds;
+    const safe=[...new Set(chosen.filter(v=>Number.isSafeInteger(v)&&v>0))].slice(0,MAX_SERVICES);
+    clearNearestFinder();setBranchCode(null);setSelectedSlot(undefined);setSelectedDate(undefined);setPlan(null);setServiceIds(safe);
+    setStep("branch");router.replace(buildBookHref({mode:"branch",serviceIds:safe.length?safe:undefined}));
+  },[clearNearestFinder,router,serviceIds]);
+
+  const selectNearestResult=useCallback(({serviceIds:ids,slot,catalog:branchCatalog}:NearestBranchSelection)=>{
+    if(!nearestSearch||packageId||mode!=="nearest"||step!=="branch"||!slot.available)return;
+    const branch=branches.find(b=>b.branchCode.toUpperCase()===slot.branchCode.toUpperCase());
+    if(!branch||!ids.length||ids.length>MAX_SERVICES||new Set(ids).size!==ids.length||ids.some(id=>!Number.isSafeInteger(id)||id<=0))return;
+    if(ids.some(id=>branchCatalog.services.filter(s=>s.id===id&&s.isBookableOnline===true&&Number.isFinite(s.price)&&s.price>=0&&Number.isSafeInteger(s.durationMinutes)&&s.durationMinutes>0).length!==1))return;
+    if(slot.date!==slot.businessDate||!/^\d{4}-\d{2}-\d{2}$/.test(slot.businessDate)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time)||(slot.dayOffset!==0&&slot.dayOffset!==1))return;
+    const dateMs=Date.parse(slot.businessDate+"T00:00:00Z");
+    if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==slot.businessDate)return;
+    setNearestCatalogOverride(branchCatalog);setNearestSearchNotice(false);
+    setBranchCode(branch.branchCode);setServiceIds([...ids]);setSelectedDate(businessDateToLocalDate(slot.businessDate));
+    setSelectedSlot({...slot,branchCode:branch.branchCode});setPlan(null);setConfirmStatus("idle");setConfirmError(null);setStaleSlotNotice(null);
+    router.replace(buildBookHref({mode:"nearest",branch:branch.branchCode,serviceIds:ids}));
+    goToStep("details");
+  },[nearestSearch,packageId,mode,step,branches,router,goToStep]);
+
   /** One tap: same services, barber and branch as the last visit, straight to the days (batch 6). */
   const rebook = useCallback(
     (plan: { serviceIds: number[]; barber: PublicBarber | null; branchCode: string | null }) => {
       if (plan.serviceIds.length === 0) return;
+      clearNearestFinder();
       stepHistoryRef.current = [];
       setPackageId(null);
       setAddonProIds([]);
@@ -764,7 +817,7 @@ export function useBookO2Session() {
       if (plan.barber) {
         setMode("specific");
         setEmpId(plan.barber.id);
-        setBarberName(plan.barber.nameAr || plan.barber.nameEn || plan.barber.name || "");
+        setBarberName(resolveBookingBarberName(plan.barber, lang));
         setBarberImage(plan.barber.photoUrl || plan.barber.imageUrl || null);
         router.replace(buildBookHref({ mode: "barber", empId: plan.barber.id, branch: plan.branchCode, serviceIds: ids }));
       } else {
@@ -776,7 +829,7 @@ export function useBookO2Session() {
       }
       goToStep("schedule");
     },
-    [router, goToStep],
+    [router, goToStep,clearNearestFinder],
   );
 
   const goSchedule = useCallback(() => {
@@ -789,7 +842,7 @@ export function useBookO2Session() {
   const effectiveBranchCode =
     (selectedSlot?.branchCode ? String(selectedSlot.branchCode) : null) ||
     branchCode ||
-    (mode === "nearest" ? allBranchCodes[0] ?? null : null);
+    (mode === "nearest" && !nearestSearch ? allBranchCodes[0] ?? null : null);
 
   const requestPlan = useCallback(async () => {
     if (confirmInFlightRef.current || bookO2WriteLock) return;
@@ -838,11 +891,17 @@ export function useBookO2Session() {
         dayOffset: selectedSlot.dayOffset ?? 0,
         notes: notes.trim() || undefined,
       });
+      if(nearestSearch&&res.data.branchCode&&res.data.branchCode.toUpperCase()!==String(effectiveBranchCode).toUpperCase()){
+        reopenNearestFinder(true);return;
+      }
       setPlan(res.data);
       setConfirmStatus("idle");
       goToStep("review");
     } catch (err) {
       const code = err instanceof BookingApiError ? err.code : undefined;
+      if(nearestSearch&&err instanceof BookingApiError&&isRecoverablePlanAvailabilityError(code)){
+        reopenNearestFinder(true);return;
+      }
       if (err instanceof BookingApiError && isRecoverablePlanAvailabilityError(code) && scope) {
         trackBookingError("plan_failure", {
           message: err.message,
@@ -932,11 +991,13 @@ export function useBookO2Session() {
     intervalMinutes,
     minNoticeMinutes,
     branchCode,
+    nearestSearch,reopenNearestFinder,
   ]);
 
   const confirmCreate = useCallback(async () => {
     if (confirmInFlightRef.current || bookO2WriteLock) return;
     if (!plan?.planToken) return;
+    if(!validQuoteMoney(plan.totalPrice)||!validQuoteDuration(plan.totalDurationMinutes))return;
     bookO2WriteLock = true;
     confirmInFlightRef.current = true;
     setConfirmStatus("creating");
@@ -1024,7 +1085,8 @@ export function useBookO2Session() {
       // The friend's code now sits on the customer at the cashier; don't send it again.
       clearInviteCode();
 
-      if (selectedDate && selectedSlot && durationMinutes > 0) {
+      const confirmedDuration=confirmedBookingDuration(result.booking.totalDurationMinutes,plan.totalDurationMinutes);
+      if (selectedDate && selectedSlot && confirmedDuration !== null) {
         // Nearest/any_barber: server may assign a different emp than the FreeMask
         // that generated the displayed slot — always prefer create response empId.
         const occEmpId =
@@ -1042,7 +1104,7 @@ export function useBookO2Session() {
           empId: occEmpId,
           businessDate,
           startMin,
-          durationMinutes,
+          durationMinutes:confirmedDuration,
           branchCode: occBranch,
         });
         setMatrix((prev) =>
@@ -1051,7 +1113,7 @@ export function useBookO2Session() {
                 empId: occEmpId,
                 businessDate,
                 startMin,
-                durationMinutes,
+                durationMinutes:confirmedDuration,
                 branchCode: occBranch,
               })
             : prev,
@@ -1079,6 +1141,8 @@ export function useBookO2Session() {
       }
 
       const booking = result.booking;
+      // A nearest booking may assign a different barber. Localize the authoritative ID only.
+      const assigned = booking.empId != null ? barbers.find(b => b.id === booking.empId) ?? (bootstrap ? findBootstrapBarber(bootstrap, booking.empId) : null) : null;
       saveBookFlowConfirmation({
         customerName: customerName.trim(),
         date:
@@ -1090,10 +1154,10 @@ export function useBookO2Session() {
           branches.find((b) => b.branchCode === effectiveBranchCode)?.branchName ||
           String(effectiveBranchCode || ""),
         branchCode: booking.branchCode || effectiveBranchCode,
-        barberName: booking.barberName || barberName || null,
+        barberName: resolveConfirmedBookingBarberName(booking,assigned,empId,barberName,lang),
         bookingCode: booking.bookingCode || null,
         serviceNames: selectedServices.map((service) => service.name),
-        total: displayTotalPrice,
+        total: confirmedBookingTotal(booking.totalPrice,plan.totalPrice),
       });
       setConfirmStatus("idle");
       router.push("/book/confirmed");
@@ -1122,6 +1186,9 @@ export function useBookO2Session() {
     addonProIds,
     branches,
     barberName,
+    barbers,
+    bootstrap,
+    lang,
     router,
     goToStep,
   ]);
@@ -1182,6 +1249,7 @@ export function useBookO2Session() {
     catalogLoading: bootstrapStatus === "loading" && !catalog,
     maxServices: MAX_SERVICES,
     isPhoneReady: () => normalizeEgyptianPhone(customerPhone) != null,
+    nearestSearch,nearestSearchNotice,selectNearestResult,reopenNearestFinder,chooseBranchInstead,
     selectIntentNearest,
     selectIntentBranch,
     selectIntentBarber,

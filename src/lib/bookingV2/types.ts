@@ -45,6 +45,7 @@ export interface BookingV2Service {
   categoryNameAr?: string | null;
   categoryNameEn?: string | null;
   categorySortOrder?: number | null;
+  bookingRecommendationRank?: number;
   sortOrder?: number | null;
   isBookableOnline: boolean;
   imageUrl?: string | null;

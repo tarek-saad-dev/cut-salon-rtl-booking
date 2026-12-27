@@ -1,3 +1,4 @@
+import { normalizeBookingRecommendationRank } from "./recommendation-rank";
 /**
  * Localized presentation copy for booking services (Phase 1E).
  * Does not mutate API payloads — presentation overlay only.
@@ -234,7 +235,13 @@ export function isAdvancedCutRecommendation(service: BookingService): boolean {
     [service.nameEn, service.name].some(label => typeof label === "string" && normalizeName(label) === "advanced cut");
 }
 
+export function isBookingRecommendation(service: BookingService): boolean {
+  return service.isBookableOnline === true && isServiceVisible(service) &&
+    (normalizeBookingRecommendationRank(service.bookingRecommendationRank) !== undefined || isAdvancedCutRecommendation(service));
+}
+
 /**
+ * Explicit admin ranks override the legacy two-shortcut fallback.
  * Resolves the two top booking shortcuts from the live eligible catalog.
  * Slot 1: Advanced Cut if available, otherwise hair cut; slot 2: hair + beard.
  * Backend `mostPopular` still provides priority for the fallback and combo.
@@ -244,6 +251,13 @@ export function resolveMostPopularServices(
   backendMostPopular?: { services: BookingService[] } | null,
 ): BookingService[] {
   const eligible = services.filter(s => s.isBookableOnline === true && isServiceVisible(s));
+  const configured = eligible.flatMap(service => {
+    const rank = normalizeBookingRecommendationRank(service.bookingRecommendationRank);
+    return rank === undefined ? [] : [{service, rank}];
+  }).sort((a,b) => a.rank - b.rank || a.service.id - b.service.id);
+  if (configured.length > 0) {
+    return [...new Map(configured.map(({service})=>[service.id, service])).values()].slice(0,2);
+  }
   const byId = new Map(eligible.map((s) => [s.id, s]));
   const apiCandidates =
     backendMostPopular?.services

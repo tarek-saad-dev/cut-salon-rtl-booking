@@ -70,6 +70,16 @@ describe("service presentation + featured", () => {
     expect(resolveMostPopularServices([...catalog, unavailable, similar]).map(s => s.id)).toEqual([9, 11]);
   });
 
+  it("uses explicit configured recommendations ahead of the name fallback, without claiming popularity", () => {
+    const advanced = svc({ id: 34, name: "Advanced Cut" });
+    const configured = { ...catalog[4], bookingRecommendationRank: 1 };
+    const tied = { ...catalog[3], bookingRecommendationRank: 2 };
+    const unavailable = { ...svc({ id: 40, name: "Not online", isBookableOnline: false }), bookingRecommendationRank: 1 };
+    const invalid = { ...catalog[0], bookingRecommendationRank: -1 };
+    expect(resolveMostPopularServices([invalid,catalog[1],catalog[2],tied,configured,advanced,unavailable]).map(s=>s.id)).toEqual([configured.id, tied.id]);
+    expect(resolveMostPopularServices([invalid,catalog[1],catalog[2],advanced,unavailable]).map(s=>s.id)).toEqual([advanced.id, catalog[2].id]);
+  });
+
   it("English presentation does not include Arabic description text", () => {
     const p = getServicePresentation(catalog[0], "en");
     expect(p.displayName).toBe("Hair Cut");

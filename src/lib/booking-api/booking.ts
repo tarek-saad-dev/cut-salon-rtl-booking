@@ -166,7 +166,7 @@ interface CreateApiResponse {
     calendarDate?: string;
     workDate?: string;
     total?: number;
-    barber?: { empId?: number; nameAr?: string; name?: string };
+    barber?: { empId?: number; nameAr?: string; nameEn?: string; name?: string };
     branch?: { branchCode?: string; branchName?: string };
     services?: Array<{ nameAr?: string; nameEn?: string; name?: string } | string>;
   };
@@ -185,7 +185,7 @@ interface CreateApiResponse {
 }
 
 /** Compat: live create may nest fields and use `code` instead of `bookingCode`. */
-function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse {
+export function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse {
   const nested = raw.booking && typeof raw.booking === "object" ? raw.booking : null;
   const src = nested ?? raw;
 
@@ -241,6 +241,9 @@ function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse 
     barberName: String(
       srcRec.barberName ?? barber?.nameAr ?? barber?.name ?? barber?.nameEn ?? "",
     ).trim(),
+    // Retain localized names from the authoritative create response itself.
+    ...(typeof barber?.nameAr === "string" && barber.nameAr.trim() ? { barberNameAr: barber.nameAr.trim() } : typeof srcRec.barberNameAr === "string" && srcRec.barberNameAr.trim() ? { barberNameAr:srcRec.barberNameAr.trim() } : {}),
+    ...(typeof barber?.nameEn === "string" && barber.nameEn.trim() ? { barberNameEn: barber.nameEn.trim() } : typeof srcRec.barberNameEn === "string" && srcRec.barberNameEn.trim() ? { barberNameEn:srcRec.barberNameEn.trim() } : {}),
     empId: assignedEmpId,
     services,
     totalPrice:

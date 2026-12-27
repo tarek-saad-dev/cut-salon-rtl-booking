@@ -13,6 +13,18 @@ describe("Booking V2 authoritative category metadata", () => {
     cacheClear();
   });
 
+  it("retains configured booking recommendations through bootstrap parsing and UI mapping", async () => {
+    const raw = {ok:true,servicesByBranch:{GLEEM:[
+      {serviceId: 1,name:"First",price:100,durationMinutes:30,bookable:true,bookingRecommendationRank:2},
+      {serviceId: 2,name:"Invalid",price:80,durationMinutes:15,bookable:true,bookingRecommendationRank:"1"},
+      {serviceId: 3,name:"Hidden",price:90,durationMinutes:20,bookable:false,bookingRecommendationRank:1},
+    ]}};
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValue(new Response(JSON.stringify(raw),{headers:{"content-type":"application/json"}})));
+    const {getBookingBootstrap}=await import("./api");
+    const mapped=mapBootstrapServices(await getBookingBootstrap({force:true}));
+    expect(mapped.services.map(s=>[s.id,s.bookingRecommendationRank,s.price,s.durationMinutes])).toEqual([[1,2,100,30],[2,undefined,80,15]]);
+  });
+
   it("preserves server category IDs and both language labels through the actual bootstrap reader", async () => {
     const raw = { ok:true, servicesByBranch: { GLEEM: [
       {serviceId: 15, name:"Argan", nameAr:"أرجان", price:700, durationMinutes:60, categoryId:"17", categorySortOrder:10, categoryNameAr:"بروتين الشعر", categoryNameEn:"Hair Protein", sortOrder:1, bookable:true},
