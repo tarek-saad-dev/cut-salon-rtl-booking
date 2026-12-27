@@ -420,9 +420,10 @@ describe("Phase 1E BookingServiceStep", () => {
     const labels = [...(toolbar?.querySelectorAll("[data-category-name]") ?? [])].map(
       (b) => b.textContent?.trim() ?? "",
     );
-    expect(labels).toEqual(["Beard Cut", "Skincare"]);
-    // First category starts open, the rest closed.
-    expect(container.querySelector('[data-service-category="20"]')?.getAttribute("data-open")).toBe("true");
+    expect(labels).toEqual(["Hair Cut", "Beard Cut", "Skincare"]);
+    // First eligible category starts selected, the rest closed.
+    expect(container.querySelector('[data-service-category="19"]')?.getAttribute("data-open")).toBe("true");
+    expect(container.querySelector('[data-service-category="20"]')?.getAttribute("data-open")).toBe("false");
     expect(container.querySelector('[data-service-category="9"]')?.getAttribute("data-open")).toBe("false");
     expect(container.querySelector('[data-service-category="20"]')).toBeTruthy();
     expect(screen.queryByRole("button", { name: /All services/i })).not.toBeInTheDocument();
@@ -456,7 +457,7 @@ describe("Phase 1E BookingServiceStep", () => {
     const toolbarLabels = [
       ...(container.querySelector("[data-service-filters]")?.querySelectorAll("[data-category-name]") ?? []),
     ].map((b) => b.textContent?.trim() ?? "");
-    expect(toolbarLabels).toEqual(["Beard Cut", "Skincare"]);
+    expect(toolbarLabels).toEqual(["Hair Cut", "Beard Cut", "Skincare"]);
     expect(screen.queryByRole("button", { name: /Most Popular/i })).not.toBeInTheDocument();
 
     const ready = container.querySelector('[data-service-step="ready"]');
@@ -470,6 +471,29 @@ describe("Phase 1E BookingServiceStep", () => {
     ).toBeTruthy();
     expect(container.querySelectorAll('[data-service-card="popular"]').length).toBe(2);
     expect(document.querySelector("[data-cart-continue-disabled]")).toBeTruthy();
+  });
+
+  it("shows one selected category panel at a time with keyboard-native controls", () => {
+    const { container } = render(wrap(
+      <BookingServiceStep services={catalog} categories={[...categories].reverse()}
+        selectedIds={[9, 20]} onCoreSelect={() => undefined} onToggleService={() => undefined}
+        selectedCount={2} totalPrice={300} totalDuration={45} onContinue={() => undefined} />
+    ));
+    const tiles = container.querySelector("[data-service-filters]");
+    expect(tiles).toHaveClass("grid-cols-3");
+    const skin = screen.getByRole("button", { name: /Skincare/i });
+    const hair = screen.getByRole("button", { name: /Hair Cut/i });
+    expect(hair).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(skin);
+    expect(skin).toHaveAttribute("aria-expanded", "true");
+    expect(hair).toHaveAttribute("aria-expanded", "false");
+    const panel = document.getElementById(skin.getAttribute("aria-controls")!);
+    expect(panel).toBeTruthy();
+    expect(panel?.textContent).toContain("Face Mask");
+    expect(panel?.querySelectorAll('[data-service-card]').length).toBe(1);
+    expect(container.querySelectorAll('[data-service-category][data-open="true"]').length).toBe(1);
+    expect(container.querySelector("[data-service-summary]")?.textContent).toMatch(/2/);
+    expect(container.querySelector("[data-cart-continue]")).toBeTruthy();
   });
 
   it("search finds services across categories and clears back to the list", () => {
