@@ -89,3 +89,35 @@ test("fills one copied WhatsApp code on explicit user paste without submitting i
   await expect(page.getByTestId("cut-club-auth-error")).toContainText("الكود غير صحيح");
   expect(verified).toBe(1);
 });
+
+
+// The design itself must fill the available viewport, not merely fit inside it.
+for (const viewport of [{width: 375, height: 667}, {width: 390, height: 844}, {width: 430, height: 932}]) {
+  test(`CUT CLUB fills mobile viewport ${viewport.width}x${viewport.height}`, async ({page}) => {
+    await page.setViewportSize(viewport);
+    await page.route("**/api/club/auth/start", route => route.fulfill({json:{ok:true,resendAfterSec:60}}));
+    await page.goto("/club");
+    await expect(page.locator("#cutclub-phone")).toBeVisible();
+    const card = page.locator("section").filter({has: page.locator("#cutclub-phone, #cutclub-otp")}).locator("..");
+    const assertFullHeight = async () => {
+      await page.evaluate(() => document.fonts.ready);
+      const bounds = await card.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.y).toBeLessThanOrEqual(12);
+      expect(bounds!.height).toBeGreaterThanOrEqual(viewport.height - 24);
+      expect(bounds!.y + bounds!.height).toBeGreaterThanOrEqual(viewport.height - 12);
+      const privacy = page.getByText("بياناتك لا تظهر إلا بعد التحقق. لا تشارك الكود.",{exact:true});
+      await expect(privacy).toBeInViewport({ratio:1});
+      const footer = await privacy.boundingBox();
+      expect(footer!.y + footer!.height).toBeGreaterThanOrEqual(viewport.height - 36);
+      await expectFits(page);
+    };
+    await assertFullHeight();
+    await expect(page.getByRole("button",{name:"استمرار عبر واتساب"})).toBeInViewport({ratio:1});
+    await page.locator("#cutclub-phone").fill("01000000000");
+    await page.getByRole("button",{name:"استمرار عبر واتساب"}).click();
+    await expect(page.locator("#cutclub-otp")).toBeVisible();
+    await assertFullHeight();
+    await expect(page.getByRole("button",{name:"تأكيد ودخول"})).toBeInViewport({ratio:1});
+  });
+}

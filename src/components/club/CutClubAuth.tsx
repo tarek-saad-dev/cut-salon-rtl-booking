@@ -103,33 +103,36 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
       if(request===pasteRequest.current){setError(pasteError);codeInput.current?.focus();}
     }
   };
-  return <div dir="rtl" lang="ar" className="flex min-h-dvh items-center bg-[#0d0a0e] px-3 py-1 text-[#fff9ef] md:block md:px-4 md:py-16">
-    <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl md:rounded-[2rem] border border-[#d8b89c]/20 bg-[#1a1118] shadow-[0_30px_100px_rgba(0,0,0,.35)] md:grid-cols-2">
-      <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#662438] via-[#3b1727] to-[#130d13] p-2.5 md:min-h-[220px] md:p-10">
+  return <div dir="rtl" lang="ar" className="flex min-h-dvh items-stretch bg-[#0d0a0e] px-3 py-1 text-[#fff9ef] md:block md:px-4 md:py-16">
+    <div className="mx-auto flex min-h-[calc(100dvh-0.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl md:grid md:min-h-0 md:grid-rows-1 md:rounded-[2rem] border border-[#d8b89c]/20 bg-[#1a1118] shadow-[0_30px_100px_rgba(0,0,0,.35)] md:grid-cols-2">
+      <section className="relative flex grow-[2] shrink-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#662438] via-[#3b1727] to-[#130d13] p-[clamp(0.625rem,1.7dvh,1.25rem)] md:min-h-[220px] md:p-10">
         <div aria-hidden="true" className="absolute -left-20 -top-40 h-[400px] w-[400px] rounded-full border-[70px] border-white/[.045]"/>
-        <div className="relative">
+        <div className="relative flex flex-1 flex-col justify-between gap-1 md:block md:flex-none">
           <div className="flex items-center justify-between gap-2 md:block">
             <a href="/" className="inline-flex min-h-8 items-center text-[11px] font-semibold text-[#e9c9b3] underline underline-offset-4 md:min-h-0 md:text-xs">العودة إلى CUT Salon</a>
             <p lang="en" dir="ltr" className="text-left text-[10px] font-black tracking-[.18em] text-[#e6c4aa] md:mt-12 md:text-xs md:tracking-[.25em]">THE CUT CLUB</p>
           </div>
-          <h1 className="mt-1 text-[22px] font-black leading-snug md:mt-3 md:text-5xl md:leading-[1.4]">مكافآتك{" "}
+          <div className="my-auto md:my-0">
+          <h1 className="mt-1 text-[clamp(22px,3.6dvh,34px)] font-black leading-snug md:mt-3 md:text-5xl md:leading-[1.4]">مكافآتك{" "}
             <span className="text-[#ead1b9] md:block">في محفظتك.</span></h1>
-          <p className="mt-1 max-w-sm text-[11px] leading-[18px] text-[#dec2b1] md:mt-5 md:text-sm md:leading-8"><span className="md:hidden">CUT Coins، قسائمك وزياراتك ومكافآتك في حسابك.</span><span className="hidden md:inline">CUT Coins، القسائم، سجل الزيارات والمكافآت، كلهم في حسابك الشخصي.</span></p>
+          <p className="mt-1 max-w-sm text-[clamp(11px,1.7dvh,14px)] leading-[1.5] text-[#dec2b1] md:mt-5 md:text-sm md:leading-8"><span className="md:hidden">CUT Coins، قسائمك وزياراتك ومكافآتك في حسابك.</span><span className="hidden md:inline">CUT Coins، القسائم، سجل الزيارات والمكافآت، كلهم في حسابك الشخصي.</span></p>
+          </div>
           {story&&<CutClubStoryRing variant="auth"/>}
         </div>
         <p className="relative mt-8 hidden items-center gap-2 text-xs text-[#dcc2b2] md:flex"><ShieldCheck className="h-4 w-4"/> بياناتك ما بتظهرش إلا بعد التحقق من هويتك.</p>
       </section>
-      <section className="flex min-w-0 flex-col justify-center p-2.5 md:p-10">
+      <section className="flex min-w-0 grow-[3] shrink-0 flex-col justify-center p-[clamp(0.625rem,1.7dvh,1.25rem)] md:p-10">
+        <div className="flex flex-1 flex-col justify-center md:contents">
         <div className="mb-7 hidden h-12 w-12 md:flex items-center justify-center rounded-2xl border border-[#ddbb9e]/20 bg-[#e9cbb5]/10"><MessageCircle className="h-6 w-6 text-[#e9cbb5]"/></div>
         {step==="phone"?<>
           <p className="hidden text-[10px] font-bold tracking-[.2em] text-[#c4a58e] md:block" lang="en" dir="ltr">WHATSAPP VERIFICATION</p>
-          <h2 className="text-xl font-black md:mt-3 md:text-2xl">أهلاً بيك في CUT CLUB</h2>
+          <h2 className="text-[clamp(20px,2.9dvh,24px)] font-black md:mt-3 md:text-2xl">أهلاً بيك في CUT CLUB</h2>
           <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">استقبل رمز الدخول من رقم CUT Salon الرسمي على واتساب.</p>
-          <div className="mt-2 grid grid-cols-2 md:mt-7 gap-2 rounded-xl bg-[#2b1b23] p-1" role="group" aria-label="نوع العملية">
+          <div className="mt-[clamp(0.5rem,2dvh,1.25rem)] grid grid-cols-2 md:mt-7 gap-2 rounded-xl bg-[#2b1b23] p-1" role="group" aria-label="نوع العملية">
             <button type="button" aria-pressed={mode==="LOGIN"} onClick={()=>setMode("LOGIN")} className={"min-h-11 rounded-lg text-sm font-bold "+(mode==="LOGIN"?"bg-[#ead3bc] text-[#31141f]":"text-[#cdb7a7]")}>تسجيل الدخول</button>
             <button type="button" aria-pressed={mode==="CUT_CLUB_SIGNUP"} onClick={()=>setMode("CUT_CLUB_SIGNUP")} className={"min-h-11 rounded-lg text-sm font-bold "+(mode==="CUT_CLUB_SIGNUP"?"bg-[#ead3bc] text-[#31141f]":"text-[#cdb7a7]")}>حساب جديد</button>
           </div>
-          <form onSubmit={start} className="mt-2 md:mt-6">
+          <form onSubmit={start} className="mt-[clamp(0.5rem,2dvh,1.25rem)] md:mt-6">
             <label htmlFor="cutclub-phone" className="block text-sm font-bold">رقم الموبايل</label>
             <div className="relative mt-1 md:mt-2">
               <Phone aria-hidden className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#c2a791]"/>
@@ -174,6 +177,7 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
           </div>
         </>}
         {error && <p role="alert" data-testid="cut-club-auth-error" className="mt-2 rounded-xl border border-rose-400/30 md:mt-5 bg-rose-950/30 p-3 text-sm leading-7 text-rose-200">{error}</p>}
+        </div>
         <div className="mt-1.5 flex gap-2 border-t border-white/10 pt-1.5 text-[11px] leading-[18px] text-[#a99a90] md:mt-7 md:pt-5 md:text-xs md:leading-6"><ShieldCheck className="h-4 w-4 shrink-0"/><span className="md:hidden">بياناتك لا تظهر إلا بعد التحقق. لا تشارك الكود.</span><span className="hidden md:inline">لا تشارك رمز التحقق. المحفظة الفعلية تظهر فقط للحساب صاحب الحق فيها.</span></div>
       </section>
     </div>
