@@ -442,14 +442,14 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     await expect(skinPanel.locator('[data-service-card]')).toHaveCount(1);
     await skinPanel.locator('[data-service-card]').click();
     await expect(step.locator('[data-cart-continue]:visible')).toBeEnabled();
-    await expect(step.locator("[data-service-summary]")).toContainText(/300/);
+    await expect(step.locator("[data-service-summary]")).toContainText(/300|٣٠٠/);
     const search = step.getByRole("searchbox");
     await search.fill(language === "ar" ? "فوطة" : "Hot Towel");
     await expect(step.locator('[data-service-search-results] [data-service-card]')).toHaveCount(1);
     await step.locator('[data-service-search-results] [data-service-card]').click();
     await step.getByRole("button",{name:language === "ar" ? "امسح البحث" : "Clear search"}).click();
     await expect(skin).toHaveAttribute("aria-expanded","true");
-    await expect(step.locator("[data-service-summary]")).toContainText(/350/);
+    await expect(step.locator("[data-service-summary]")).toContainText(/350|٣٥٠/);
     const shot = await page.screenshot();
     await testInfo.attach(`booking-${language}-${width}.png`,{body:shot,contentType:"image/png"});
     expect(forbiddenWrites).toBe(0);
