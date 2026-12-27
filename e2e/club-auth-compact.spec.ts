@@ -42,7 +42,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 600 }
     expect(start).toBe(1);
     await page.locator("#cutclub-otp").fill("000000");
     await page.getByRole("button", { name: "تأكيد ودخول" }).click();
-    await expect(page.getByRole("alert")).toContainText("الكود غير صحيح");
+    await expect(page.getByTestId("cut-club-auth-error")).toContainText("الكود غير صحيح");
     expect(verify).toBe(1);
     await page.getByRole("button", { name: "تعديل رقم الموبايل" }).click();
     await expect(page.locator("#cutclub-phone")).toBeVisible();
@@ -81,11 +81,11 @@ test("fills one copied WhatsApp code on explicit user paste without submitting i
   expect(verified).toBe(0);
   await page.evaluate(() => navigator.clipboard.writeText("123456 and 654321"));
   await paste.click();
-  await expect(page.getByRole("alert")).toContainText("انسخ كود التحقق");
+  await expect(page.getByTestId("cut-club-auth-error")).toContainText("انسخ كود التحقق");
   await expect(otp).toHaveValue("123456");
   expect(verified).toBe(0);
   await otp.fill("654321");
   await page.getByRole("button",{name:"تأكيد ودخول"}).click();
-  await expect(page.getByRole("alert")).toContainText("الكود غير صحيح");
+  await expect(page.getByTestId("cut-club-auth-error")).toContainText("الكود غير صحيح");
   expect(verified).toBe(1);
 });
