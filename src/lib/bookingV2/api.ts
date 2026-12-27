@@ -70,6 +70,11 @@ function normalizeService(raw: unknown): BookingV2Service | null {
   const id = pickNumber(o.id, o.serviceId);
   if (id == null) return null;
   const bookable = o.isBookableOnline !== false && o.bookable !== false;
+  const rawCategoryId = o.categoryId;
+  const categoryId = rawCategoryId === "uncategorized" ? "uncategorized"
+    : (typeof rawCategoryId === "string" || typeof rawCategoryId === "number") &&
+      /^[1-9][0-9]*$/.test(String(rawCategoryId).trim()) &&
+      Number.isSafeInteger(Number(rawCategoryId)) ? String(Number(rawCategoryId)) : null;
   return {
     id,
     name: pickString(o.name, o.nameAr, o.nameEn) ?? `Service ${id}`,
@@ -77,7 +82,12 @@ function normalizeService(raw: unknown): BookingV2Service | null {
     nameEn: pickString(o.nameEn),
     price: pickNumber(o.price) ?? 0,
     durationMinutes: pickNumber(o.durationMinutes, o.duration) ?? 0,
-    categoryName: pickString(o.categoryName, o.categoryNameAr, o.category),
+    categoryName: pickString(o.categoryName, o.categoryNameAr, o.categoryNameEn, o.category),
+    categoryId,
+    categoryNameAr: pickString(o.categoryNameAr),
+    categoryNameEn: pickString(o.categoryNameEn),
+    categorySortOrder: pickNumber(o.categorySortOrder),
+    sortOrder: pickNumber(o.sortOrder),
     isBookableOnline: bookable,
     imageUrl: pickString(o.imageUrl, o.photoUrl),
   };

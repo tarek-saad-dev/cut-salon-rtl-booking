@@ -41,6 +41,11 @@ export interface BookingV2Service {
   price: number;
   durationMinutes: number;
   categoryName: string | null;
+  categoryId?: string | null;
+  categoryNameAr?: string | null;
+  categoryNameEn?: string | null;
+  categorySortOrder?: number | null;
+  sortOrder?: number | null;
   isBookableOnline: boolean;
   imageUrl?: string | null;
 }

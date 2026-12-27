@@ -15,10 +15,10 @@ describe("Booking V2 authoritative category metadata", () => {
 
   it("preserves server category IDs and both language labels through the actual bootstrap reader", async () => {
     const raw = { ok:true, servicesByBranch: { GLEEM: [
-      {serviceId: 15, name:"Argan", nameAr:"أرجان", price:700, durationMinutes:60, categoryId:"17", categoryNameAr:"بروتين الشعر", categoryNameEn:"Hair Protein", sortOrder:1, bookable:true},
+      {serviceId: 15, name:"Argan", nameAr:"أرجان", price:700, durationMinutes:60, categoryId:"17", categorySortOrder:10, categoryNameAr:"بروتين الشعر", categoryNameEn:"Hair Protein", sortOrder:1, bookable:true},
       {serviceId: 16, name:"Organic", price:850, durationMinutes:60, categoryId:"17", categoryNameAr:"بروتين الشعر", categoryNameEn:"Hair Protein", sortOrder:2, bookable:true},
-      {serviceId: 21, name:"Wax", price:100, durationMinutes:10, categoryId:"31", categoryNameAr:"إزالة الشعر", categoryNameEn:"Waxing", sortOrder:1, bookable:true},
-      {serviceId: 22, name:"Threading", price:50, durationMinutes:5, categoryId:"32", categoryNameAr:"إزالة الشعر", categoryNameEn:"Threading", sortOrder:1, bookable:true},
+      {serviceId: 21, name:"Wax", price:100, durationMinutes:10, categoryId:"31", categorySortOrder:20, categoryNameAr:"إزالة الشعر", categoryNameEn:"Waxing", sortOrder:1, bookable:true},
+      {serviceId: 22, name:"Threading", price:50, durationMinutes:5, categoryId:"32", categorySortOrder:30, categoryNameAr:"إزالة الشعر", categoryNameEn:"Threading", sortOrder:1, bookable:true},
       {serviceId: 99, name:"Hidden", price:1, durationMinutes:1, categoryId:"31", categoryNameAr:"إزالة الشعر", categoryNameEn:"Waxing", bookable:false},
     ]}};
     vi.stubGlobal("fetch",vi.fn().mockResolvedValue(new Response(JSON.stringify(raw),{headers:{"content-type":"application/json"}})));
@@ -33,5 +33,15 @@ describe("Booking V2 authoritative category metadata", () => {
     expect(mapped.services.map(s=>[s.id,s.categoryId,s.price,s.durationMinutes])).toEqual([
       [15,"17",700,60],[16,"17",850,60],[21,"31",100,10],[22,"32",50,5],
     ]);
+  });
+
+  it('honors explicit admin ranks rather than category IDs or input order', () => {
+    const rows = [
+      {id:10,name:'A',price:10,durationMinutes:5,categoryName:'A',categoryId:'1',categorySortOrder:30,isBookableOnline:true},
+      {id:20,name:'B',price:10,durationMinutes:5,categoryName:'B',categoryId:'99',categorySortOrder:10,isBookableOnline:true},
+      {id:30,name:'C',price:10,durationMinutes:5,categoryName:'C',categoryId:'2',categorySortOrder:20,isBookableOnline:true},
+    ];
+    const boot = {services:rows} as Parameters<typeof mapBootstrapServices>[0];
+    expect(mapBootstrapServices(boot).categories.map(c=>c.id)).toEqual(['99','2','1']);
   });
 });
