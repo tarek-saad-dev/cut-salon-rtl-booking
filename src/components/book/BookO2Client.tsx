@@ -23,6 +23,7 @@ import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
 import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
 import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
 import { barberRoleLine } from "@/lib/barberSpecialties";
+import { resolveBookingBarberName } from "@/lib/barberDisplayName";
 import { MemberPricingProvider } from "@/context/MemberPricingContext";
 import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 import OfferGiftLines from "@/components/booking/OfferGiftLines";
@@ -45,7 +46,7 @@ export default function BookO2Client() {
   const { lang, dir } = useLanguage();
   const ar = lang === "ar";
   const { format: bookingFormat } = useBookingTranslations();
-  const s = useBookO2Session();
+  const s = useBookO2Session(lang);
   const memberHints = useMemberBookingHints();
   const [branchFilter, setBranchFilter] = useState<MultiBranchFilter>("all");
   const timeSlotsRef = useRef<HTMLDivElement | null>(null);
@@ -312,7 +313,7 @@ export default function BookO2Client() {
                         <CompactBarberRow
                           key={b.id}
                           dir={dir === "rtl" ? "rtl" : "ltr"}
-                          name={b.nameAr || b.nameEn || b.name}
+                          name={resolveBookingBarberName(b, lang)}
                           role={barberRoleLine(b, ar ? "ar" : "en")}
                           imageSrc={b.photoUrl || b.imageUrl}
                           onClick={() => s.selectBarber(b)}

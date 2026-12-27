@@ -33,6 +33,7 @@ import { saveBookFlowConfirmation } from "@/lib/book-flow-confirmation";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { businessDateToLocalDate, localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
 import { findBootstrapBarber } from "@/lib/bookingV2/catalogMap";
+import { resolveBookingBarberName } from "@/lib/barberDisplayName";
 import {
   applyLocalOccupancyToAllCachedMatrices,
   applyLocalOccupancyToMatrix,
@@ -94,7 +95,7 @@ function parseEmpId(raw: string | null): number | null {
 
 export { buildBookHref };
 
-export function useBookO2Session() {
+export function useBookO2Session(lang: "ar" | "en" = "ar") {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -505,11 +506,11 @@ export function useBookO2Session() {
 
   useEffect(() => {
     if (!empId || !v2Barber) return;
-    const name = v2Barber.nameAr || v2Barber.nameEn || v2Barber.name || "";
+    const name = resolveBookingBarberName(v2Barber, lang);
     if (name) setBarberName(name);
     const img = v2Barber.photoUrl || v2Barber.imageUrl || null;
     if (img) setBarberImage(img);
-  }, [empId, v2Barber]);
+  }, [empId, v2Barber, lang]);
 
   const allBranchCodes = useMemo(
     () => branches.map((b) => b.branchCode),
@@ -655,7 +656,7 @@ export function useBookO2Session() {
     setServiceIds([]);
     router.replace(buildBookHref({ mode: "branch" }));
     goToStep("branch");
-  }, [router, goToStep,clearNearestFinder]);
+  }, [router, goToStep,clearNearestFinder,lang]);
 
   const selectIntentBarber = useCallback(() => {
     clearNearestFinder();
@@ -701,7 +702,7 @@ export function useBookO2Session() {
       clearNearestFinder();
       setMode("specific");
       setEmpId(barber.id);
-      setBarberName(barber.nameAr || barber.nameEn || barber.name || "");
+      setBarberName(resolveBookingBarberName(barber, lang));
       setBarberImage(barber.photoUrl || barber.imageUrl || null);
       const codes = (barber.branches ?? []).map((b) => b.branchCode);
       const nextBranch =
@@ -727,7 +728,7 @@ export function useBookO2Session() {
       );
       goToStep("services");
     },
-    [router, branchCode, goToStep, packageId, addonProIds, serviceIds,clearNearestFinder],
+    [router, branchCode, goToStep, packageId, addonProIds, serviceIds,clearNearestFinder,lang],
   );
 
   const selectServices = useCallback((ids: number[]) => {
@@ -815,7 +816,7 @@ export function useBookO2Session() {
       if (plan.barber) {
         setMode("specific");
         setEmpId(plan.barber.id);
-        setBarberName(plan.barber.nameAr || plan.barber.nameEn || plan.barber.name || "");
+        setBarberName(resolveBookingBarberName(plan.barber, lang));
         setBarberImage(plan.barber.photoUrl || plan.barber.imageUrl || null);
         router.replace(buildBookHref({ mode: "barber", empId: plan.barber.id, branch: plan.branchCode, serviceIds: ids }));
       } else {
@@ -1137,6 +1138,8 @@ export function useBookO2Session() {
       }
 
       const booking = result.booking;
+      // A nearest booking may assign a different barber. Localize the authoritative ID only.
+      const assigned = booking.empId != null ? barbers.find(b => b.id === booking.empId) ?? (bootstrap ? findBootstrapBarber(bootstrap, booking.empId) : null) : null;
       saveBookFlowConfirmation({
         customerName: customerName.trim(),
         date:
@@ -1148,7 +1151,7 @@ export function useBookO2Session() {
           branches.find((b) => b.branchCode === effectiveBranchCode)?.branchName ||
           String(effectiveBranchCode || ""),
         branchCode: booking.branchCode || effectiveBranchCode,
-        barberName: booking.barberName || barberName || null,
+        barberName: (assigned ? resolveBookingBarberName(assigned, lang) : "") || booking.barberName || (booking.empId == null || booking.empId === empId ? barberName : "") || null,
         bookingCode: booking.bookingCode || null,
         serviceNames: selectedServices.map((service) => service.name),
         total: displayTotalPrice,
@@ -1180,6 +1183,9 @@ export function useBookO2Session() {
     addonProIds,
     branches,
     barberName,
+    barbers,
+    bootstrap,
+    lang,
     router,
     goToStep,
   ]);
