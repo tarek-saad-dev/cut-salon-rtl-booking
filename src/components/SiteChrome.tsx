@@ -8,5 +8,6 @@ import CampCaesarCampaign from "./campaign/CampCaesarCampaign";
 export default function SiteChrome() {
   const pathname = usePathname();
   if (pathname === "/offers" || pathname?.startsWith("/offers/") || pathname === "/cut-club" || pathname === "/club" || pathname?.startsWith("/club/")) return null;
-  return <><CampCaesarCampaign /><GlobalMobileNav /><MainNav /></>;
+  // Desktop nav first so its links come before the phone header's hidden copies in the page.
+  return <><CampCaesarCampaign /><MainNav /><GlobalMobileNav /></>;
 }
