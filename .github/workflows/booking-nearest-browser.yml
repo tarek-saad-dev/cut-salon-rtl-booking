@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   nearest-browser:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'dot/booking-nearest-branch-comparison' || github.event.pull_request.head.ref == 'dot/booking-complementary-services')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'dot/booking-nearest-branch-comparison' || github.event.pull_request.head.ref == 'dot/booking-complementary-services' || github.event.pull_request.head.ref == 'dot/booking-bilingual-barbers')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

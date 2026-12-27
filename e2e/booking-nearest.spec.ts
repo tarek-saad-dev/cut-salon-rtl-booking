@@ -102,3 +102,32 @@ for(const [width,partial,custom] of [[390,false,false],[1440,true,false],[320,fa
   // Do not click confirm/create. All external and unmatched mutation traffic is blocked.
  });
 }
+for(const lang of ["en","ar"] as const){
+ test("barber picker and selected identity follow language "+lang,async({page})=>{
+  const employee={employeeId:901,name:"حلاق.اختبار",nameAr:"حلاق.اختبار",nameEn:"Fixture Barber",isBookableOnline:true,branches:[branches[0]],serviceIds:[902]};
+  const mutationPaths:string[]=[];
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(language=>localStorage.setItem("cut-salon-lang",language),lang);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.route("**/*",async route=>{
+   const req=route.request(),url=new URL(req.url()),method=req.method();
+   if(url.origin===origin&&["GET","HEAD"].includes(method))return route.continue();
+   if(url.origin!==fixture)return route.abort();
+   const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type,accept","access-control-expose-headers":"x-booking-contract-version","x-booking-contract-version":"booking-public-v1"};
+   const json=(body:object)=>route.fulfill({status:200,headers,json:body});
+   if(method==="OPTIONS")return route.fulfill({status:204,headers});
+   if(method==="GET"&&url.pathname==="/api/public/booking/v2/bootstrap")return json({ok:true,branches,services:[service],employees:[employee],settings:{allowSpecificBarber:true,allowNearestBarber:true,slotIntervalMinutes:15,minNoticeMinutes:0,maxBookingDaysAhead:14}});
+   if(method==="POST"&&url.pathname==="/api/public/booking/v2/availability")return json({ok:true,days:[],slotIntervalMinutes:15,generatedAtMs:Date.now()});
+   if(["POST","PUT","PATCH","DELETE"].includes(method))mutationPaths.push(method+" "+url.pathname);
+   return route.abort();
+  });
+  await page.goto("/book?mode=barber",{waitUntil:"domcontentloaded"});
+  const expected=lang==="en"?"Fixture Barber":"حلاق اختبار";
+  const row=page.getByRole("button",{name:new RegExp(expected)}).first();
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page).toHaveURL(/empId=901/);
+  await expect(page.getByRole("heading",{level:1})).toContainText(expected);
+  expect(mutationPaths).toEqual([]);
+ });
+}
