@@ -59,7 +59,7 @@ function LanguagePill({ onDone }: { onDone: () => void }) {
   const option = (target: "ar" | "en", text: string) => {
     if (lang === target) return <span className={`${base} ${on}`} aria-current="true" lang={target}>{text}</span>;
     // Public pages have their own English address; the rest follow the saved language.
-    if (pair) return <a href={target === "en" ? pair[1] : pair[0]} hrefLang={target} lang={target} onClick={onDone} className={`${base} ${off}`}>{text}</a>;
+    if (pair) return <a href={target === "en" ? pair[1] : pair[0]} hrefLang={target === "ar" ? "ar-EG" : "en"} lang={target} onClick={onDone} className={`${base} ${off}`}>{text}</a>;
     return <button type="button" lang={target} onClick={() => setLang(target)} className={`${base} ${off}`}>{text}</button>;
   };
   return (

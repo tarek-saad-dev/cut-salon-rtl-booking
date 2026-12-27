@@ -20,7 +20,7 @@ function LangSwitch({ overlayTransparent }: { overlayTransparent: boolean }) {
     const english = lang === "en";
     return <div role="group" aria-label={english ? "Language" : "اللغة"} className="inline-flex items-center gap-1 text-xs font-black">
       <span className="text-cut-ivory" aria-current="true">{english ? "EN" : "AR"}</span>
-      <a href={english ? pair[0] : pair[1]} hrefLang={english ? "ar" : "en"} lang={english ? "ar" : "en"} aria-label={english ? "التبديل إلى العربية" : "Switch to English"} className="inline-flex min-h-9 items-center px-1 text-cut-warm-beige">{english ? "AR" : "EN"}</a>
+      <a href={english ? pair[0] : pair[1]} hrefLang={english ? "ar-EG" : "en"} lang={english ? "ar" : "en"} aria-label={english ? "التبديل إلى العربية" : "Switch to English"} className="inline-flex min-h-9 items-center px-1 text-cut-warm-beige">{english ? "AR" : "EN"}</a>
     </div>;
   }
 

@@ -29,7 +29,7 @@ function LanguageToggle({ className = "" }: { className?: string }) {
   const { lang, setLang } = useLanguage();
   const nextLanguage = lang === "ar" ? "en" : "ar";
   const pair = localizedPair(usePathname());
-  if (pair) return <a href={lang === "en" ? pair[0] : pair[1]} hrefLang={nextLanguage} lang={nextLanguage} aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"} className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-cut-bronze/40 px-3 text-xs font-black text-cut-warm-beige ${className}`}>{lang === "ar" ? "EN" : "AR"}</a>;
+  if (pair) return <a href={lang === "en" ? pair[0] : pair[1]} hrefLang={nextLanguage === "ar" ? "ar-EG" : "en"} lang={nextLanguage} aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"} className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-cut-bronze/40 px-3 text-xs font-black text-cut-warm-beige ${className}`}>{lang === "ar" ? "EN" : "AR"}</a>;
 
   return (
     <button

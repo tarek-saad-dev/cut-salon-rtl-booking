@@ -10,14 +10,16 @@ import HowItWorksSection from "@/components/HowItWorksSection";
 import FooterSection from "@/components/FooterSection";
 import DeferredUpcomingBookingsPopup from "@/components/home/DeferredUpcomingBookingsPopup";
 import NovemberProteinPromo from "@/components/home/NovemberProteinPromo";
+import { useLanguage } from "@/context/LanguageContext";
 
 /**
  * Single home composition for all languages.
  * Arabic is the source layout; English is localization (strings + dir), not a separate page.
  */
 export default function HomePageClient({campaignPromo,faqSection}:{campaignPromo?:ReactNode;faqSection?:ReactNode}={}) {
+  const { lang, dir } = useLanguage();
   return (
-    <main className="min-h-screen bg-cut-black">
+    <main className="min-h-screen bg-cut-black" lang={lang} dir={dir}>
       <DeferredUpcomingBookingsPopup />
       {!campaignPromo&&<NovemberProteinPromo />}
       <HeroSection />
