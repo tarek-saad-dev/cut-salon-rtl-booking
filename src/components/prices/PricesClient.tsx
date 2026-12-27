@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBranch } from "@/context/BranchContext";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ArrowUpLeft, Check, ChevronLeft, ListOrdered, Sparkles } from "lucide-react";
@@ -240,6 +240,28 @@ export default function PricesClient({ initial, languageOverride }: { initial?: 
       };
     }),
   }));
+  const pendingCategoryFragment = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (pendingCategoryFragment.current === undefined) {
+      const fragment = window.location.hash.slice(1);
+      // Let the browser handle targets that were already present on arrival.
+      pendingCategoryFragment.current = fragment.startsWith("category-") && !document.getElementById(fragment)
+        ? fragment
+        : null;
+      return;
+    }
+    const fragment = pendingCategoryFragment.current;
+    if (!fragment) return;
+    if (window.location.hash.slice(1) !== fragment) {
+      pendingCategoryFragment.current = null;
+      return;
+    }
+    const target = document.getElementById(fragment);
+    if (target) {
+      pendingCategoryFragment.current = null;
+      target.scrollIntoView();
+    }
+  }, [categories]);
   const ar = language === "ar";
   const sideBorder = ar ? "border-r pr-5 md:pr-8" : "border-l pl-5 md:pl-8";
   const arrow = ar ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />;
