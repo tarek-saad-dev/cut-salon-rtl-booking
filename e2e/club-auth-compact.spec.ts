@@ -98,7 +98,7 @@ for (const viewport of [{width: 375, height: 667}, {width: 390, height: 844}, {w
     await page.route("**/api/club/auth/start", route => route.fulfill({json:{ok:true,resendAfterSec:60}}));
     await page.goto("/club");
     await expect(page.locator("#cutclub-phone")).toBeVisible();
-    const card = page.locator("section").filter({has: page.locator("#cutclub-phone")}).locator("..");
+    const card = page.locator("section").filter({has: page.locator("#cutclub-phone, #cutclub-otp")}).locator("..");
     const assertFullHeight = async () => {
       await page.evaluate(() => document.fonts.ready);
       const bounds = await card.boundingBox();
