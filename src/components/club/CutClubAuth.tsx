@@ -104,8 +104,8 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
     }
   };
   return <div dir="rtl" lang="ar" className="flex min-h-dvh items-stretch bg-[#0d0a0e] px-3 py-1 text-[#fff9ef] md:block md:px-4 md:py-16">
-    <div className="mx-auto grid min-h-[calc(100dvh-0.5rem)] w-full max-w-5xl grid-rows-[minmax(min-content,1fr)_minmax(min-content,1.25fr)] overflow-hidden rounded-3xl md:min-h-0 md:grid-rows-1 md:rounded-[2rem] border border-[#d8b89c]/20 bg-[#1a1118] shadow-[0_30px_100px_rgba(0,0,0,.35)] md:grid-cols-2">
-      <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#662438] via-[#3b1727] to-[#130d13] p-[clamp(0.625rem,1.7dvh,1.25rem)] md:min-h-[220px] md:p-10">
+    <div className="mx-auto flex min-h-[calc(100dvh-0.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl md:grid md:min-h-0 md:grid-rows-1 md:rounded-[2rem] border border-[#d8b89c]/20 bg-[#1a1118] shadow-[0_30px_100px_rgba(0,0,0,.35)] md:grid-cols-2">
+      <section className="relative flex grow-[2] shrink-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#662438] via-[#3b1727] to-[#130d13] p-[clamp(0.625rem,1.7dvh,1.25rem)] md:min-h-[220px] md:p-10">
         <div aria-hidden="true" className="absolute -left-20 -top-40 h-[400px] w-[400px] rounded-full border-[70px] border-white/[.045]"/>
         <div className="relative flex flex-1 flex-col justify-between gap-1 md:block md:flex-none">
           <div className="flex items-center justify-between gap-2 md:block">
@@ -121,7 +121,7 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
         </div>
         <p className="relative mt-8 hidden items-center gap-2 text-xs text-[#dcc2b2] md:flex"><ShieldCheck className="h-4 w-4"/> بياناتك ما بتظهرش إلا بعد التحقق من هويتك.</p>
       </section>
-      <section className="flex min-w-0 flex-col justify-center p-[clamp(0.625rem,1.7dvh,1.25rem)] md:p-10">
+      <section className="flex min-w-0 grow-[3] shrink-0 flex-col justify-center p-[clamp(0.625rem,1.7dvh,1.25rem)] md:p-10">
         <div className="flex flex-1 flex-col justify-center md:contents">
         <div className="mb-7 hidden h-12 w-12 md:flex items-center justify-center rounded-2xl border border-[#ddbb9e]/20 bg-[#e9cbb5]/10"><MessageCircle className="h-6 w-6 text-[#e9cbb5]"/></div>
         {step==="phone"?<>
