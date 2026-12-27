@@ -6,7 +6,7 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex','X-Content-Type-Options':'nosniff'};
 const reply=(value:unknown,status=200)=>NextResponse.json(value,{status,headers});
-const cookieOptions={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax' as const,path:'/'};
+const cookieOptions=()=>({httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax' as const,path:'/'});
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 function originOk(req:NextRequest){
   const expected=process.env.CUT_CLUB_PUBLIC_ORIGIN||(process.env.NODE_ENV==='production'?'https://cutsaloon.com':req.nextUrl.origin);
@@ -33,8 +33,8 @@ export async function POST(req:NextRequest){
     if(result?.ok!==true||typeof result.pendingToken!=='string'||!tokenPattern.test(result.pendingToken)||!link||!Number.isFinite(ttl)||ttl<=0||ttl>120)
       return reply({ok:false,code:'MESSAGE_CONFIRMATION_UNAVAILABLE'},503);
     const answer=reply({ok:true,whatsappLink:link,expiresAtUtc:new Date(expiry).toISOString()});
-    answer.cookies.set(messageConfirmationCookieName(),result.pendingToken,{...cookieOptions,maxAge:ttl});
-    answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
+    answer.cookies.set(messageConfirmationCookieName(),result.pendingToken,{...cookieOptions(),maxAge:ttl});
+    answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions(),maxAge:0});
     return answer;
   }catch(error){return fail(error);}
 }
