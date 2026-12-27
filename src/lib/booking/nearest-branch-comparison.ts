@@ -2,7 +2,7 @@ import type { AvailableSlot } from "@/lib/booking-api/types";
 
 export type NearestBranch = { branchCode:string; branchName:string; timezone:string };
 export type BranchSlotEvidence = NearestBranch & (
-  | {status:"ok";days:ReadonlyArray<{businessDate:string;slots:ReadonlyArray<AvailableSlot>}>}
+  | {status:"ok";partial?:boolean;days:ReadonlyArray<{businessDate:string;slots:ReadonlyArray<AvailableSlot>}>}
   | {status:"failed"|"not_eligible"}
 );
 export type NearestBranchSlot = AvailableSlot & {
@@ -50,6 +50,7 @@ export function summarizeNearestBranchSlots(requested:readonly NearestBranch[],e
     if(result.timezone!==branch.timezone||result.status==="failed"){failures.add(key);continue;}
     if(result.status==="not_eligible")continue;
     if(result.status!=="ok"||!Array.isArray(result.days)){failures.add(key);continue;}
+    if(result.partial===true)failures.add(key);
     for(const day of result.days){
       const base=dateMs(day.businessDate);
       if(base===null||!Array.isArray(day.slots)){failures.add(key);continue;}
