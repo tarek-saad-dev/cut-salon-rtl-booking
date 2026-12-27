@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import type { BookingService } from "@/lib/booking-api";
 import { getServiceVisual } from "@/lib/booking/service-visuals";
 import type { ServicePresentation } from "@/lib/booking/service-presentation";
@@ -89,7 +89,7 @@ export default function BookingCompactServiceCard({
         }`}
         aria-hidden
       >
-        {selected ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : null}
+        {selected ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : <Plus className="h-3 w-3 text-[var(--booking-accent)]" strokeWidth={2.5} />}
       </span>
     </button>
   );
