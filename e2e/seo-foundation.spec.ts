@@ -390,11 +390,11 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
   test(`booking category tiles and multi-category cart at ${width} ${language}`, async ({ page }, testInfo) => {
     const fixtureOrigin = "https://seo-fixture.invalid";
     const services = [
-      {id:903,name:"Face Mask",nameAr:"ماسك البشرة",nameEn:"Face Mask",price:100,durationMinutes:15,categoryId:"skin",categoryName:"Skincare",categoryNameAr:"عناية البشرة",categoryNameEn:"Skincare",categorySortOrder:30,isBookableOnline:true},
-      {id:904,name:"Hot Towel",nameAr:"فوطة ساخنة",nameEn:"Hot Towel",price:50,durationMinutes:5,categoryId:"extras",categoryName:"Finishing",categoryNameAr:"لمسات نهائية",categoryNameEn:"Finishing",categorySortOrder:40,isBookableOnline:true},
-      {id:901,name:"Hair Cut",nameAr:"حلاقة شعر",nameEn:"Hair Cut",price:200,durationMinutes:30,categoryId:"hair",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
-      {id:902,name:"Haircut & Beard",nameAr:"شعر ودقن",nameEn:"Haircut & Beard",price:250,durationMinutes:40,categoryId:"hair",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
-      {id:905,name:"Beard Styling",nameAr:"تهذيب دقن",nameEn:"Beard Styling",price:150,durationMinutes:20,categoryId:"beard",categoryName:"Beard" ,categoryNameAr:"اللحية",categoryNameEn:"Beard",categorySortOrder:20,isBookableOnline:true},
+      {id:903,name:"Face Mask",nameAr:"ماسك البشرة",nameEn:"Face Mask",price:100,durationMinutes:15,categoryId:"4",categoryName:"Skincare",categoryNameAr:"عناية البشرة",categoryNameEn:"Skincare",categorySortOrder:30,isBookableOnline:true},
+      {id:904,name:"Hot Towel",nameAr:"فوطة ساخنة",nameEn:"Hot Towel",price:50,durationMinutes:5,categoryId:"5",categoryName:"Finishing",categoryNameAr:"لمسات نهائية",categoryNameEn:"Finishing",categorySortOrder:40,isBookableOnline:true},
+      {id:901,name:"Hair Cut",nameAr:"حلاقة شعر",nameEn:"Hair Cut",price:200,durationMinutes:30,categoryId:"19",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
+      {id:902,name:"Haircut & Beard",nameAr:"شعر ودقن",nameEn:"Haircut & Beard",price:250,durationMinutes:40,categoryId:"19",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
+      {id:905,name:"Beard Styling",nameAr:"تهذيب دقن",nameEn:"Beard Styling",price:150,durationMinutes:20,categoryId:"20",categoryName:"Beard" ,categoryNameAr:"اللحية",categoryNameEn:"Beard",categorySortOrder:20,isBookableOnline:true},
     ];
     let forbiddenWrites = 0;
     await page.setViewportSize({width, height: 844});
@@ -424,7 +424,7 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     const tiles = step.locator("[data-service-filters]");
     await expect(tiles.locator("[data-category-toggle]")).toHaveCount(4);
     const order = await tiles.locator("[data-service-category]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-service-category")));
-    expect(order).toEqual(["hair","beard","skin","extras"]);
+    expect(order).toEqual(["19","20","4","5"]);
     const bounds = await tiles.locator("[data-category-toggle]").evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,width:r.width,height:r.height}}));
     expect(bounds.every(box=>box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= width)).toBeTruthy();
     expect(Math.abs(bounds[0]!.top-bounds[2]!.top)).toBeLessThan(2);
@@ -432,12 +432,12 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await expect(step.locator('[data-service-card="popular"]')).toHaveCount(2);
     await step.locator('[data-service-card="popular"]').first().click();
-    const skin = tiles.locator('[data-service-category="skin"] button');
+    const skin = tiles.locator('[data-service-category="4"] button');
     await skin.focus();
     await skin.press("Enter");
     await expect(skin).toHaveAttribute("aria-expanded","true");
-    await expect(tiles.locator('[data-service-category="hair"] button')).toHaveAttribute("aria-expanded","false");
-    const skinPanel = step.locator('[data-category-panel="skin"]');
+    await expect(tiles.locator('[data-service-category="19"] button')).toHaveAttribute("aria-expanded","false");
+    const skinPanel = step.locator('[data-category-panel="4"]');
     await expect(skinPanel).toBeVisible();
     await expect(skinPanel.locator('[data-service-card]')).toHaveCount(1);
     await skinPanel.locator('[data-service-card]').click();
