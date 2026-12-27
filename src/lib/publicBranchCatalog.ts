@@ -24,7 +24,8 @@ export function normalizePublicCatalog(categories: ServiceCatalogCategory[], pro
       seen.add(item.id);
       return [{ id: item.id, name, price: item.price, duration: duration(item.durationMinutes), nameAr: text(item.nameAr), nameEn: text(item.nameEn) }];
     });
-    return services.length ? [{ id: group.id, name: text(group.name) || (language === "en" ? "Services" : "الخدمات"), services: orderCatalogServices(services).map(({ nameAr: _ar, nameEn: _en, ...service }) => service) }] : [];
+    const categoryName = text(language === "en" ? group.nameEn : group.nameAr) || text(group.name) || (language === "en" ? "Services" : "الخدمات");
+    return services.length ? [{ id: group.id, name: categoryName, services: orderCatalogServices(services).map(({ nameAr: _ar, nameEn: _en, ...service }) => service) }] : [];
   });
 }
 

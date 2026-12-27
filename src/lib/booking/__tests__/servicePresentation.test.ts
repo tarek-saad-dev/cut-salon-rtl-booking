@@ -59,6 +59,17 @@ describe("service presentation + featured", () => {
     expect(withBeardOnlyApi.map((s) => s.id)).toEqual([9, 11]);
   });
 
+  it("promotes the exact bookable Advanced Cut ahead of backend popular ordinary Hair Cut", () => {
+    const advanced = svc({ id: 34, name: "قص متقدم", nameEn: "Advanced Cut", price: 300, durationMinutes: 45 });
+    expect(resolveMostPopularServices([...catalog, advanced], { services: [catalog[0], catalog[2]] }).map(s => s.id)).toEqual([34, 11]);
+  });
+
+  it("does not promote an unavailable Advanced Cut or a similarly named service", () => {
+    const unavailable = svc({ id: 35, name: "Advanced Cut", isBookableOnline: false });
+    const similar = svc({ id: 36, name: "Advanced Cut Treatment", nameEn: "Advanced Cut Treatment" });
+    expect(resolveMostPopularServices([...catalog, unavailable, similar]).map(s => s.id)).toEqual([9, 11]);
+  });
+
   it("English presentation does not include Arabic description text", () => {
     const p = getServicePresentation(catalog[0], "en");
     expect(p.displayName).toBe("Hair Cut");

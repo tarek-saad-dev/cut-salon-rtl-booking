@@ -131,6 +131,25 @@ describe("Phase 1E BookingServiceStep", () => {
     expect(container.querySelector('[data-service-category="9"]')).toBeTruthy();
   });
 
+  it("features Advanced Cut with its own price and image, keeps normal Hair Cut available and selects the exact ID", () => {
+    const advanced = svc({ id: 34, name: "Advanced Cut", nameAr: "قص متقدم", nameEn: "Advanced Cut", price: 300, durationMinutes: 45, categoryId: "19", imageUrl: "/fixture-advanced-cut.jpg" });
+    const onCore = vi.fn();
+    const { container } = render(wrap(<BookingServiceStep
+      services={[...catalog, advanced]} categories={[{...categories[0], services:[...categories[0].services, advanced]}, ...categories.slice(1)]}
+      mostPopular={{id:"most_popular",title:"Most popular",titleAr:"الأكثر طلباً",titleEn:"Most popular",services:[catalog[0],catalog[2]]}}
+      selectedIds={[]} onCoreSelect={onCore} onToggleService={() => undefined} />));
+    const top = container.querySelector("[data-most-popular]")!;
+    const first = top.querySelector('[data-service-card="popular"]')!;
+    expect(top.textContent).toContain("Featured services");
+    expect(first.textContent).toContain("Advanced Cut");
+    expect(first.textContent).toContain("300");
+    expect(first.querySelector("img")?.getAttribute("src")).toContain("fixture-advanced-cut.jpg");
+    expect(first.textContent).toContain("Recommended");
+    expect(container.querySelector('[data-category-panel="19"]')?.textContent).toContain("Hair Cut");
+    fireEvent.click(first);
+    expect(onCore).toHaveBeenCalledWith(34);
+  });
+
   it("shows English service names only in EN", () => {
     render(
       wrap(
@@ -420,9 +439,10 @@ describe("Phase 1E BookingServiceStep", () => {
     const labels = [...(toolbar?.querySelectorAll("[data-category-name]") ?? [])].map(
       (b) => b.textContent?.trim() ?? "",
     );
-    expect(labels).toEqual(["Beard Cut", "Skincare"]);
-    // First category starts open, the rest closed.
-    expect(container.querySelector('[data-service-category="20"]')?.getAttribute("data-open")).toBe("true");
+    expect(labels).toEqual(["Hair Cut", "Beard Cut", "Skincare"]);
+    // First eligible category starts selected, the rest closed.
+    expect(container.querySelector('[data-service-category="19"]')?.getAttribute("data-open")).toBe("true");
+    expect(container.querySelector('[data-service-category="20"]')?.getAttribute("data-open")).toBe("false");
     expect(container.querySelector('[data-service-category="9"]')?.getAttribute("data-open")).toBe("false");
     expect(container.querySelector('[data-service-category="20"]')).toBeTruthy();
     expect(screen.queryByRole("button", { name: /All services/i })).not.toBeInTheDocument();
@@ -456,7 +476,7 @@ describe("Phase 1E BookingServiceStep", () => {
     const toolbarLabels = [
       ...(container.querySelector("[data-service-filters]")?.querySelectorAll("[data-category-name]") ?? []),
     ].map((b) => b.textContent?.trim() ?? "");
-    expect(toolbarLabels).toEqual(["Beard Cut", "Skincare"]);
+    expect(toolbarLabels).toEqual(["Hair Cut", "Beard Cut", "Skincare"]);
     expect(screen.queryByRole("button", { name: /Most Popular/i })).not.toBeInTheDocument();
 
     const ready = container.querySelector('[data-service-step="ready"]');
@@ -470,6 +490,30 @@ describe("Phase 1E BookingServiceStep", () => {
     ).toBeTruthy();
     expect(container.querySelectorAll('[data-service-card="popular"]').length).toBe(2);
     expect(document.querySelector("[data-cart-continue-disabled]")).toBeTruthy();
+  });
+
+  it("shows one selected category panel at a time with keyboard-native controls", () => {
+    const { container } = render(wrap(
+      <BookingServiceStep services={catalog} categories={[...categories].reverse()}
+        selectedIds={[9, 20]} onCoreSelect={() => undefined} onToggleService={() => undefined}
+        selectedCount={2} totalPrice={300} totalDuration={45} onContinue={() => undefined} />
+    ));
+    const tiles = container.querySelector("[data-service-filters]");
+    expect(tiles).toHaveClass("grid-cols-3");
+    const skin = screen.getByRole("button", { name: /Skincare/i });
+    const hair = screen.getByRole("button", { name: /Hair Cut/i });
+    expect(hair).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(skin);
+    expect(skin).toHaveAttribute("aria-expanded", "true");
+    expect(tiles?.querySelectorAll("[data-category-toggle]").length).toBe(3);
+    expect(hair).toHaveAttribute("aria-expanded", "false");
+    const panel = document.getElementById(skin.getAttribute("aria-controls")!);
+    expect(panel).toBeTruthy();
+    expect(panel?.textContent).toContain("Face Mask");
+    expect(panel?.querySelectorAll('[data-service-card]').length).toBe(1);
+    expect(container.querySelectorAll('[data-service-category][data-open="true"]').length).toBe(1);
+    expect(container.querySelector("[data-service-summary]")?.textContent).toMatch(/2/);
+    expect(container.querySelector("[data-cart-continue]")).toBeTruthy();
   });
 
   it("search finds services across categories and clears back to the list", () => {

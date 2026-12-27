@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Scissors, Search, X } from "lucide-react";
+import { useId, useMemo, useRef, useState } from "react";
+import { Check, Scissors, Search, X } from "lucide-react";
 import type {
   BookingService,
   BookingServiceCategory,
@@ -15,6 +15,7 @@ import {
 import {
   getQuickPickBadge,
   getServicePresentation,
+  isAdvancedCutRecommendation,
   resolveMostPopularServices,
   type ServiceBadgeKey,
 } from "@/lib/booking/service-presentation";
@@ -24,6 +25,8 @@ import BookingPopularServiceCard from "./BookingPopularServiceCard";
 import type { ServiceCategoryFilterId } from "./BookingServiceFilters";
 import { arabicCategoryLabel, matchesServiceQuery } from "@/lib/booking/serviceSearch";
 import BookingServiceCart from "./BookingServiceCart";
+import BookingServiceImage from "./BookingServiceImage";
+import { getServiceVisual } from "@/lib/booking/service-visuals";
 
 export const MOST_POPULAR_FILTER_ID = "most_popular";
 
@@ -126,7 +129,8 @@ export default function BookingServiceStep({
   onFilterChange,
   hideIntro = false,
 }: BookingServiceStepProps) {
-  const { t, lang, dir, format } = useBookingTranslations();
+  const { t, lang, dir } = useBookingTranslations();
+  const categoryPrefix = useId();
   const [addedSignal, setAddedSignal] = useState<{ serviceId: number; nonce: number } | null>(
     null,
   );
@@ -171,41 +175,22 @@ export default function BookingServiceStep({
     [mostPopularServices],
   );
 
-  /** Categories in the list, without the services already shown in "most popular". */
-  const sections = useMemo(() => {
-    return categories
-      .map((cat) => ({
-        ...cat,
-        label: categoryLabel(cat, lang) || cat.id,
-        services: cat.services.filter((s) => !popularIds.has(s.id)),
-      }))
-      .filter((cat) => cat.services.length > 0);
-  }, [categories, lang, popularIds]);
+  /** Popular cards are shortcuts; never remove an eligible category or its services. */
+  const sections = useMemo(() => categories.map((cat) => ({
+    ...cat,
+    label: categoryLabel(cat, lang) || cat.id,
+  })), [categories, lang]);
 
-  const sectionIds = useMemo(() => sections.map((c) => c.id), [sections]);
+  const [preferredCategory, setPreferredCategory] = useState<ServiceCategoryFilterId | null>(
+    initialFilter && initialFilter !== MOST_POPULAR_FILTER_ID ? initialFilter : null,
+  );
+  const activeCategory = sections.find((cat) => cat.id === preferredCategory) ?? sections[0];
+  const activeCategoryId = activeCategory?.id ?? null;
+  const categoryPanelId = (id: string) => `${categoryPrefix}-category-${encodeURIComponent(id)}`;
 
-  const [openIds, setOpenIds] = useState<Set<ServiceCategoryFilterId>>(() => {
-    const first = initialFilter && initialFilter !== MOST_POPULAR_FILTER_ID ? initialFilter : null;
-    return new Set(first ? [first] : []);
-  });
-
-  // Open the first category when nothing valid is open (first load, or catalog changed).
-  useEffect(() => {
-    if (sectionIds.length === 0) return;
-    const anyOpen = [...openIds].some((id) => sectionIds.includes(id));
-    if (!anyOpen) setOpenIds(new Set([sectionIds[0]!]));
-  }, [sectionIds, openIds]);
-
-  const toggleCategory = (id: ServiceCategoryFilterId) => {
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else {
-        next.add(id);
-        onFilterChange?.(id);
-      }
-      return next;
-    });
+  const selectCategory = (id: ServiceCategoryFilterId) => {
+    setPreferredCategory(id);
+    onFilterChange?.(id);
   };
 
   const searchResults = useMemo(() => {
@@ -260,6 +245,7 @@ export default function BookingServiceStep({
   };
 
   const badgeLabel = (service: BookingService) => {
+    if (popularIds.has(service.id) && isAdvancedCutRecommendation(service)) return t("service.badgeRecommended");
     if (popularIds.has(service.id)) return t("service.badgeMostRequested");
     const key = getQuickPickBadge(service, visible);
     return key ? t(BADGE_I18N[key]) : null;
@@ -371,7 +357,7 @@ export default function BookingServiceStep({
               id="most-popular-heading"
               className="text-[13px] font-bold uppercase tracking-widest text-[var(--booking-text-muted)] mb-2.5"
             >
-              {t("service.filterPopular")}
+              {t(mostPopularServices.some(isAdvancedCutRecommendation) ? "service.featuredHeading" : "service.filterPopular")}
             </h4>
             <div
               className="grid grid-cols-2 gap-2 sm:grid-cols-2"
@@ -387,6 +373,7 @@ export default function BookingServiceStep({
                   selectionType={selectionTypeFor(s)}
                   onSelect={() => selectService(s)}
                   priorityImage={i === 0}
+                  recommended={isAdvancedCutRecommendation(s)}
                 />
               ))}
             </div>
@@ -451,82 +438,99 @@ export default function BookingServiceStep({
               )}
             </div>
           ) : (
-            <div className="space-y-2" data-service-filters>
-              {sections.map((cat) => {
-                const open = openIds.has(cat.id);
-                const minPrice = Math.min(...cat.services.map((s) => s.price).filter((p) => p > 0));
-                const pickedHere = cat.services.filter((s) => selectedIds.includes(s.id)).length;
-                const panelId = `cat-${cat.id}-panel`;
-                return (
-                  <section
-                    key={cat.id}
-                    data-service-category={cat.id}
-                    data-open={open ? "true" : "false"}
-                    className={`overflow-hidden rounded-2xl border transition-colors ${
-                      open ? "border-white/70 bg-white/45" : "border-white/50 bg-white/30"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      data-category-toggle
-                      aria-expanded={open}
-                      aria-controls={panelId}
-                      onClick={() => toggleCategory(cat.id)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)]"
+            <>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3" data-service-filters>
+                {sections.map((cat) => {
+                  const open = activeCategoryId === cat.id;
+                  const pickedHere = new Set(cat.services.filter((service) => selectedIds.includes(service.id)).map((service) => service.id)).size;
+                  const count = new Set(cat.services.map((service) => service.id)).size;
+                  const icon = getServiceVisual({ service: cat.services[0] });
+                  return (
+                    <section
+                      key={cat.id}
+                      data-service-category={cat.id}
+                      data-open={open ? "true" : "false"}
+                      className="min-w-0"
                     >
-                      <span className="min-w-0 flex-1">
+                      <button
+                        id={`${categoryPanelId(cat.id)}-button`}
+                        type="button"
+                        data-category-toggle
+                        aria-expanded={open}
+                        aria-controls={categoryPanelId(cat.id)}
+                        onClick={() => selectCategory(cat.id)}
+                        className={`relative flex min-h-[5.75rem] h-full w-full min-w-0 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)] focus-visible:ring-offset-2 sm:px-3 ${
+                          open
+                            ? "border-[var(--booking-accent)] bg-white/85 ring-1 ring-[var(--booking-accent)]/35 shadow-sm"
+                            : "border-white/60 bg-white/40 hover:bg-white/70"
+                        }`}
+                      >
+                        <span className="mb-1 block h-7 w-7 shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
+                          <BookingServiceImage visual={{ ...icon, image: null }} alt="" fillContainer className="rounded-lg" />
+                        </span>
+                        {open ? <Check className="absolute start-1 top-1 h-3 w-3 text-[var(--booking-accent)]" strokeWidth={3} aria-hidden="true" /> : null}
                         <span
                           data-category-name
-                          className="block truncate text-[15px] font-bold text-[var(--booking-text)]"
+                          className="block w-full break-words text-[12px] leading-tight font-bold text-[var(--booking-text)] sm:text-sm"
                         >
                           {cat.label}
                         </span>
-                        <span className="mt-0.5 block text-[12px] text-[var(--booking-text-muted)]">
+                        <span className="mt-1 block text-[10px] leading-tight text-[var(--booking-text-muted)] sm:text-xs">
                           {t(
-                            lang === "ar" && cat.services.length >= 3 && cat.services.length <= 10
+                            lang === "ar" && count >= 3 && count <= 10
                               ? "service.categoryCountFew"
                               : "service.categoryCount",
-                            { count: format.number(cat.services.length) },
+                            { count: String(count) },
                           )}
-                          {Number.isFinite(minPrice) ? (
-                            <>
-                              {" · "}
-                              {t("service.categoryFrom", { price: format.price(minPrice) })}
-                            </>
-                          ) : null}
                         </span>
-                      </span>
-                      {pickedHere > 0 ? (
-                        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--booking-slot-selected-outline)] px-1.5 text-[12px] font-bold text-white tabular-nums">
-                          {pickedHere}
-                        </span>
-                      ) : null}
-                      <ChevronDown
-                        className={`h-5 w-5 shrink-0 text-[var(--booking-text-muted)] transition-transform duration-200 ${
-                          open ? "rotate-180" : ""
-                        }`}
-                        aria-hidden
-                      />
-                    </button>
+                        {pickedHere > 0 ? (
+                          <span
+                            aria-label={lang === "ar" ? `${pickedHere} مختارة` : `${pickedHere} selected`}
+                            className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--booking-slot-selected-outline)] px-1 text-[10px] font-bold text-white tabular-nums"
+                          >
+                            {pickedHere}
+                          </span>
+                        ) : null}
+                      </button>
+                    </section>
+                  );
+                })}
+              </div>
+              {sections.map((cat) => {
+                const open = activeCategoryId === cat.id;
+                return (
+                  <section
+                    key={cat.id}
+                    id={categoryPanelId(cat.id)}
+                    aria-labelledby={`${categoryPanelId(cat.id)}-button`}
+                    hidden={!open}
+                    data-category-panel={cat.id}
+                    className="mt-4"
+                  >
                     {open ? (
-                      <div id={panelId} className="grid grid-cols-1 gap-2 px-2.5 pb-2.5">
-                        {cat.services.map((s) => (
-                          <BookingCompactServiceCard
-                            key={`compact-${s.id}`}
-                            service={s}
-                            presentation={getServicePresentation(s, lang)}
-                            selected={selectedIds.includes(s.id)}
-                            selectionType={selectionTypeFor(s)}
-                            onSelect={() => selectService(s)}
-                            badgeLabel={badgeLabel(s)}
-                          />
-                        ))}
-                      </div>
+                      <>
+                        <h5 className="mb-2 text-sm font-bold text-[var(--booking-text)]">
+                          {cat.label}
+                        </h5>
+                        <div className="grid grid-cols-1 gap-2">
+                          {[...new Map(cat.services.map((service) => [service.id, service])).values()].map((service) => (
+                            <BookingCompactServiceCard
+                              key={service.id}
+                              service={service}
+                              presentation={getServicePresentation(service, lang)}
+                              selected={selectedIds.includes(service.id)}
+                              selectionType={selectionTypeFor(service)}
+                              onSelect={() => selectService(service)}
+                              badgeLabel={badgeLabel(service)}
+                            />
+                          ))}
+                        </div>
+                      </>
                     ) : null}
                   </section>
                 );
               })}
-            </div>
+            </>
           )}
         </section>
 

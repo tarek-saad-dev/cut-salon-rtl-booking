@@ -20,6 +20,8 @@ export type ServiceCatalogService = {
 export type ServiceCatalogCategory = {
   id: number;
   name: string | null;
+  nameAr?: string | null;
+  nameEn?: string | null;
   type: string | null;
   sortOrder: number;
   serviceCount: number;

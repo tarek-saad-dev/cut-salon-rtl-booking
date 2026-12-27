@@ -46,7 +46,11 @@ export function mapBootstrapService(s: BookingV2Service): BookingService {
     nameEn: s.nameEn ?? null,
     price: s.price,
     durationMinutes: s.durationMinutes,
+    categoryId: s.categoryId ?? null,
     categoryName: s.categoryName,
+    categoryNameAr: s.categoryNameAr ?? null,
+    categoryNameEn: s.categoryNameEn ?? null,
+    sortOrder: s.sortOrder ?? null,
     isBookableOnline: s.isBookableOnline,
     imageUrl: s.imageUrl ?? null,
     photoUrl: s.imageUrl ?? null,
@@ -58,22 +62,41 @@ export function mapBootstrapServices(boot: BookingV2Bootstrap): {
   categories: BookingServiceCategory[];
 } {
   const services = boot.services.map(mapBootstrapService);
-  const byCat = new Map<string, BookingService[]>();
-  for (const s of services) {
-    const key = s.categoryName || "other";
-    const list = byCat.get(key) ?? [];
-    list.push(s);
-    byCat.set(key, list);
+  type Group = { category: BookingServiceCategory; rank: number | null; occurrence: number };
+  const groups = new Map<string, Group>();
+  for (const [i, service] of services.entries()) {
+    const raw = boot.services[i];
+    const fallbackName = service.categoryName || service.categoryNameAr || service.categoryNameEn || "other";
+    const identity = service.categoryId ? `id:${service.categoryId}` : `legacy:${fallbackName}`;
+    const found = groups.get(identity);
+    if (found) {
+      found.category.services.push(service);
+      found.category.serviceCount = found.category.services.length;
+      continue;
+    }
+    const occurrence = groups.size;
+    const rank = typeof raw.categorySortOrder === "number" && Number.isFinite(raw.categorySortOrder) ? raw.categorySortOrder : null;
+    groups.set(identity, {
+      rank,
+      occurrence,
+      category: {
+        id: service.categoryId || `cat-${occurrence}-${fallbackName}`,
+        name: service.categoryNameAr || service.categoryNameEn || fallbackName,
+        nameAr: service.categoryNameAr || fallbackName,
+        nameEn: service.categoryNameEn || fallbackName,
+        sortOrder: occurrence,
+        serviceCount: 1,
+        services: [service],
+      },
+    });
   }
-  const categories: BookingServiceCategory[] = [...byCat.entries()].map(([name, list], i) => ({
-    id: `cat-${i}-${name}`,
-    name,
-    nameAr: name,
-    nameEn: name,
-    sortOrder: i,
-    serviceCount: list.length,
-    services: list,
-  }));
+  // Current API sends service rows in category order; newer rows can also carry
+  // explicit admin category ranks. Mixed/legacy payloads keep server encounter order.
+  const ordered = [...groups.values()];
+  if (ordered.every(group => group.rank !== null)) {
+    ordered.sort((a,b) => a.rank! - b.rank! || a.occurrence - b.occurrence);
+  }
+  const categories = ordered.map((group,i) => ({...group.category,sortOrder:i}));
   return { services, categories };
 }
 
