@@ -22,7 +22,7 @@ import type { PublicBranch } from "@/lib/booking-api";
 import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
 import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
 import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
-import { barberRoleLine } from "@/lib/barberSpecialties";
+import { bookingBarberRoleLine } from "@/lib/barberSpecialties";
 import { resolveBookingBarberName } from "@/lib/barberDisplayName";
 import { bookingQuoteChanged, quotedServiceLine, validQuoteMoney, validQuoteDuration } from "@/lib/booking/booking-quote";
 import { MemberPricingProvider } from "@/context/MemberPricingContext";
@@ -317,7 +317,7 @@ export default function BookO2Client() {
                           key={b.id}
                           dir={dir === "rtl" ? "rtl" : "ltr"}
                           name={resolveBookingBarberName(b, lang)}
-                          role={barberRoleLine(b, ar ? "ar" : "en")}
+                          role={bookingBarberRoleLine(b, ar ? "ar" : "en")}
                           imageSrc={b.photoUrl || b.imageUrl}
                           onClick={() => s.selectBarber(b)}
                         />
