@@ -84,8 +84,8 @@ export default function CutClubAuth({story=false,messageEnabled=false,resumeMess
       const result=await jsonPost("/api/club/auth/message-confirmation/start",{phone,purpose:mode});
       const expires=Date.parse(result.expiresAtUtc??"");
       const href=new URL(result.whatsappLink??"");
-      if(href.origin!=="https://wa.me"||!/^[\\/][1-9]\\d{7,14}$/.test(href.pathname)||
-        !/^CUT CLUB: أؤكد تسجيل الدخول\\. طلب: [A-Za-z0-9_-]{32}$/.test(href.searchParams.get("text")??"")||
+      if(href.origin!=="https://wa.me"||!/^[\/][1-9]\d{7,14}$/.test(href.pathname)||
+        !/^CUT CLUB: أؤكد تسجيل الدخول\. طلب: [A-Za-z0-9_-]{32}$/.test(href.searchParams.get("text")??"")||
         !Number.isFinite(expires)||expires<=Date.now()||expires>Date.now()+120000)throw new Error("MESSAGE_CONFIRMATION_UNAVAILABLE");
       setMessageLink(href.href);setMessageExpiresAt(expires);setMessageRemaining(Math.ceil((expires-Date.now())/1000));
       setMessageStopped(false);setStep("message");
