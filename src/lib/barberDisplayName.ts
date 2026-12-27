@@ -28,11 +28,13 @@ export function resolveConfirmedBookingBarberName(
  selectedName:string|null,
  lang:"ar"|"en",
 ):string|null {
- const primary=lang==="en"?booking.barberNameEn?.trim():barberDisplayName(booking.barberNameAr);
- if(primary)return primary;
  const same=assigned&&booking.empId===assigned.id?assigned:null;
+ // The current roster supplies configured display names; older create responses may
+ // use a legacy name map. Only prefer roster values for the same assigned ID.
  const rosterPrimary=same?(lang==="en"?same.nameEn?.trim():barberDisplayName(same.nameAr)):null;
  if(rosterPrimary)return rosterPrimary;
+ const primary=lang==="en"?booking.barberNameEn?.trim():barberDisplayName(booking.barberNameAr);
+ if(primary)return primary;
  const serverFallback=(lang==="en"?barberDisplayName(booking.barberNameAr):booking.barberNameEn?.trim())||booking.barberName?.trim();
  if(serverFallback)return serverFallback;
  if(same){const fallback=resolveBookingBarberName(same,lang);if(fallback)return fallback;}

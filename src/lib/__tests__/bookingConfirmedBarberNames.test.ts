@@ -23,6 +23,10 @@ describe("confirmation renders authoritative assigned barber even if absent from
   expect(resolveConfirmedBookingBarberName(b,null,901,"Wrong","ar")).toBe("حلاق آخر");
   expect(resolveConfirmedBookingBarberName({empId:902},null,901,"Wrong","en")).toBeNull();
  });
+ it("prefers the configured same-ID roster spelling over a legacy create-response map",()=>{
+  expect(resolveConfirmedBookingBarberName({empId:902,barberNameAr:"كريم",barberNameEn:"Karim"},{id:902,nameAr:"كريم",nameEn:"Kareem"},901,"Wrong","en")).toBe("Kareem");
+  expect(resolveConfirmedBookingBarberName({empId:902,barberNameEn:"Karim"},{id:903,nameEn:"Wrong"},901,"Wrong","en")).toBe("Karim");
+ });
  it("falls back to same-ID roster primary language for older server response",()=>{
   expect(resolveConfirmedBookingBarberName({empId:902,barberName:"حلاق آخر"},{id:902,nameEn:"Real Barber"},901,"Wrong","en")).toBe("Real Barber");
  });
