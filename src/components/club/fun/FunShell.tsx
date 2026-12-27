@@ -16,6 +16,7 @@ import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, typ
 import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
 import CutClubStoryRing from "../CutClubStory";
 import { ClubSoundToggle } from "./ClubSound";
+import SinceLastVisitGift from "./SinceLastVisit";
 import { armCutSounds, playCutSound } from "@/lib/sound/cutSounds";
 
 const tabs: readonly { id: FunTab; label: string; icon: LucideIcon }[] = [
@@ -31,8 +32,10 @@ export function tabFor(area: ClubArea): FunTab {
 }
 const pathFor = (tab: FunTab) => tab === "home" ? "/club" : tab === "memberships" ? "/club/memberships" : "/club/" + tab;
 
-export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false }: {
+export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false, sinceLastVisit = false }: {
   member: VerifiedClubMember | null; initialArea: ClubArea; privateMode: boolean; tiers: readonly PathTier[]; demo: boolean; story?: boolean;
+  /** «جالك إيه من آخر زيارة» gift (CUT_CLUB_SINCE_LAST_VISIT_ENABLED). */
+  sinceLastVisit?: boolean;
 }) {
   const reduced = useReducedMotion();
   // The layout reserves room for the campaign bar, which CUT CLUB doesn't show. Without this the top bar
@@ -43,11 +46,13 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
     root.style.setProperty("--cut-campaign-bar-height", "0px");
     return () => { if (before) root.style.setProperty("--cut-campaign-bar-height", before); else root.style.removeProperty("--cut-campaign-bar-height"); };
   }, []);
-  // Sounds: audio unlocks on the first tap; the main gold buttons give a soft tap.
+  // Sounds (owner 2026-12-27: every press inside CUT CLUB has a sound): moving between tabs gives a
+  // scissors snip, any other button or link a soft tap. Audio unlocks on the first tap.
   useEffect(() => { armCutSounds("club"); }, []);
   const onTap = (e: MouseEvent) => {
-    const el = (e.target as HTMLElement).closest("button.club-tap");
-    if (el && !(el as HTMLButtonElement).disabled) playCutSound("tap", "club");
+    const el = (e.target as HTMLElement).closest<HTMLElement>("button, a[href], [role=tab], [role=switch]");
+    if (!el || (el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[data-no-tap]")) return;
+    playCutSound(el.closest("[data-club-nav]") || el.getAttribute("role") === "tab" ? "snip" : "tap", "club");
   };
   const [tab, setTab] = useState<FunTab>(tabFor(initialArea));
   useEffect(() => {
@@ -78,12 +83,13 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
     <GlobalMobileNav />
     <MainNav />
     <div className="mx-auto w-full max-w-[560px] px-4 pt-4 pb-[calc(104px+env(safe-area-inset-bottom))] md:pb-16">
-      <nav aria-label="أقسام CUT CLUB" className="mb-6 hidden grid-cols-5 gap-1 rounded-2xl bg-[#1d1319] p-1 md:grid">
+      <nav data-club-nav aria-label="أقسام CUT CLUB" className="mb-6 hidden grid-cols-5 gap-1 rounded-2xl bg-[#1d1319] p-1 md:grid">
         {tabs.map(t => <button key={t.id} type="button" onClick={() => go(t.id)} aria-current={activeTab === t.id ? "page" : undefined}
           className={"flex h-12 items-center justify-center gap-1.5 rounded-xl text-[14px] font-black " + (activeTab === t.id ? "bg-[#f5c451] text-[#2a1606] shadow-[0_3px_0_#b8860b]" : "text-[#d8c0ad] hover:bg-white/[.04]")}>
           <t.icon className="h-4 w-4" aria-hidden="true" />{t.label}</button>)}
       </nav>
       <div className="mb-2 flex justify-end"><ClubSoundToggle /></div>
+      {sinceLastVisit && member && !demo && <SinceLastVisitGift member={member} />}
       {story && tab === "home" && <CutClubStoryRing />}
       {tab !== "wallet" && <VoucherPin account={accountVouchers} />}
       <main id="cut-club-content">
@@ -93,7 +99,7 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
         </AnimatePresence>
       </main>
     </div>
-    <nav aria-label="CUT CLUB الموبايل" className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-white/[.06] bg-[#1a1016] pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav data-club-nav aria-label="CUT CLUB الموبايل" className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-white/[.06] bg-[#1a1016] pb-[env(safe-area-inset-bottom)] md:hidden">
       <div className="mx-auto grid h-[68px] max-w-[560px] grid-cols-5">
         {tabs.map(t => {
           const on = activeTab === t.id;

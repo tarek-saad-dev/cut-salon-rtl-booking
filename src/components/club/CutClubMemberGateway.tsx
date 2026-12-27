@@ -13,6 +13,8 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
   const area:ClubArea=requested??(funUi?"home":"wallet");
   // «إزاي CUT CLUB بيشتغل؟» story ring: on unless CUT_CLUB_STORY_ENABLED is "false".
   const story=process.env.CUT_CLUB_STORY_ENABLED!=="false";
+  // «جالك إيه من آخر زيارة» gift: on unless CUT_CLUB_SINCE_LAST_VISIT_ENABLED is "false".
+  const sinceLastVisit=process.env.CUT_CLUB_SINCE_LAST_VISIT_ENABLED!=="false";
   if(process.env.CUT_CLUB_WEBSITE_AUTH_ENABLED!=="true"){
     return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>;
   }
@@ -70,6 +72,6 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
         <CutClubLogout/>
       </div>
     </section>}
-    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>
+    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story} sinceLastVisit={sinceLastVisit}/>
   </div>;
 }

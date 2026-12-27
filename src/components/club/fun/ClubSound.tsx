@@ -15,7 +15,7 @@ export function ClubSoundToggle() {
   const available = useClubSoundsAvailable();
   const { sound } = useCutSoundPrefs();
   if (!available) return null;
-  return <button type="button" onClick={() => setSoundOn(!sound)} aria-pressed={sound} data-testid="club-sound-toggle"
+  return <button type="button" onClick={() => setSoundOn(!sound)} aria-pressed={sound} data-testid="club-sound-toggle" data-no-tap
     aria-label={sound ? "اقفل أصوات CUT CLUB" : "شغّل أصوات CUT CLUB"}
     className="grid h-11 w-11 place-items-center rounded-full bg-[#2a1c24] text-[#ffe3b0] [touch-action:manipulation] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#ffe3b0]">
     {sound ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
@@ -40,7 +40,7 @@ export function ClubSoundSettings() {
   const [vib, setVib] = useState(false);
   useEffect(() => { setVib(canVibrate()); }, []);
   if (!available) return null;
-  return <div className="divide-y divide-white/[.07] overflow-hidden rounded-[24px] bg-[#1d1319]" data-testid="club-sound-settings">
+  return <div className="divide-y divide-white/[.07] overflow-hidden rounded-[24px] bg-[#1d1319]" data-testid="club-sound-settings" data-no-tap>
     <Row label="أصوات CUT CLUB" on={sound} onChange={setSoundOn} testId="club-sound-switch"
       icon={sound ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />} />
     {vib && <Row label="الاهتزاز" on={haptic} onChange={setHapticOn} testId="club-haptic-switch" icon={<Vibrate className="h-5 w-5" aria-hidden="true" />} />}
