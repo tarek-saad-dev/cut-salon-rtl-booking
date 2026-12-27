@@ -15,7 +15,7 @@ on:
       - .github/workflows/nav-english-shots.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shots:
@@ -41,3 +41,14 @@ jobs:
           path: test-results/nav-english
           retention-days: 14
           if-no-files-found: ignore
+      - name: Put the screenshots on a throwaway branch (for review outside GitHub)
+        if: always()
+        run: |
+          set -e
+          [ -d test-results/nav-english/shots ] || exit 0
+          mkdir -p /tmp/shots && cp test-results/nav-english/shots/*.png /tmp/shots/
+          cd /tmp/shots
+          git init -q -b main
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -qm "Screenshots for ${GITHUB_HEAD_REF}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-shots/nav-english
