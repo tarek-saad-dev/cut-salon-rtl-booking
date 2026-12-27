@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barberRoleLine, barberSpecialty } from "../barberSpecialties";
+import { bookingBarberRoleLine, barberSpecialty } from "../barberSpecialties";
 
 const roster = [
   [
@@ -62,18 +62,20 @@ const roster = [
 
 describe("compact bilingual booking barber descriptions", () => {
   it.each(roster)("shows a concise localized description for %j", (barber, ar, en) => {
-    expect(barberRoleLine({ ...barber, job: "حلاق محترف" }, "ar")).toBe(ar);
-    expect(barberRoleLine({ ...barber, job: "حلاق محترف" }, "en")).toBe(en);
+    expect(bookingBarberRoleLine({ ...barber, job: "حلاق محترف" }, "ar")).toBe(ar);
+    expect(bookingBarberRoleLine({ ...barber, job: "حلاق محترف" }, "en")).toBe(en);
     expect(ar.length).toBeLessThanOrEqual(30);
     expect(en.length).toBeLessThanOrEqual(30);
   });
   it("recognizes the exact existing English spelling independently", () => {
-    expect(barberSpecialty({ nameEn: "M.shaban" }, "en")).toBe("Patient, detail-focused cuts");
-    expect(barberSpecialty({ nameEn: "Mohamed" }, "en")).toBeNull();
-    expect(barberSpecialty({ nameEn: "Other Mohamed" }, "en")).toBeNull();
+    expect(bookingBarberRoleLine({ nameEn: "M.shaban" }, "en")).toBe("Patient, detail-focused cuts");
+    expect(bookingBarberRoleLine({ nameEn: "Mohamed" }, "en")).toBe("Professional haircuts");
+    expect(bookingBarberRoleLine({ nameEn: "Other Mohamed" }, "en")).toBe("Professional haircuts");
+    expect(barberSpecialty({ nameAr: "محمد شعبان" }, "ar")).toContain("صبور");
+    expect(barberSpecialty({ nameEn: "Ziad" }, "en")).toBeNull();
   });
   it("uses the localized compact default for unknown barbers even when the job is in the wrong language", () => {
-    expect(barberRoleLine({ name: "Unknown", job: "حلاق محترف" }, "en")).toBe("Professional haircuts");
-    expect(barberRoleLine({ name: "Unknown", job: "Professional barber" }, "ar")).toBe("حلاق محترف في قصات الشعر");
+    expect(bookingBarberRoleLine({ name: "Unknown", job: "حلاق محترف" }, "en")).toBe("Professional haircuts");
+    expect(bookingBarberRoleLine({ name: "Unknown", job: "Professional barber" }, "ar")).toBe("حلاق محترف في قصات الشعر");
   });
 });
