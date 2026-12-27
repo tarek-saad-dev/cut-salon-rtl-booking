@@ -33,7 +33,8 @@ import { saveBookFlowConfirmation } from "@/lib/book-flow-confirmation";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { businessDateToLocalDate, localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
 import { findBootstrapBarber } from "@/lib/bookingV2/catalogMap";
-import { resolveBookingBarberName } from "@/lib/barberDisplayName";
+import { resolveBookingBarberName, resolveConfirmedBookingBarberName } from "@/lib/barberDisplayName";
+import { confirmedBookingTotal, confirmedBookingDuration, validQuoteMoney, validQuoteDuration } from "@/lib/booking/booking-quote";
 import {
   applyLocalOccupancyToAllCachedMatrices,
   applyLocalOccupancyToMatrix,
@@ -996,6 +997,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
   const confirmCreate = useCallback(async () => {
     if (confirmInFlightRef.current || bookO2WriteLock) return;
     if (!plan?.planToken) return;
+    if(!validQuoteMoney(plan.totalPrice)||!validQuoteDuration(plan.totalDurationMinutes))return;
     bookO2WriteLock = true;
     confirmInFlightRef.current = true;
     setConfirmStatus("creating");
@@ -1083,7 +1085,8 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
       // The friend's code now sits on the customer at the cashier; don't send it again.
       clearInviteCode();
 
-      if (selectedDate && selectedSlot && durationMinutes > 0) {
+      const confirmedDuration=confirmedBookingDuration(result.booking.totalDurationMinutes,plan.totalDurationMinutes);
+      if (selectedDate && selectedSlot && confirmedDuration !== null) {
         // Nearest/any_barber: server may assign a different emp than the FreeMask
         // that generated the displayed slot — always prefer create response empId.
         const occEmpId =
@@ -1101,7 +1104,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
           empId: occEmpId,
           businessDate,
           startMin,
-          durationMinutes,
+          durationMinutes:confirmedDuration,
           branchCode: occBranch,
         });
         setMatrix((prev) =>
@@ -1110,7 +1113,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
                 empId: occEmpId,
                 businessDate,
                 startMin,
-                durationMinutes,
+                durationMinutes:confirmedDuration,
                 branchCode: occBranch,
               })
             : prev,
@@ -1151,10 +1154,10 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
           branches.find((b) => b.branchCode === effectiveBranchCode)?.branchName ||
           String(effectiveBranchCode || ""),
         branchCode: booking.branchCode || effectiveBranchCode,
-        barberName: (assigned ? resolveBookingBarberName(assigned, lang) : "") || booking.barberName || (booking.empId == null || booking.empId === empId ? barberName : "") || null,
+        barberName: resolveConfirmedBookingBarberName(booking,assigned,empId,barberName,lang),
         bookingCode: booking.bookingCode || null,
         serviceNames: selectedServices.map((service) => service.name),
-        total: displayTotalPrice,
+        total: confirmedBookingTotal(booking.totalPrice,plan.totalPrice),
       });
       setConfirmStatus("idle");
       router.push("/book/confirmed");

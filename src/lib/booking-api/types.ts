@@ -315,6 +315,8 @@ export interface BookingCreateResponse {
   date: string;
   time: string;
   barberName: string;
+  barberNameAr?: string;
+  barberNameEn?: string;
   /**
    * Authoritative assigned employee from create (nearest/any_barber may differ
    * from the empId that generated the locally displayed slot).

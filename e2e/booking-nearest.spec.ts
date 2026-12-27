@@ -8,7 +8,7 @@ const upgraded={...service,id:903,serviceId:903,name:"Advanced Cut",nameEn:"Adva
 const tomorrow=()=>{const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());return new Date(Date.parse(today+"T00:00:00Z")+86400000).toISOString().slice(0,10);};
 for(const [width,partial,custom] of [[390,false,false],[1440,true,false],[320,false,true]] as const){
  test("nearest booking from both branches through explicit handoff "+width,async({page})=>{
-  const date=tomorrow();const selectedServices=custom?[upgraded,addon]:[service];const catalog=custom?[service,upgraded,addon]:[service];const total=selectedServices.reduce((n,s)=>n+s.price,0);const duration=selectedServices.reduce((n,s)=>n+s.durationMinutes,0);const reads:string[]=[];let planReads=0;const writes:string[]=[];
+  const date=tomorrow();const selectedServices=custom?[upgraded,addon]:[service];const catalog=custom?[service,upgraded,addon]:[service];const total=selectedServices.reduce((n,s)=>n+s.price,0);const duration=selectedServices.reduce((n,s)=>n+s.durationMinutes,0);const revised=custom?25:0;const reads:string[]=[];let planReads=0;const writes:string[]=[];
   await page.setViewportSize({width,height:844});
   await page.addInitScript(()=>localStorage.setItem("cut-salon-lang","en"));
   await page.emulateMedia({reducedMotion:"reduce"});
@@ -41,7 +41,7 @@ for(const [width,partial,custom] of [[390,false,false],[1440,true,false],[320,fa
     const body=request.postDataJSON();planReads++;
     expect(body).toMatchObject({branchCode:"CAMP_CAESAR",date,time:"11:00",dayOffset:0,mode:"nearest",serviceIds:selectedServices.map(s=>s.id)});
     expect(body.customer.name).toBe("Fixture Customer");
-    return json({ok:true,plan:{contractVersion:"booking-plan-v1",branch:branches[1],barber:{empId:901,nameEn:"Fixture Barber",nameAr:"حلاق اختبار"},date,time:"11:00",dayOffset:0,services:selectedServices.map(s=>({serviceId:s.id,nameAr:s.nameAr,nameEn:s.nameEn,price:s.price,durationMinutes:s.durationMinutes})),totalDurationMinutes:duration,total,planToken:"fixture_nearest_plan",planFingerprint:"fixture_nearest_fp"}});
+    return json({ok:true,plan:{contractVersion:"booking-plan-v1",branch:branches[1],barber:{empId:901,nameEn:"Fixture Barber",nameAr:"حلاق اختبار"},date,time:"11:00",dayOffset:0,services:selectedServices.map((s,i)=>({serviceId:s.id,nameAr:s.nameAr,nameEn:s.nameEn,price:s.price+(i===0?revised:0),durationMinutes:s.durationMinutes+(i===0&&custom?5:0)})),totalDurationMinutes:duration+(custom?5:0),total:total+revised,planToken:"fixture_nearest_plan",planFingerprint:"fixture_nearest_fp"}});
    }
    if(!["GET","HEAD","OPTIONS"].includes(method))writes.push(method+" "+path);
    return route.abort();
@@ -91,7 +91,8 @@ for(const [width,partial,custom] of [[390,false,false],[1440,true,false],[320,fa
    await details.locator("#o2-phone").fill("01000000000");await details.locator("#o2-name").fill("Fixture Customer");
    await details.getByRole("button",{name:/Send WhatsApp code|Continue to review/}).click();
    const review=page.locator('[data-booking-surface="review"]');
-   await expect(review).toBeVisible();await expect(review).toContainText(String(total));
+   await expect(review).toBeVisible();await expect(review).toContainText(String(total+revised));
+   if(custom){await expect(review).toContainText('Price or duration updated');await expect(review).toContainText('355');}
    await review.locator('[data-review-row="appointment"] button').click();
    await expect(finder).toBeVisible();
    expect(planReads).toBe(1);

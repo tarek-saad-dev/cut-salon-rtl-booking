@@ -24,6 +24,7 @@ import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
 import type { GroomCartModel } from "@/lib/book-o2/groomHandoff";
 import { barberRoleLine } from "@/lib/barberSpecialties";
 import { resolveBookingBarberName } from "@/lib/barberDisplayName";
+import { bookingQuoteChanged, quotedServiceLine, validQuoteMoney, validQuoteDuration } from "@/lib/booking/booking-quote";
 import { MemberPricingProvider } from "@/context/MemberPricingContext";
 import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 import OfferGiftLines from "@/components/booking/OfferGiftLines";
@@ -47,6 +48,8 @@ export default function BookO2Client() {
   const ar = lang === "ar";
   const { format: bookingFormat } = useBookingTranslations();
   const s = useBookO2Session(lang);
+  const quoteChanged=!!s.plan&&bookingQuoteChanged(s.plan,s.displayTotalPrice,s.durationMinutes,s.selectedServices,!!s.groomCart);
+  const quoteValid=!!s.plan&&validQuoteMoney(s.plan.totalPrice)&&validQuoteDuration(s.plan.totalDurationMinutes);
   const memberHints = useMemberBookingHints();
   const [branchFilter, setBranchFilter] = useState<MultiBranchFilter>("all");
   const timeSlotsRef = useRef<HTMLDivElement | null>(null);
@@ -529,8 +532,8 @@ export default function BookO2Client() {
                     ? [
                         {
                           name: `${(ar ? s.groomCart.nameAr || s.groomCart.nameEn : s.groomCart.nameEn || s.groomCart.nameAr) || (s.groomCart.kind === "groom" ? (ar ? "باكدج العريس" : "Groom package") : ar ? "الباكدج" : "Package")} (${s.groomCart.included.length} ${ar ? "خدمات" : "services"})`,
-                          durationLabel: `${s.groomCart.packageDurationMinutes ?? 0} ${ar ? "د" : "m"}`,
-                          priceLabel: (
+                          durationLabel: quoteChanged?"—":`${s.groomCart.packageDurationMinutes ?? 0} ${ar ? "د" : "m"}`,
+                          priceLabel: quoteChanged?(ar?"حسب الإجمالي الجديد":"See updated total"):(
                             <span className="inline-flex items-baseline gap-1.5">
                               {s.groomCart.packageOriginalPrice ? (
                                 <span className="text-xs text-cut-black/40 line-through">
@@ -543,21 +546,20 @@ export default function BookO2Client() {
                         },
                         ...s.groomCart.addons.map((addon) => ({
                           name: (ar ? addon.nameAr || addon.nameEn : addon.nameEn || addon.nameAr) || `Service ${addon.proId}`,
-                          durationLabel: `${addon.durationMinutes ?? 0} ${ar ? "د" : "m"}`,
-                          priceLabel: bookingFormat.price(addon.price),
+                          durationLabel: quoteChanged?"—":`${addon.durationMinutes ?? 0} ${ar ? "د" : "m"}`,
+                          priceLabel: quoteChanged?(ar?"حسب الإجمالي الجديد":"See updated total"):bookingFormat.price(addon.price),
                         })),
                       ]
-                    : s.selectedServices.map((x) => ({
-                        name: (ar ? x.nameAr || x.nameEn : x.nameEn || x.nameAr) || x.name,
-                        durationLabel: bookingFormat.duration(x.durationMinutes),
-                        priceLabel: (
-                          <BookingPromoPrice
-                            amount={x.price}
-                            serviceId={x.id}
-                            formatPrice={bookingFormat.price}
-                          />
-                        ),
-                      }))
+                    : s.selectedServices.map((x) => {
+                        const quoted=quotedServiceLine(s.plan!,x.id);
+                        return {
+                          name: (ar ? x.nameAr || x.nameEn : x.nameEn || x.nameAr) || x.name,
+                          durationLabel: quoted?bookingFormat.duration(quoted.durationMinutes):"—",
+                          priceLabel: !quoted?(ar?"حسب الإجمالي":"See total"):quoteChanged?bookingFormat.price(quoted.price):(
+                            <BookingPromoPrice amount={quoted.price} serviceId={x.id} formatPrice={bookingFormat.price} />
+                          ),
+                        };
+                      })
                 }
                 appointmentDateLabel={
                   s.selectedDate
@@ -581,39 +583,39 @@ export default function BookO2Client() {
                 }
                 customerName={s.customerName}
                 customerPhone={s.customerPhone}
-                totalDurationLabel={bookingFormat.duration(
-                  Number(s.plan.totalDurationMinutes ?? s.groomCart?.totalDurationMinutes ?? s.durationMinutes),
-                )}
+                totalDurationLabel={quoteValid?bookingFormat.duration(s.plan.totalDurationMinutes):"—"}
                 totalPriceLabel={
+                  !quoteValid?"—":quoteChanged?bookingFormat.price(s.plan.totalPrice):
                   <span className="inline-flex flex-col items-end">
                     <BookingPromoPrice
-                      amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
+                      amount={s.plan.totalPrice}
                       memberTotal={!s.groomCart}
                       formatPrice={bookingFormat.price}
                     />
                     <ExpectedCoinsLine
                       ar={ar}
-                      amount={Number(s.plan.totalPrice ?? s.groomCart?.totalPrice ?? 0)}
+                      amount={s.plan.totalPrice}
                       memberTotal={!s.groomCart}
                       hints={memberHints}
                     />
                   </span>
                 }
-                mutationBanner={
-                  s.confirmStatus === "creating" ? (
+                mutationBanner={<>
+                  {quoteChanged&&<p role="status" className="text-sm text-amber-800">{!quoteValid?(ar?"عرض السعر غير مكتمل. ارجع وراجع الموعد والخدمات.":"The quote is incomplete. Review your appointment and services."):(ar?"تم تحديث السعر أو المدة. راجع التفاصيل الجديدة قبل تأكيد الحجز.":"Price or duration updated. Review the updated details before confirming.")}</p>}
+                  {s.confirmStatus === "creating" ? (
                     <div className="flex items-center justify-center gap-2 text-sm">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       {ar ? "جاري تأكيد الحجز…" : "Confirming…"}
                     </div>
                   ) : s.confirmError ? (
                     <p className="text-sm text-red-600">{s.confirmError}</p>
-                  ) : null
-                }
+                  ) : null}
+                </>}
                 onEditService={() => s.nearestSearch?s.reopenNearestFinder():s.setStep("services")}
                 onEditAppointment={() => s.nearestSearch?s.reopenNearestFinder():s.setStep("schedule")}
                 onEditCustomer={() => s.setStep("details")}
                 onConfirm={() => void s.confirmCreate()}
-                confirmDisabled={s.confirmStatus === "creating"}
+                confirmDisabled={!quoteValid||s.confirmStatus === "creating"}
                 confirmLoading={s.confirmStatus === "creating"}
                 onBack={goBack}
               />
