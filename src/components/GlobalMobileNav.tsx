@@ -15,7 +15,14 @@ const MobileMenuSheet = lazy(() => import("./MobileMenuSheet"));
 function LangSwitch({ overlayTransparent }: { overlayTransparent: boolean }) {
   const { lang, setLang } = useLanguage();
   const pair = localizedPair(usePathname());
-  if (pair) return <div role="group" aria-label="اللغة" className="inline-flex items-center gap-1 text-xs font-black"><span className="text-cut-ivory" aria-current="true">AR</span><a href={pair[1]} hrefLang="en" lang="en" aria-label="Switch to English" className="inline-flex min-h-9 items-center px-1 text-cut-warm-beige">EN</a></div>;
+  // Public pages have an English address of their own: link to the other language's page.
+  if (pair) {
+    const english = lang === "en";
+    return <div role="group" aria-label={english ? "Language" : "اللغة"} className="inline-flex items-center gap-1 text-xs font-black">
+      <span className="text-cut-ivory" aria-current="true">{english ? "EN" : "AR"}</span>
+      <a href={english ? pair[0] : pair[1]} hrefLang={english ? "ar-EG" : "en"} lang={english ? "ar" : "en"} aria-label={english ? "التبديل إلى العربية" : "Switch to English"} className="inline-flex min-h-9 items-center px-1 text-cut-warm-beige">{english ? "AR" : "EN"}</a>
+    </div>;
+  }
 
   const inactive = overlayTransparent ? "text-cut-ivory/45" : "text-cut-ivory/40";
   const active = "text-cut-ivory";
@@ -63,7 +70,7 @@ export default function GlobalMobileNav() {
   const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const label = (key: keyof typeof navigationLabels) => navigationLabels[key][lang];
 
-  const isHome = pathname === "/" || pathname === "";
+  const isHome = pathname === "/" || pathname === "" || pathname === "/en";
   const showBack = mobileNav?.back.visible ?? !isHome;
 
   const handleBack = () => {

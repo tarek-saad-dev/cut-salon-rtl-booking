@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getServiceCatalog, type ServiceCatalogCategory } from "@/lib/serviceCatalogApi";
 import { useLanguage } from "@/context/LanguageContext";
+import { localizeHref } from "@/lib/localizedRoutes";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
 
@@ -106,7 +107,7 @@ export default function ArabicServicesSection() {
                   {fromPrice != null ? ` · ${tx(t.fromPrice, lang)} ${money(fromPrice)}` : ""}
                 </p>
                 <a
-                  href="/prices"
+                  href={localizeHref("/prices", lang)}
                   className={`mt-auto inline-flex min-h-11 items-center gap-2 pt-8 text-sm font-bold ${
                     dark ? "text-cut-warm-beige" : "text-cut-burgundy"
                   }`}
@@ -128,7 +129,7 @@ export default function ArabicServicesSection() {
             </h3>
             <p className="mt-4 text-sm leading-7 text-cut-ivory/70">{tx(t.groomBody, lang)}</p>
             <a
-              href="/prices#groom-packages"
+              href={localizeHref("/prices#groom-packages", lang)}
               className="mt-auto inline-flex min-h-11 items-center gap-2 pt-8 font-bold text-cut-warm-beige"
             >
               {tx(t.explorePackages, lang)} <ExploreIcon className="h-4 w-4" />

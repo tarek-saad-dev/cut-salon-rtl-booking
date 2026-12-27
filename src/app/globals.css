@@ -394,6 +394,14 @@
     font-family: var(--font-laxr), "LAXR", var(--font-alexandria), sans-serif !important;
     font-weight: 400 !important;
   }
+  /* LAXR's space is very narrow, so English titles in it read as one word ("DefinetheCUT"). */
+  html[lang="en"] .font-laxr,
+  html[lang="en"] .cut-ar-hero-heading,
+  html[lang="en"] .cut-ar-hero-primary,
+  html[lang="en"] .cut-ar-hero-secondary,
+  html[lang="en"] .cut-ar-section-heading {
+    word-spacing: 0.22em;
+  }
   /**
    * LAXR glyphs sit outside the em-box. Give display titles breathing room
    * so strokes are not clipped by overflow / tight line-height.

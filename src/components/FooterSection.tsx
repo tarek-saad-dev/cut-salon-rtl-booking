@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { MapPin, Phone, ExternalLink, Sparkles } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { localizeHref } from "@/lib/localizedRoutes";
 import { branches, publicContact } from "@/lib/branches";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
@@ -21,7 +22,7 @@ const FooterSection = () => {
       <div className="container px-4 py-14 md:py-20 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12 mb-12">
           <div>
-            <a href="#" className="flex items-center gap-1.5 select-none group mb-5 w-fit">
+            <a href={lang === "en" ? "/en" : "/"} className="flex items-center gap-1.5 select-none group mb-5 w-fit">
               <span className="text-cut-bronze text-lg font-black tracking-widest">—</span>
               <div className="text-center mx-1">
                 <span className="text-cut-ivory text-xl font-black tracking-[0.25em] leading-none font-display">
@@ -35,9 +36,9 @@ const FooterSection = () => {
             </a>
             <p className="text-cut-ivory/65 text-sm leading-[1.8] max-w-xs">{tx(t.about, lang)}</p>
             <nav aria-label={lang === "ar" ? "الخدمات" : "Services"} className="mt-5 flex flex-wrap gap-3 text-xs text-cut-warm-beige">
-              <Link href="/services">{lang === "ar" ? "الخدمات" : "Services"}</Link>
-              <Link href="/groom">{lang === "ar" ? "تجهيز العريس" : "Groom"}</Link>
-              <Link href="/services/hair-protein">{lang === "ar" ? "بروتين الشعر" : "Hair protein"}</Link>
+              <Link href={localizeHref("/services", lang)}>{lang === "ar" ? "الخدمات" : "Services"}</Link>
+              <Link href={localizeHref("/groom", lang)}>{lang === "ar" ? "تجهيز العريس" : "Groom"}</Link>
+              <Link href={localizeHref("/services/hair-protein", lang)}>{lang === "ar" ? "بروتين الشعر" : "Hair protein"}</Link>
               <Link href="/guides">{lang === "ar" ? "أدلة" : "Guides"}</Link>
             </nav>
           </div>
@@ -90,7 +91,7 @@ const FooterSection = () => {
                   <MapPin className="w-4 h-4 text-cut-bronze" />
                 </div>
                 <div>
-                  <Link href={branches.gleem.path} className="block text-cut-ivory text-sm font-medium mb-0.5 hover:underline">{tx(t.branchName, lang)}</Link>
+                  <Link href={localizeHref(branches.gleem.path, lang)} className="block text-cut-ivory text-sm font-medium mb-0.5 hover:underline">{tx(t.branchName, lang)}</Link>
                   <p className="text-cut-ivory/65 text-xs leading-relaxed mb-1">
                     {tx(t.branchAddress, lang)}
                   </p>
@@ -125,7 +126,7 @@ const FooterSection = () => {
                     <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                       <OpenStatus branch={branches.campCaesar} lang={lang === "ar" ? "ar" : "en"} className="font-display text-[9px] font-semibold uppercase tracking-[0.16em] text-cut-bronze" />
                     </div>
-                    <Link href={branches.campCaesar.path} className="block mb-0.5 text-sm font-bold text-cut-ivory hover:underline">
+                    <Link href={localizeHref(branches.campCaesar.path, lang)} className="block mb-0.5 text-sm font-bold text-cut-ivory hover:underline">
                       {tx(t.campBranchName, lang)}
                     </Link>
                     <p className="mb-1 text-xs leading-relaxed text-cut-ivory/70">

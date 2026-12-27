@@ -8,7 +8,7 @@ import ClubAccountButton from "./ClubAccountButton";
 import { useAccountEntry } from "@/context/AccountEntryContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { navigationLabels } from "@/lib/i18n/navigation";
-import { localizedPair } from "@/lib/localizedRoutes";
+import { localizedPair, localizeHref } from "@/lib/localizedRoutes";
 
 const DESKTOP_NAV_LINKS: {
   label: keyof typeof navigationLabels;
@@ -29,7 +29,7 @@ function LanguageToggle({ className = "" }: { className?: string }) {
   const { lang, setLang } = useLanguage();
   const nextLanguage = lang === "ar" ? "en" : "ar";
   const pair = localizedPair(usePathname());
-  if (pair) return <a href={pair[1]} hrefLang="en" lang="en" aria-label="Switch to English" className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-cut-bronze/40 px-3 text-xs font-black text-cut-warm-beige ${className}`}>EN</a>;
+  if (pair) return <a href={lang === "en" ? pair[0] : pair[1]} hrefLang={nextLanguage === "ar" ? "ar-EG" : "en"} lang={nextLanguage} aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"} className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-cut-bronze/40 px-3 text-xs font-black text-cut-warm-beige ${className}`}>{lang === "ar" ? "EN" : "AR"}</a>;
 
   return (
     <button
@@ -59,7 +59,7 @@ export default function MainNav() {
 
   const LogoMark = () => (
     <a
-      href="/"
+      href={lang === "en" ? "/en" : "/"}
       className="group flex items-center gap-1.5 select-none"
       aria-label={lang === "ar" ? "CUT Salon - الرئيسية" : "CUT Salon - Home"}
     >
@@ -106,7 +106,7 @@ export default function MainNav() {
               {navLinks.map((link) => (
                 <li key={link.label} role="none" className="shrink-0">
                   <a
-                    href={link.label === "barbers" ? barberHref : link.href}
+                    href={localizeHref(link.label === "barbers" ? barberHref : link.href, lang)}
                     role="menuitem"
                     className={
                       link.isClub

@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useLanguage } from "@/context/LanguageContext";
 
 export const MOBILE_MENU_ID = "global-mobile-navigation";
 
 export function CutLogoMark({ compact = true }: { compact?: boolean }) {
+  const { lang } = useLanguage();
   return (
     <Link
-      href="/"
+      href={lang === "en" ? "/en" : "/"}
       className="group inline-flex select-none items-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cut-warm-beige"
       aria-label="CUT Salon - Home"
     >

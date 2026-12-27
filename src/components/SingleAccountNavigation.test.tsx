@@ -36,16 +36,18 @@ describe("one account (CUT CLUB)", () => {
     expect(button).toHaveTextContent("محفظتي");
   });
 
-  it("phone menu, switch on: no link to /client; signed out gets «دخول» to CUT CLUB, signed in gets only the CUT CLUB card", () => {
+  it("phone menu, switch on: no link to /client; the CUT CLUB card is the one way in («دخول» signed out, «محفظتي» signed in)", () => {
     const { unmount } = withEntry({ single: true, signedIn: false }, <MobileMenuSheet open onClose={vi.fn()} />);
     expect(document.querySelector('a[href="/client"]')).not.toBeInTheDocument();
-    expect(screen.getByTestId("menu-account-link")).toHaveAttribute("href", "/club");
-    expect(screen.getByTestId("menu-account-link")).toHaveTextContent("دخول");
+    expect(screen.queryByTestId("menu-account-link")).not.toBeInTheDocument();
+    expect(screen.getByTestId("menu-club-card")).toHaveAttribute("href", "/club");
+    expect(screen.getByTestId("menu-club-card")).toHaveTextContent("دخول");
     unmount();
     withEntry({ single: true, signedIn: true }, <MobileMenuSheet open onClose={vi.fn()} />);
     expect(screen.queryByTestId("menu-account-link")).not.toBeInTheDocument();
     expect(document.querySelector('a[href="/client"]')).not.toBeInTheDocument();
     expect(document.querySelectorAll('a[href="/club"]').length).toBe(1);
+    expect(screen.getByTestId("menu-club-card")).toHaveTextContent("محفظتي");
   });
 
   it("phone menu, switch off: «حسابي» stays", () => {

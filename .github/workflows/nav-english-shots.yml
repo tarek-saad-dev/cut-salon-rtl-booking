@@ -1,0 +1,54 @@
+name: Phone menu and English pages screenshots
+
+on:
+  pull_request:
+    paths:
+      - src/components/MobileMenuSheet.tsx
+      - src/components/GlobalMobileNav.tsx
+      - src/components/MainNav.tsx
+      - src/components/SiteChrome.tsx
+      - src/app/en/**
+      - src/components/branches/**
+      - src/components/seo/**
+      - e2e/nav-english.spec.ts
+      - playwright.nav-english.config.ts
+      - .github/workflows/nav-english-shots.yml
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          CUT_CLUB_SINGLE_ACCOUNT_ENABLED: 'true'
+      - name: Phone screenshots, Arabic and English
+        run: npx playwright test --config playwright.nav-english.config.ts
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nav-english-shots
+          path: test-results/nav-english
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Put the screenshots on a throwaway branch (for review outside GitHub)
+        if: always()
+        run: |
+          set -e
+          [ -d test-results/nav-english/shots ] || exit 0
+          mkdir -p /tmp/shots && cp test-results/nav-english/shots/*.png /tmp/shots/
+          cd /tmp/shots
+          git init -q -b main
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -qm "Screenshots for ${GITHUB_HEAD_REF}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-shots/nav-english
