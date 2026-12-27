@@ -486,6 +486,7 @@ describe("Phase 1E BookingServiceStep", () => {
     expect(hair).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(skin);
     expect(skin).toHaveAttribute("aria-expanded", "true");
+    expect(tiles?.querySelectorAll("[data-category-toggle]").length).toBe(3);
     expect(hair).toHaveAttribute("aria-expanded", "false");
     const panel = document.getElementById(skin.getAttribute("aria-controls")!);
     expect(panel).toBeTruthy();
