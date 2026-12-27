@@ -7,6 +7,7 @@ import Confetti from "./Confetti";
 import { btnGhostBig, btnGold } from "./ClubFunContext";
 import { coins, prizeEffect, type BoxResult } from "../rewardLabels";
 import { Percent3D, prizeParts } from "./PrizeOrbit";
+import { playCutSound } from "@/lib/sound/cutSounds";
 
 export type Rarity = Readonly<{ key: "common" | "rare" | "legendary"; label: string; color: string; shade: string }>;
 /** How special a prize feels: a free service is legendary, a big discount is rare. */
@@ -52,6 +53,18 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
   const reduced = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
   const rarity = result ? rarityOf(result) : null;
+  // Sound: the box rattles while the prize is drawn (at most three times), then the reveal rings by rarity.
+  useEffect(() => {
+    if (phase !== "shaking") return;
+    playCutSound("shake", "club");
+    let n = 1;
+    const id = window.setInterval(() => { if (n++ < 3) playCutSound("shake", "club"); }, 800);
+    return () => window.clearInterval(id);
+  }, [phase]);
+  const rarityKey = rarity?.key ?? null;
+  useEffect(() => {
+    if (phase === "revealed" && rarityKey) playCutSound(`reveal-${rarityKey}`, "club");
+  }, [phase, rarityKey]);
   useEffect(() => {
     if (phase !== "revealed") return;
     closeRef.current?.focus();

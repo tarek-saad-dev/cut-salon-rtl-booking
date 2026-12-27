@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, MessageCircle } from "lucide-react";
 import GrowTree from "./GrowTree";
 import Celebration from "./Celebration";
+import { playCutSound } from "@/lib/sound/cutSounds";
 import Confetti from "./Confetti";
 import Shanabo from "./Shanabo";
 import { Settle } from "./Motion";
@@ -113,13 +114,13 @@ export default function InviteCard() {
       : "كل صاحب يجي بكودك بيكسبك كوينز وجوهرة";
   const copy = async () => {
     if (!code) return;
-    try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
+    try { await navigator.clipboard.writeText(code); setCopied(true); playCutSound("copy", "club"); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
   };
   const onActivate = async () => {
     setBusy(true); setNote(null);
     const r = await activate();
     setBusy(false);
-    if (r === "ok") setParty(true);
+    if (r === "ok") { setParty(true); playCutSound("gem", "club"); }
     else if (r === "paid-visit") setNote("كودك بيطلع بعد أول زيارة مدفوعة في الصالون.");
     else setNote("مقدرناش نطلّع الكود دلوقتي. جرّب تاني بعد شوية.");
   };
@@ -144,7 +145,7 @@ export default function InviteCard() {
           <button type="button" onClick={copy} className={btnSoft + " flex-1"}>
             {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}{copied ? "اتنسخ" : "انسخ الكود"}
           </button>
-          {canShare && <button type="button" onClick={() => { onShared(); navigator.share({ text: shareText(code) }).then(() => setThanks(true)).catch(() => undefined); }} className={btnSoft + " flex-1"}>مشاركة</button>}
+          {canShare && <button type="button" onClick={() => { onShared(); navigator.share({ text: shareText(code) }).then(() => { setThanks(true); playCutSound("tree", "club"); }).catch(() => undefined); }} className={btnSoft + " flex-1"}>مشاركة</button>}
         </Settle>
       </>}
       {!code && referral?.status === "NOT_ACTIVATED" && referral.canActivate &&

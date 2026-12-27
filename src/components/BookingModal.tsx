@@ -66,6 +66,7 @@ import {
 import { BookingPricePromoProvider } from "@/context/BookingPricePromoContext";
 import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 import { formatStaleSlotNotice } from "@/lib/bookingV2/recoverStaleSlot";
+import { armCutSounds, ringBookingBellOnce } from "@/lib/sound/cutSounds";
 
 type ClientLookupStatus = "idle" | "loading" | "found" | "new";
 
@@ -469,6 +470,8 @@ const BookingModal = ({
   }, [open]);
 // test
   const [confettiTrigger, setConfettiTrigger] = useState(0);
+  // Unlock audio on the visitor's taps, so the door bell can ring when the booking is confirmed.
+  useEffect(() => { if (open) armCutSounds("booking"); }, [open]);
   const [copied, setCopied] = useState(false);
   const [lookupStatus, setLookupStatus] = useState<ClientLookupStatus>("idle");
   const [lookedUpName, setLookedUpName] = useState<string | null>(null);
@@ -531,6 +534,9 @@ const BookingModal = ({
     if (!open || flow.step !== "success") return;
     if (fromBookFlow) return;
     setConfettiTrigger((p) => p + 1);
+    const made = flow.created;
+    ringBookingBellOnce(made?.bookingCode || `${made?.date ?? ""}-${made?.time ?? ""}-modal`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, flow.step, fromBookFlow]);
 
   // Book-flow path: persist confirmation and open dedicated success page.

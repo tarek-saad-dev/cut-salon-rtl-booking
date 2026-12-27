@@ -85,12 +85,19 @@ export default async function RootLayout({
   // Set by src/proxy.ts for /en and /en/* only; every other route stays Arabic RTL.
   const english = (await headers()).get(LOCALE_HEADER) === "en";
   const accountEntry = await readAccountEntry();
+  // Sounds (src/lib/sound/cutSounds.ts): on unless switched off. CUT CLUB and the booking bell are
+  // switched apart; no other part of the site makes a sound.
+  const cutSounds = [
+    process.env.CUT_CLUB_SOUNDS_ENABLED !== "false" ? "club" : "",
+    process.env.BOOKING_CONFIRM_SOUND_ENABLED !== "false" ? "booking" : "",
+  ].filter(Boolean).join(" ");
 
   return (
     <html
       lang={english ? "en" : "ar"}
       dir={english ? "ltr" : "rtl"}
       suppressHydrationWarning
+      data-cut-sounds={cutSounds}
       style={
         {
           ["--cut-campaign-bar-height"]: campaignBarHeight,

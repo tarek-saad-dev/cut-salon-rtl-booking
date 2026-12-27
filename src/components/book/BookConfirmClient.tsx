@@ -26,6 +26,7 @@ import { saveBookFlowConfirmation } from "@/lib/book-flow-confirmation";
 import { clearBookFlowDraft, readBookFlowDraft, saveBookFlowDraft } from "@/lib/book-flow-draft";
 import { resolveBookBranchHeroLabel } from "@/lib/booking/branch-label";
 import { saveClient } from "@/lib/clientStorage";
+import { armCutSounds } from "@/lib/sound/cutSounds";
 
 function serviceLabel(service: BookingService, lang: "ar" | "en") {
   if (lang === "ar") return (service.nameAr || service.name || service.nameEn || "").trim();
@@ -120,6 +121,8 @@ export default function BookConfirmClient() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const needsName = customerName.length < 2;
+  // Unlock audio on the visitor's tap, so the door bell can ring on the confirmed page.
+  useEffect(() => { armCutSounds("booking"); }, []);
 
   useEffect(() => {
     if (isLoadingBranches) return;
