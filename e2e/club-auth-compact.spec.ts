@@ -106,7 +106,10 @@ for (const viewport of [{width: 375, height: 667}, {width: 390, height: 844}, {w
       expect(bounds!.y).toBeLessThanOrEqual(12);
       expect(bounds!.height).toBeGreaterThanOrEqual(viewport.height - 24);
       expect(bounds!.y + bounds!.height).toBeGreaterThanOrEqual(viewport.height - 12);
-      await expect(page.getByText("بياناتك لا تظهر إلا بعد التحقق. لا تشارك الكود.",{exact:true})).toBeInViewport({ratio:1});
+      const privacy = page.getByText("بياناتك لا تظهر إلا بعد التحقق. لا تشارك الكود.",{exact:true});
+      await expect(privacy).toBeInViewport({ratio:1});
+      const footer = await privacy.boundingBox();
+      expect(footer!.y + footer!.height).toBeGreaterThanOrEqual(viewport.height - 36);
       await expectFits(page);
     };
     await assertFullHeight();
