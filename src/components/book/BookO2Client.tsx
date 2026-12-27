@@ -13,6 +13,7 @@ import {
   stepOrderIndex,
 } from "@/components/book/bookStepMotion";
 import BranchPicker from "@/components/BranchPicker";
+import NearestBranchFinder from "@/components/book/NearestBranchFinder";
 import type { MultiBranchFilter } from "@/components/BookingMultiBranchTimeSlots";
 import { BookingNavFooter } from "@/components/BookingNavFooter";
 import { useLanguage } from "@/context/LanguageContext";
@@ -120,6 +121,7 @@ export default function BookO2Client() {
 
   const visibleSteps = useMemo(() => {
     if (s.step === "intent") return ["intent", "services", "schedule", "details", "review"] as BookO2Step[];
+    if(s.nearestSearch)return ["branch","details","review"] as BookO2Step[];
     if (s.empId) return ["services", "schedule", "details", "review"] as BookO2Step[];
     if (s.mode === "nearest") {
       if (!s.branchCode && (s.step === "branch" || s.step === "intent")) {
@@ -131,7 +133,7 @@ export default function BookO2Client() {
       return ["branch", "barber", "services", "schedule", "details", "review"] as BookO2Step[];
     }
     return ["barber", "services", "schedule", "details", "review"] as BookO2Step[];
-  }, [s.step, s.empId, s.mode, s.branchCode]);
+  }, [s.step, s.empId, s.mode, s.branchCode,s.nearestSearch]);
 
   const idx = stepIndex(s.step, visibleSteps);
 
@@ -143,6 +145,8 @@ export default function BookO2Client() {
     phone: null,
     timeZone: "Africa/Cairo",
   }));
+
+  const nearestBranches=useMemo(()=>s.branches.map(b=>({branchCode:b.branchCode,branchName:b.branchName||b.branchCode,timezone:b.timeZone??""})),[s.branches]);
 
   const goBack = () => {
     s.goBack();
@@ -261,7 +265,11 @@ export default function BookO2Client() {
               />
             ) : null}
 
-            {s.step === "branch" ? (
+            {s.step === "branch" && s.nearestSearch ? (
+              <NearestBranchFinder branches={nearestBranches} initialServiceIds={s.serviceIds} loadingBranches={s.bootstrapStatus==="idle"||s.bootstrapStatus==="loading"}
+                notice={s.nearestSearchNotice?(ar?"الموعد تغيّر، اختر ميعادًا متاحًا مرة أخرى.":"That time changed. Choose a new available time."):null}
+                onSelect={s.selectNearestResult} onChooseBranch={s.chooseBranchInstead}/>
+            ) : s.step === "branch" ? (
               <section>
                 <h2 className="hidden text-xl font-black text-cut-black md:block">
                   {ar ? "اختار الفرع" : "Choose a branch"}
@@ -600,8 +608,8 @@ export default function BookO2Client() {
                     <p className="text-sm text-red-600">{s.confirmError}</p>
                   ) : null
                 }
-                onEditService={() => s.setStep("services")}
-                onEditAppointment={() => s.setStep("schedule")}
+                onEditService={() => s.nearestSearch?s.reopenNearestFinder():s.setStep("services")}
+                onEditAppointment={() => s.nearestSearch?s.reopenNearestFinder():s.setStep("schedule")}
                 onEditCustomer={() => s.setStep("details")}
                 onConfirm={() => void s.confirmCreate()}
                 confirmDisabled={s.confirmStatus === "creating"}

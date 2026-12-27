@@ -16,7 +16,7 @@ export default function NearestBranchFinder({branches,initialServiceIds,onSelect
  branches:readonly NearestBranch[];
  initialServiceIds:readonly number[];
  onSelect:(selection:NearestBranchSelection)=>void;
- onChooseBranch:()=>void;
+ onChooseBranch:(ids?:number[])=>void;
  notice?:string|null;
  loadingBranches?:boolean;
 }){
@@ -70,7 +70,7 @@ export default function NearestBranchFinder({branches,initialServiceIds,onSelect
   <div className="flex flex-col gap-2 rounded-2xl border border-cut-black/10 bg-white/60 p-3">
    <h2 className="text-lg font-bold text-cut-black">{ar?"أقرب ميعاد في الفروع":"Find the nearest slot across branches"}</h2>
    <p className="text-sm text-cut-black/65">{ar?"اختار خدماتك وهنقارن المواعيد المتاحة في الفروع، وبعدها اختار ميعادك.":"Choose your services, then compare confirmed availability from the branches."}</p>
-   <button type="button" className="min-h-11 text-sm font-semibold text-cut-black underline underline-offset-4 text-start" onClick={onChooseBranch}>{ar?"اختيار فرع بدلًا من ذلك":"Choose a branch instead"}</button>
+   <button type="button" className="min-h-11 text-sm font-semibold text-cut-black underline underline-offset-4 text-start" onClick={()=>onChooseBranch([...ids])}>{ar?"اختيار فرع بدلًا من ذلك":"Choose a branch instead"}</button>
   </div>
   {notice?<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{notice}</p>:null}
   {contexts===null?<div role="status" className="flex items-center gap-2 p-4"><Loader2 className="animate-spin h-4 w-4"/>{ar?"جاري تحميل خدمات الفروع":"Loading branch services"}</div>:
