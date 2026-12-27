@@ -53,7 +53,7 @@ describe("BookingServiceSelect keys", () => {
     expect(section.textContent).not.toContain("Most requested");
     const all=container.querySelector("[data-all-services]") as HTMLElement;
     fireEvent.change(within(all).getByRole("searchbox"),{target:{value:"Hair Cut"}});
-    const normal=Array.from(all.querySelectorAll(\'[data-service-card="compact"]\')).find(el=>el.querySelector("h4")?.textContent==="Hair Cut");
+    const normal=Array.from(all.querySelectorAll('[data-service-card="compact"]')).find(el=>el.querySelector("h4")?.textContent==="Hair Cut");
     expect(normal).toBeTruthy();
     fireEvent.click(normal!);
     expect(coreSelect).toHaveBeenCalledWith(1);
