@@ -16,6 +16,8 @@ import InviteCard from "./InviteCard";
 import TierPath, { type PathTier } from "./TierPath";
 import MysteryBoxReveal, { BoxArt, rarityOf } from "./MysteryBoxReveal";
 import Celebration from "./Celebration";
+import { playCutSound } from "@/lib/sound/cutSounds";
+import { ClubSoundSettings } from "./ClubSound";
 import { BottomSheet, CountUp, MascotSays, More, XpBar } from "./FunBits";
 import { btnGold, btnGoldSm, btnGhostBig, btnShare } from "./ClubFunContext";
 import PrizeOrbit, { Percent3D } from "./PrizeOrbit";
@@ -97,6 +99,7 @@ export function FunRewards({ go }: { go: Go }) {
 
   const failed = (reason: "sign-in" | "refused" | "failed") => {
     if (reason === "sign-in") { setStatus("sign-in"); return; }
+    playCutSound("err", "club");
     setError(reason === "refused" ? "مش متاح دلوقتي: ممكن يكون خلص أو رصيدك أو السعر اتغير. مفيش أي كوين اتخصم." : "حصلت مشكلة في الاتصال. جرّب تاني، ومش هيتخصم منك مرتين.");
     if (reason === "refused") refresh();
   };
@@ -118,6 +121,7 @@ export function FunRewards({ go }: { go: Go }) {
     setBusy(false); setConfirm(null);
     if (r.ok) {
       setBought(r.value); setBoughtItem(item);
+      playCutSound("buy", "club");
       pin.add({ title: r.value.nameAr, expiresAfterDays: r.value.expiresAfterDays });
       if (demo) setCatalog(c => c && { ...c, balance: r.value.balanceAfter, gemBalance: typeof c.gemBalance === "number" ? Math.max(0, c.gemBalance - r.value.gemsCharged) : c.gemBalance });
       else refresh();
@@ -294,6 +298,7 @@ export function FunProfile({ member, demo }: { member: VerifiedClubMember | null
       <div className="rounded-2xl bg-[#1d1319] px-4 py-4 text-center"><span className="flex items-center justify-center gap-2 text-[30px] font-black text-[#fff6ea]"><Scissors className="h-6 w-6 text-[#e8798a]" aria-hidden="true" />{member.completedVisits === null ? "—" : <CountUp value={member.completedVisits} />}</span><span className="text-[13px] font-bold text-[#d8c0ad]">زيارة</span></div>
     </Settle>}
     <Settle order={2}><ClubMemberBookings demo={demo} /></Settle>
+    <Settle order={3}><ClubSoundSettings /></Settle>
     <Settle order={3}><p className={sub}>بياناتك ورصيدك بيظهروا ليك انت بس بعد ما تأكد رقمك.</p></Settle>
     {member && !demo && <Settle order={4}><CutClubLogout /></Settle>}
   </div>;

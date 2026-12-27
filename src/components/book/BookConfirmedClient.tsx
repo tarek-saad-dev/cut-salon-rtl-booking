@@ -16,6 +16,7 @@ import { readMemberPricingSnapshot, MEMBER_PRICING_SNAPSHOT_KEY } from "@/contex
 import { bookingQuoteResponse, type BookingQuote } from "@/lib/club/bookingQuoteContract";
 import { clearBookFlowDraft } from "@/lib/book-flow-draft";
 import { trackGaEvent } from "@/lib/ga4";
+import { ringBookingBellOnce } from "@/lib/sound/cutSounds";
 
 function formatTimeLabel(time: string, lang: "ar" | "en") {
   const [hh, mm] = time.split(":").map(Number);
@@ -102,6 +103,7 @@ export default function BookConfirmedClient() {
     }
     setData(confirmation);
     clearBookFlowDraft();
+    ringBookingBellOnce(confirmation.bookingCode || `${confirmation.date}-${confirmation.time}-${confirmation.branchCode ?? ""}`);
   }, [router]);
 
   // CUT CLUB: hold the member's vouchers for this booking, once, with the same
