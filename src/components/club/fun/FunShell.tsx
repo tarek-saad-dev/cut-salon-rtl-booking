@@ -16,6 +16,7 @@ import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, typ
 import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
 import CutClubStoryRing from "../CutClubStory";
 import { ClubSoundToggle } from "./ClubSound";
+import SinceLastVisitGift from "./SinceLastVisit";
 import { armCutSounds, playCutSound } from "@/lib/sound/cutSounds";
 
 const tabs: readonly { id: FunTab; label: string; icon: LucideIcon }[] = [
@@ -31,8 +32,10 @@ export function tabFor(area: ClubArea): FunTab {
 }
 const pathFor = (tab: FunTab) => tab === "home" ? "/club" : tab === "memberships" ? "/club/memberships" : "/club/" + tab;
 
-export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false }: {
+export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false, sinceLastVisit = false }: {
   member: VerifiedClubMember | null; initialArea: ClubArea; privateMode: boolean; tiers: readonly PathTier[]; demo: boolean; story?: boolean;
+  /** «جالك إيه من آخر زيارة» gift (CUT_CLUB_SINCE_LAST_VISIT_ENABLED). */
+  sinceLastVisit?: boolean;
 }) {
   const reduced = useReducedMotion();
   // The layout reserves room for the campaign bar, which CUT CLUB doesn't show. Without this the top bar
@@ -84,6 +87,7 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
           <t.icon className="h-4 w-4" aria-hidden="true" />{t.label}</button>)}
       </nav>
       <div className="mb-2 flex justify-end"><ClubSoundToggle /></div>
+      {sinceLastVisit && member && !demo && <SinceLastVisitGift member={member} />}
       {story && tab === "home" && <CutClubStoryRing />}
       {tab !== "wallet" && <VoucherPin account={accountVouchers} />}
       <main id="cut-club-content">
