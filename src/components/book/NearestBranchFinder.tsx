@@ -83,6 +83,13 @@ export default function NearestBranchFinder({branches,initialServiceIds,onSelect
      services={merged.catalog.services} categories={merged.catalog.categories} selectedIds={ids}
      onCoreSelect={id=>{const core=getCoreServiceIdSet(merged.catalog.services);changeIds([id,...ids.filter(v=>!core.has(v))]);}}
      onToggleService={id=>changeIds(ids.includes(id)?ids.filter(v=>v!==id):ids.length<12?[...ids,id]:ids)}
+     recommendationAllowed={(id,kind)=>{
+      const core=getCoreServiceIdSet(merged.catalog.services);
+      const retained=kind==="replacement"?ids.filter(v=>!core.has(v)):ids;
+      if(kind==="addon"&&retained.length>=12)return false;
+      const candidateBranches=merged.serviceBranches[id]??[];
+      return candidateBranches.some(branch=>retained.every(v=>(merged.serviceBranches[v]??[]).includes(branch)));
+     }}
      totalPrice={selected.reduce((sum,s)=>sum+s.price,0)}
      totalDuration={selected.reduce((sum,s)=>sum+s.durationMinutes,0)}
      selectedCount={ids.length} onContinue={()=>void find()} hideIntro

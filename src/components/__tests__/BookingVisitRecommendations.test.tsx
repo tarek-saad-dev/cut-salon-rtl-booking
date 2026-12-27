@@ -42,6 +42,11 @@ describe("optional visit recommendations",()=>{
   expect(container.querySelector("[data-visit-recommendations]")).toBeNull();
   expect(core).not.toHaveBeenCalled();expect(toggle).not.toHaveBeenCalled();
  });
+ it("respects branch eligibility without hiding the main catalogue",()=>{
+  const {container}=render(<LanguageProvider><BookingServiceSelect services={[haircut,advanced,mask]} selectedIds={[1]} onCoreSelect={()=>{}} onToggleService={()=>{}} recommendationAllowed={()=>false}/></LanguageProvider>);
+  expect(container.querySelector("[data-visit-recommendations]")).toBeNull();
+  expect(container.querySelector("[data-all-services]")).toBeTruthy();
+ });
  it("offers an actual combo only through explicit replacement, not by appending a competing service",()=>{
   const core=vi.fn(),toggle=vi.fn();
   const {container}=render(<LanguageProvider><BookingServiceSelect services={[haircut,combo]} selectedIds={[1]} onCoreSelect={core} onToggleService={toggle}/></LanguageProvider>);

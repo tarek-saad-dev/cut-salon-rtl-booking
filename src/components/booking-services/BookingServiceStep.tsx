@@ -10,7 +10,6 @@ import type {
 import {
   isServiceVisible,
   isCoreService,
-  getRecommendedAddons,
 } from "@/lib/bookingServiceGroups";
 import {
   getQuickPickBadge,
@@ -27,11 +26,10 @@ import { arabicCategoryLabel, matchesServiceQuery } from "@/lib/booking/serviceS
 import BookingServiceCart from "./BookingServiceCart";
 import BookingServiceImage from "./BookingServiceImage";
 import { getServiceVisual } from "@/lib/booking/service-visuals";
+import { getVisitRecommendations } from "@/lib/booking/visit-recommendations";
+import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 
 export const MOST_POPULAR_FILTER_ID = "most_popular";
-
-/** Most extras suggested after picking a service. */
-const MAX_ADDONS = 4;
 
 export interface BookingServiceStepProps {
   services: BookingService[];
@@ -56,6 +54,8 @@ export interface BookingServiceStepProps {
   onFilterChange?: (filter: ServiceCategoryFilterId) => void;
   /** Hide title/subtitle when the parent already shows them (e.g. book-flow hero). */
   hideIntro?: boolean;
+  /** Cross-branch mode can restrict recommendations to a common eligible branch. */
+  recommendationAllowed?: (serviceId: number, kind: "replacement" | "addon") => boolean;
 }
 
 const BADGE_I18N: Record<ServiceBadgeKey, string> = {
@@ -128,8 +128,9 @@ export default function BookingServiceStep({
   initialFilter = null,
   onFilterChange,
   hideIntro = false,
+  recommendationAllowed,
 }: BookingServiceStepProps) {
-  const { t, lang, dir } = useBookingTranslations();
+  const { t, lang, dir, format } = useBookingTranslations();
   const categoryPrefix = useId();
   const [addedSignal, setAddedSignal] = useState<{ serviceId: number; nonce: number } | null>(
     null,
@@ -207,24 +208,10 @@ export default function BookingServiceStep({
     );
   }, [query, visible]);
 
-  const hasMainSelected = selectedIds.some((id) => {
-    const s = visible.find((x) => x.id === id);
-    return s ? isCoreService(s) : false;
-  });
-
-  /** A few quick extras that fit the visit, not the whole catalog. */
-  const addons = useMemo(() => {
-    if (!hasMainSelected && selectedIds.length === 0) return [];
-    const all = getRecommendedAddons(visible, selectedIds);
-    const mainPrice = Math.max(
-      0,
-      ...visible.filter((s) => selectedIds.includes(s.id)).map((s) => s.price),
-    );
-    const light = all.filter(
-      (s) => s.durationMinutes <= 30 && (mainPrice <= 0 || s.price <= mainPrice),
-    );
-    return (light.length > 0 ? light : all).slice(0, MAX_ADDONS);
-  }, [visible, selectedIds, hasMainSelected]);
+  const { replacements, addons } = useMemo(
+    () => getVisitRecommendations(services, selectedIds, recommendationAllowed),
+    [services, selectedIds, recommendationAllowed],
+  );
 
   const selectedServices = useMemo(() => {
     const byId = new Map(visible.map((s) => [s.id, s]));
@@ -329,7 +316,7 @@ export default function BookingServiceStep({
     );
   }
 
-  const showAddons = selectedIds.length > 0 && addons.length > 0;
+  const showRecommendations = replacements.length > 0 || addons.length > 0;
 
   return (
     <div className="flex flex-col min-h-0 flex-1 bg-[var(--booking-bg)]" dir={dir} data-service-step="ready">
@@ -377,6 +364,45 @@ export default function BookingServiceStep({
                 />
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {showRecommendations ? (
+          <section
+            aria-labelledby={`${categoryPrefix}-visit-suggestions`}
+            data-visit-recommendations
+            className="space-y-2 rounded-2xl border border-[var(--booking-border)] bg-white/45 p-3"
+          >
+            <h4 id={`${categoryPrefix}-visit-suggestions`} className="text-sm font-heading font-bold text-[var(--booking-text)]">
+              {t("service.optionalSuggestions")}
+            </h4>
+            <p className="text-xs text-[var(--booking-text-secondary)]">{t("service.optionalSuggestionsHint")}</p>
+            {replacements.map(service => {
+              const presentation = getServicePresentation(service, lang);
+              return (
+                <button key={service.id} type="button" onClick={() => selectService(service)}
+                  data-visit-replacement={service.id}
+                  className="flex w-full min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--booking-border)] bg-white/60 px-3 py-2 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)]"
+                >
+                  <span className="min-w-0 font-semibold text-sm">{t("service.replaceWith", { name: presentation.displayName })}</span>
+                  <span className="text-xs text-[var(--booking-text-secondary)] tabular-nums">
+                    <BookingPromoPrice amount={service.price} serviceId={service.id} formatPrice={format.price} />
+                    <span aria-hidden> · </span>{format.duration(service.durationMinutes)}
+                  </span>
+                </button>
+              );
+            })}
+            {addons.length > 0 ? (
+              <div data-addons-section className="space-y-2">
+                <h5 className="text-xs font-semibold text-[var(--booking-text)]">{t("service.optionalExtras")}</h5>
+                {addons.map(service => (
+                  <BookingCompactServiceCard key={service.id} service={service}
+                    presentation={getServicePresentation(service, lang)} selected={false}
+                    selectionType="checkbox" onSelect={() => selectService(service)}
+                  />
+                ))}
+              </div>
+            ) : null}
           </section>
         ) : null}
 
@@ -534,32 +560,7 @@ export default function BookingServiceStep({
           )}
         </section>
 
-        {showAddons && (
-          <section aria-labelledby="addons-heading" data-addons-section>
-            <h4
-              id="addons-heading"
-              className="text-base font-heading font-bold text-[var(--booking-text)] mb-0.5"
-            >
-              {t("service.completeVisit")}
-            </h4>
-            <p className="text-[13px] text-[var(--booking-text-secondary)] mb-3">
-              {t("service.addonsHint")}
-            </p>
-            <div className="grid grid-cols-1 gap-2.5">
-              {addons.map((s) => (
-                <BookingCompactServiceCard
-                  key={`addon-${s.id}`}
-                  service={s}
-                  presentation={getServicePresentation(s, lang)}
-                  selected={selectedIds.includes(s.id)}
-                  selectionType="checkbox"
-                  onSelect={() => selectService(s)}
-                  badgeLabel={t("service.badgeCommonlyAdded")}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+
       </div>
 
       <BookingServiceCart
