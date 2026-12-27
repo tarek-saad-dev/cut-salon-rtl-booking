@@ -24,7 +24,7 @@ const roster = [
       "nameEn": "Mohamed"
     },
     "حلاق محترف في قصات الشعر",
-    "Professional barber & cuts"
+    "Professional haircuts"
   ],
   [
     {
@@ -32,7 +32,7 @@ const roster = [
       "nameEn": "Ahmed"
     },
     "حلاق محترف في قصات الشعر",
-    "Professional barber & cuts"
+    "Professional haircuts"
   ],
   [
     {
@@ -73,7 +73,7 @@ describe("compact bilingual booking barber descriptions", () => {
     expect(barberSpecialty({ nameEn: "Other Mohamed" }, "en")).toBeNull();
   });
   it("uses the localized compact default for unknown barbers even when the job is in the wrong language", () => {
-    expect(barberRoleLine({ name: "Unknown", job: "حلاق محترف" }, "en")).toBe("Professional barber & cuts");
+    expect(barberRoleLine({ name: "Unknown", job: "حلاق محترف" }, "en")).toBe("Professional haircuts");
     expect(barberRoleLine({ name: "Unknown", job: "Professional barber" }, "ar")).toBe("حلاق محترف في قصات الشعر");
   });
 });
