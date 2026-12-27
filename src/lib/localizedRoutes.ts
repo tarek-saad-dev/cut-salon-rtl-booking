@@ -6,10 +6,13 @@ export const localizedRoutes = {
   "/services": "/en/services",
   "/services/hair-protein": "/en/services/hair-protein",
   "/groom": "/en/groom",
+  "/artists": "/en/artists",
 } as const;
 export type ArabicLandingPath = keyof typeof localizedRoutes;
 export type EnglishLandingPath = typeof localizedRoutes[ArabicLandingPath];
 export function localizedPair(path: string | null | undefined) {
+  const match = path?.match(/^(?:\/en)?\/artists\/([^/]+)$/);
+  if (match) return [`/artists/${match[1]}`, `/en/artists/${match[1]}`];
   return Object.entries(localizedRoutes).find(([ar, en]) => ar === path || en === path);
 }
 export function localeForPath(path: string | null | undefined): "ar" | "en" | undefined {
@@ -27,6 +30,7 @@ export const englishCopy: Record<EnglishLandingPath, { title: string; heading: s
   "/en/branches/camp-caesar": { title: "Barber in Camp Caesar, Alexandria – CUT Salon, Farah St. off El Geish Rd.", heading: "CUT Salon Camp Caesar", description: "Men’s barber in Camp Caesar, Alexandria: Farah St., off El Geish Rd., near Shatby and Ibrahimiya. Open daily 1:00 PM – midnight. Book online." },
   "/en/services": { title: "Men’s Haircuts and Grooming Services in Alexandria | CUT Salon", heading: "Haircuts and grooming services in Alexandria", description: "Explore haircuts, beard grooming and hair care at CUT Salon. See current prices and select a service before booking." },
   "/en/services/hair-protein": { title: "Formaldehyde-Free Men’s Hair Protein in Alexandria from EGP 700 | CUT Salon", heading: "Formaldehyde-free hair protein for men in Alexandria", description: "Formaldehyde-free men’s hair protein at CUT Salon Gleem and Camp Caesar: Argan Onyx and Caviar Onyx (EGP 700 / 1,000 / 1,500), Organic (850 / 1,200 / 1,700) and hair botox EGP 900." },
+  "/en/artists": { title: "CUT Artists", heading: "Meet the CUT Artists", description: "Meet the artists at CUT Salon." },
   "/en/groom": { title: "Groom Preparation in Alexandria: Packages from EGP 1,300 and Home Visits | CUT Salon", heading: "Groom preparation in Alexandria", description: "Groom packages at CUT Salon Gleem and Camp Caesar: Essential EGP 1,300, Signature 1,500 and Complete 3,000. Wedding-day home visits from EGP 300. Book online." },
 };
 
@@ -40,6 +44,6 @@ export function localizeHref(href: string, lang: "ar" | "en"): string {
   const cut = href.search(/[?#]/);
   const path = cut === -1 ? href : href.slice(0, cut);
   const rest = cut === -1 ? "" : href.slice(cut);
-  const english = (localizedRoutes as Record<string, string>)[path];
+  const english = localizedPair(path)?.[1];
   return english ? english + rest : href;
 }

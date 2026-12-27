@@ -1,3 +1,11 @@
 import Artists from "@/components/artists/Artists";
-export const metadata = { title: "ملف الفنان" };
-export default async function Page({ params }: { params: Promise<{ empId: string }> }) { const { empId } = await params; return <Artists lang="ar" empId={empId} />; }
+import { artistProfileMetadata, getArtistProfile } from "@/lib/artistProfile";
+
+export const dynamic = "force-dynamic";
+type Props = { params: Promise<{ empId: string }> };
+export async function generateMetadata({ params }: Props) { return artistProfileMetadata((await params).empId, "ar"); }
+export default async function Page({ params }: Props) {
+  const { empId } = await params;
+  const profile = await getArtistProfile(empId);
+  return <Artists key={empId} lang="ar" empId={empId} initialData={profile ? { barbers: [profile.artist], branches: profile.branches } : undefined} />;
+}

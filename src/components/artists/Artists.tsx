@@ -10,14 +10,14 @@ import { filterBarbersForPublicDiscovery, listGlobalBarbers, listPublicBranches,
 type Language = "ar" | "en";
 type State = { status: "loading" | "error"; barbers: PublicBarber[]; branches: PublicBranch[] } | { status: "ready"; barbers: PublicBarber[]; branches: PublicBranch[] };
 
-export default function Artists({ lang, empId }: { lang: Language; empId?: string }) {
+export default function Artists({ lang, empId, initialData }: { lang: Language; empId?: string; initialData?: { barbers: PublicBarber[]; branches: PublicBranch[] } }) {
   const ar = lang === "ar";
   const base = ar ? "/artists" : "/en/artists";
   const validId = empId === undefined || (/^[1-9]\d*$/.test(empId) && Number.isSafeInteger(Number(empId)));
-  const [state, setState] = useState<State>({ status: "loading", barbers: [], branches: [] });
+  const [state, setState] = useState<State>(initialData ? { status: "ready", ...initialData } : { status: "loading", barbers: [], branches: [] });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (!validId) return;
+    if (!validId || (initialData && retry === 0)) return;
     const controller = new AbortController();
     setState({ status: "loading", barbers: [], branches: [] });
     Promise.all([listGlobalBarbers(controller.signal), listPublicBranches(controller.signal)])
@@ -28,7 +28,7 @@ export default function Artists({ lang, empId }: { lang: Language; empId?: strin
       })
       .catch(() => { if (!controller.signal.aborted) setState({ status: "error", barbers: [], branches: [] }); });
     return () => controller.abort();
-  }, [validId, retry]);
+  }, [validId, retry, initialData]);
   const artist = empId && state.status === "ready" ? state.barbers.find((b) => b.id === Number(empId)) : undefined;
   const otherLanguage = `${ar ? "/en/artists" : "/artists"}${empId ? `/${encodeURIComponent(empId)}` : ""}`;
   return <main lang={lang} dir={ar ? "rtl" : "ltr"} className="min-h-screen bg-cut-soft-ivory px-5 py-12 text-cut-black sm:px-8 md:py-20">

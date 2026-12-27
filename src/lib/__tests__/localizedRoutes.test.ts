@@ -20,3 +20,11 @@ describe("localized public SEO", () => {
     for (const path of ["/book","/booking","/club","/client","/offers/november-protein"]) expect(languageAlternates(path)).toBeUndefined();
   });
 });
+
+it('pairs artist directory and individual profile routes', () => {
+  for (const suffix of ['', '/12']) {
+    expect(localeForPath(`/artists${suffix}`)).toBe('ar');
+    expect(localeForPath(`/en/artists${suffix}`)).toBe('en');
+    expect(languageAlternates(`/en/artists${suffix}`)).toEqual({ 'ar-EG': `/artists${suffix}`, en: `/en/artists${suffix}`, 'x-default': `/artists${suffix}` });
+  }
+});

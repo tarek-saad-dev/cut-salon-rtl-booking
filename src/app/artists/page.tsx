@@ -1,3 +1,4 @@
 import Artists from "@/components/artists/Artists";
-export const metadata = { title: "فنانو CUT", description: "تعرف على فناني CUT Salon." };
+import { publicPageMetadata } from "@/lib/seo";
+export const metadata = publicPageMetadata("/artists", "فنانو CUT | CUT Salon", "تعرف على فناني CUT Salon.");
 export default function Page() { return <Artists lang="ar" />; }

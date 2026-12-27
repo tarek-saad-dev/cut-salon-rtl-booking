@@ -10,7 +10,7 @@ const source = (path: string) => readFileSync(`src/app/${path}`, "utf8");
 
 describe("technical SEO policy", () => {
   it("lists exactly the existing public canonical landing URLs without fake dates", () => {
-    expect(sitemap()).toEqual(["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom", "/guides", ...guidePaths, ...Object.values(localizedRoutes)].map(path => ({
+    expect(sitemap()).toEqual(["/", "/prices", "/book", "/cut-club", "/branches/gleem", "/branches/camp-caesar", "/services", "/services/hair-protein", "/groom", "/artists", "/guides", ...guidePaths, ...Object.values(localizedRoutes)].map(path => ({
       url: new URL(path, CANONICAL_ORIGIN).href,
     })));
   });
