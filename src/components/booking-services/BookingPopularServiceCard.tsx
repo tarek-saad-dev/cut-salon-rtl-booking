@@ -15,6 +15,7 @@ interface BookingPopularServiceCardProps {
   selectionType: "radio" | "checkbox";
   onSelect: () => void;
   priorityImage?: boolean;
+  recommended?: boolean;
 }
 
 export default function BookingPopularServiceCard({
@@ -24,8 +25,9 @@ export default function BookingPopularServiceCard({
   selectionType,
   onSelect,
   priorityImage = false,
+  recommended = false,
 }: BookingPopularServiceCardProps) {
-  const { format, dir } = useBookingTranslations();
+  const { format, dir, t } = useBookingTranslations();
   const visual = getServiceVisual({ service });
 
   return (
@@ -56,13 +58,13 @@ export default function BookingPopularServiceCard({
       data-selected={selected ? "true" : "false"}
     >
       <div className="mb-2.5 flex items-start justify-between gap-2">
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/50 shadow-sm">
+        <div className={`relative shrink-0 overflow-hidden rounded-xl border border-white/50 shadow-sm ${recommended ? "h-12 w-12" : "h-10 w-10"}`}>
           <BookingServiceImage
             visual={visual}
             alt={presentation.displayName || ""}
             priority={priorityImage}
             fillContainer
-            sizes="40px"
+            sizes={recommended ? "48px" : "40px"}
             className="rounded-xl"
           />
         </div>
@@ -78,6 +80,11 @@ export default function BookingPopularServiceCard({
         </span>
       </div>
 
+      {recommended ? (
+        <span className="mb-1 inline-flex w-fit max-w-full rounded-full bg-[var(--booking-accent-soft)] px-2 py-0.5 text-[10px] font-bold leading-tight text-[var(--booking-accent)]">
+          {t("service.badgeRecommended")}
+        </span>
+      ) : null}
       <h4 className="line-clamp-2 min-h-[2.5rem] text-[14px] font-semibold leading-snug text-[var(--booking-text)]">
         {presentation.displayName}
       </h4>

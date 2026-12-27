@@ -11,6 +11,7 @@ import {
   isCoreService,
   isHairBeardComboService,
   isHairCutOnlyService,
+  isServiceVisible,
 } from "@/lib/bookingServiceGroups";
 
 export type BookingLang = "ar" | "en";
@@ -226,16 +227,24 @@ function pickMostPopularSlot(
   return null;
 }
 
+/** A curated recommendation, not a sales-rank claim. Match the actual eligible service. */
+export function isAdvancedCutRecommendation(service: BookingService): boolean {
+  return service.isBookableOnline === true && isServiceVisible(service) &&
+    !isHairBeardComboService(service) &&
+    [service.nameEn, service.name].some(label => typeof label === "string" && normalizeName(label) === "advanced cut");
+}
+
 /**
- * Resolves the two top "Most Popular" services from the live catalog.
- * Slot 1: hair cut. Slot 2: hair + beard combo (never beard-only).
- * Backend `mostPopular` is used as a priority pool, but slots are always enforced.
+ * Resolves the two top booking shortcuts from the live eligible catalog.
+ * Slot 1: Advanced Cut if available, otherwise hair cut; slot 2: hair + beard.
+ * Backend `mostPopular` still provides priority for the fallback and combo.
  */
 export function resolveMostPopularServices(
   services: BookingService[],
   backendMostPopular?: { services: BookingService[] } | null,
 ): BookingService[] {
-  const byId = new Map(services.map((s) => [s.id, s]));
+  const eligible = services.filter(s => s.isBookableOnline === true && isServiceVisible(s));
+  const byId = new Map(eligible.map((s) => [s.id, s]));
   const apiCandidates =
     backendMostPopular?.services
       ?.map((s) => byId.get(s.id))
@@ -248,13 +257,14 @@ export function resolveMostPopularServices(
   const used = new Set<number>();
   const out: BookingService[] = [];
 
-  const haircut = pickMostPopularSlot(services, apiCandidates, isHairCutOnlyService, used);
+  const haircut = pickMostPopularSlot(eligible, apiCandidates, isAdvancedCutRecommendation, used) ??
+    pickMostPopularSlot(eligible, apiCandidates, isHairCutOnlyService, used);
   if (haircut) {
     out.push(haircut);
     used.add(haircut.id);
   }
 
-  const combo = pickMostPopularSlot(services, apiCandidates, isHairBeardComboService, used);
+  const combo = pickMostPopularSlot(eligible, apiCandidates, isHairBeardComboService, used);
   if (combo) {
     out.push(combo);
     used.add(combo.id);
