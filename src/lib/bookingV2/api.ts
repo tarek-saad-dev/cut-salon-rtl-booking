@@ -1,3 +1,4 @@
+import { normalizeBookingRecommendationRank } from "@/lib/booking/recommendation-rank";
 import { cachePeekEtag, swrFetch, cacheGet } from "./cache";
 import { trackBookingRequest } from "./metrics";
 import { addBusinessDays, todayBusinessDate } from "./businessDate";
@@ -70,6 +71,7 @@ function normalizeService(raw: unknown): BookingV2Service | null {
   const id = pickNumber(o.id, o.serviceId);
   if (id == null) return null;
   const bookable = o.isBookableOnline !== false && o.bookable !== false;
+  const bookingRecommendationRank = normalizeBookingRecommendationRank(o.bookingRecommendationRank);
   const rawCategoryId = o.categoryId;
   const categoryId = rawCategoryId === "uncategorized" ? "uncategorized"
     : (typeof rawCategoryId === "string" || typeof rawCategoryId === "number") &&
@@ -87,6 +89,7 @@ function normalizeService(raw: unknown): BookingV2Service | null {
     categoryNameAr: pickString(o.categoryNameAr),
     categoryNameEn: pickString(o.categoryNameEn),
     categorySortOrder: pickNumber(o.categorySortOrder),
+    ...(bookingRecommendationRank !== undefined ? { bookingRecommendationRank } : {}),
     sortOrder: pickNumber(o.sortOrder),
     isBookableOnline: bookable,
     imageUrl: pickString(o.imageUrl, o.photoUrl),

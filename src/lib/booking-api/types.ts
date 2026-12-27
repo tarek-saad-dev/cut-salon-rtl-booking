@@ -94,6 +94,8 @@ export interface BookingService {
   /** Optional future admin metadata — ignored when absent. */
   isFeatured?: boolean;
   isMostRequested?: boolean;
+  /** Explicit catalog recommendation (1 = top); independent from sales. */
+  bookingRecommendationRank?: number;
   /** Rank within backend `mostPopular.services` (1 = top). */
   popularityRank?: number | null;
   isPackage?: boolean;

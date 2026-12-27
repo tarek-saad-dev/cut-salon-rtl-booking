@@ -15,7 +15,7 @@ import {
 import {
   getQuickPickBadge,
   getServicePresentation,
-  isAdvancedCutRecommendation,
+  isBookingRecommendation,
   resolveMostPopularServices,
   type ServiceBadgeKey,
 } from "@/lib/booking/service-presentation";
@@ -245,7 +245,7 @@ export default function BookingServiceStep({
   };
 
   const badgeLabel = (service: BookingService) => {
-    if (popularIds.has(service.id) && isAdvancedCutRecommendation(service)) return t("service.badgeRecommended");
+    if (popularIds.has(service.id) && isBookingRecommendation(service)) return t("service.badgeRecommended");
     if (popularIds.has(service.id)) return t("service.badgeMostRequested");
     const key = getQuickPickBadge(service, visible);
     return key ? t(BADGE_I18N[key]) : null;
@@ -357,7 +357,7 @@ export default function BookingServiceStep({
               id="most-popular-heading"
               className="text-[13px] font-bold uppercase tracking-widest text-[var(--booking-text-muted)] mb-2.5"
             >
-              {t(mostPopularServices.some(isAdvancedCutRecommendation) ? "service.featuredHeading" : "service.filterPopular")}
+              {t(mostPopularServices.some(isBookingRecommendation) ? "service.featuredHeading" : "service.filterPopular")}
             </h4>
             <div
               className="grid grid-cols-2 gap-2 sm:grid-cols-2"
@@ -373,7 +373,7 @@ export default function BookingServiceStep({
                   selectionType={selectionTypeFor(s)}
                   onSelect={() => selectService(s)}
                   priorityImage={i === 0}
-                  recommended={isAdvancedCutRecommendation(s)}
+                  recommended={isBookingRecommendation(s)}
                 />
               ))}
             </div>

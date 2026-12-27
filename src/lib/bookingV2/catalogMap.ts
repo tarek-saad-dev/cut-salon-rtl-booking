@@ -51,6 +51,7 @@ export function mapBootstrapService(s: BookingV2Service): BookingService {
     categoryNameAr: s.categoryNameAr ?? null,
     categoryNameEn: s.categoryNameEn ?? null,
     sortOrder: s.sortOrder ?? null,
+    ...(s.bookingRecommendationRank !== undefined ? { bookingRecommendationRank: s.bookingRecommendationRank } : {}),
     isBookableOnline: s.isBookableOnline,
     imageUrl: s.imageUrl ?? null,
     photoUrl: s.imageUrl ?? null,
