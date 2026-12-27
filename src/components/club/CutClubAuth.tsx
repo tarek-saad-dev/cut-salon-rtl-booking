@@ -107,7 +107,7 @@ export default function CutClubAuth({story=false,messageEnabled=false,resumeMess
     let timer:number|undefined;
     let controller:AbortController|undefined;
     const expire=()=>{
-      if(alive){setMessageStopped(true);setMessageLink(null);setMessageRemaining(0);setError(errors.MESSAGE_CONFIRMATION_EXPIRED_OR_USED);}
+      if(alive){setPolling(false);setMessageStopped(true);setMessageLink(null);setMessageRemaining(0);setError(errors.MESSAGE_CONFIRMATION_EXPIRED_OR_USED);}
     };
     const tick=async()=>{
       if(!alive||pollingRef.current||document.visibilityState==="hidden")return;
@@ -118,9 +118,9 @@ export default function CutClubAuth({story=false,messageEnabled=false,resumeMess
         if(!alive)return;
         if(result.status==="PENDING")return;
         if(!["ACTIVE","UNLINKED","REVIEW_REQUIRED","SUSPENDED"].includes(result.status??""))throw new Error("MESSAGE_CONFIRMATION_UNAVAILABLE");
-        setMessageStopped(true);setMessageLink(null);router.replace("/club");router.refresh();
+        setPolling(false);setMessageStopped(true);setMessageLink(null);router.replace("/club");router.refresh();
       }catch(e){
-        if(alive){setMessageStopped(true);setMessageLink(null);setError(errors[e instanceof Error?e.message:""]||errors.MESSAGE_CONFIRMATION_UNAVAILABLE);}
+        if(alive){setPolling(false);setMessageStopped(true);setMessageLink(null);setError(errors[e instanceof Error?e.message:""]||errors.MESSAGE_CONFIRMATION_UNAVAILABLE);}
       }finally{pollingRef.current=false;if(alive)setPolling(false);}
     };
     const schedule=()=>{
