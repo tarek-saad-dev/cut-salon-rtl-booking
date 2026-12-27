@@ -396,7 +396,7 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
       {id:902,name:"Haircut & Beard",nameAr:"شعر ودقن",nameEn:"Haircut & Beard",price:250,durationMinutes:40,categoryId:"19",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
       {id:905,name:"Beard Styling",nameAr:"تهذيب دقن",nameEn:"Beard Styling",price:150,durationMinutes:20,categoryId:"20",categoryName:"Beard" ,categoryNameAr:"اللحية",categoryNameEn:"Beard",categorySortOrder:20,isBookableOnline:true},
     ];
-    let forbiddenWrites = 0;
+    const forbiddenWrites: string[] = [];
     await page.setViewportSize({width, height: 844});
     await page.addInitScript(lang => localStorage.setItem("cut-salon-lang",lang), language);
     await page.emulateMedia({reducedMotion:"reduce"});
@@ -406,7 +406,7 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
       const method = request.method();
       if (url.origin === origin && ["GET","HEAD"].includes(method)) return route.continue();
       if (url.origin !== fixtureOrigin) return route.abort();
-      const headers = {"access-control-allow-origin":origin, "access-control-allow-methods":"GET, OPTIONS", "access-control-allow-headers":request.headers()["access-control-request-headers"] || "content-type, accept", "access-control-expose-headers":"x-booking-contract-version","x-booking-contract-version":"booking-public-v1"};
+      const headers = {"access-control-allow-origin":origin, "access-control-allow-methods":"GET, POST, OPTIONS", "access-control-allow-headers":request.headers()["access-control-request-headers"] || "content-type, accept", "access-control-expose-headers":"x-booking-contract-version","x-booking-contract-version":"booking-public-v1"};
       if (url.pathname === "/api/public/booking/v2/bootstrap") {
         if (method === "OPTIONS") return route.fulfill({status:204,headers});
         if (method === "GET") return route.fulfill({status:200,headers,json:{ok:true,
@@ -414,7 +414,14 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
           services, employees:[{employeeId:999,name:"Fixture Barber",branchCodes:["GLEEM"],serviceIds:services.map(s=>s.id),isBookableOnline:true}],
           settings:{allowSpecificBarber:true,allowNearestBarber:true,slotIntervalMinutes:15,minNoticeMinutes:0,maxBookingDaysAhead:14}}});
       }
-      if (!["GET","HEAD","OPTIONS"].includes(method)) forbiddenWrites++;
+      // Selecting services can prefetch availability via POST, a read-only API.
+      // Fulfill only that exact request against a synthetic fixture; no request
+      // reaches Casher and every other mutation attempt is still blocked.
+      if (url.pathname === "/api/public/booking/v2/availability") {
+        if (method === "OPTIONS") return route.fulfill({status:204,headers});
+        if (method === "POST") return route.fulfill({status:200,headers,json:{ok:true,days:[],slotIntervalMinutes:15,generatedAtMs:Date.now()}});
+      }
+      if (!["GET","HEAD","OPTIONS"].includes(method)) forbiddenWrites.push(method + " " + url.pathname);
       return route.abort();
     });
     await page.goto("/book?mode=nearest&branch=GLEEM", {waitUntil:"domcontentloaded"});
@@ -453,7 +460,7 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     await step.locator("[data-services-scroll]").evaluate(node => { node.scrollTop = 0; });
     const shot = await page.screenshot({path:testInfo.outputPath(`booking-${language}-${width}.png`)});
     await testInfo.attach(`booking-${language}-${width}.png`,{body:shot,contentType:"image/png"});
-    expect(forbiddenWrites).toBe(0);
+    expect(forbiddenWrites).toEqual([]);
   });
 }
 
