@@ -7,6 +7,19 @@ import { ArrowLeft, CheckCircle2, ChevronRight, LoaderCircle, LockKeyhole, Messa
 
 type Mode="LOGIN"|"CUT_CLUB_SIGNUP";
 type Step="phone"|"otp";
+function normalizeOtpDigits(value: string) {
+  return value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) - (digit <= "٩" ? 0x660 : 0x6f0)));
+}
+function copiedOtp(value: string): string | null {
+  const text = normalizeOtpDigits(value).trim();
+  if (/^[\d\s-]+$/.test(text)) {
+    const digits = text.replace(/\D/g, "");
+    if (digits.length === 6) return digits;
+  }
+  const matches = (text.match(/[0-9]+/g) ?? []).filter(group => group.length === 6);
+  return matches.length === 1 ? matches[0] : null;
+}
+const pasteError = "انسخ كود التحقق من واتساب، ثم اضغط لصق الكود أو الصقه في الحقل.";
 const errors:Record<string,string>={
   INVALID_PHONE:"راجع رقم الموبايل المصري واكتبه بالشكل الصحيح.",
   INVALID_REQUEST:"من فضلك راجع البيانات وحاول مرة تانية.",
@@ -38,6 +51,7 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const codeInput=useRef<HTMLInputElement>(null);
+  const pasteRequest=useRef(0);
   useEffect(()=>{
     if(step!=="otp")return;
     const id=window.setInterval(()=>setSeconds(n=>Math.max(0,n-1)),1000);
@@ -48,7 +62,7 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
   const start=async(e?:FormEvent)=>{
     e?.preventDefault();
     if(busy)return;
-    setBusy(true);setError("");
+    pasteRequest.current++;setBusy(true);setError("");
     try{
       const result=await jsonPost("/api/club/auth/start",{phone,purpose:mode});
       setStep("otp");setCode("");setSeconds(result.resendAfterSec??60);
@@ -58,7 +72,7 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
   const verify=async(e:FormEvent)=>{
     e.preventDefault();
     if(code.length!==6||busy)return;
-    setBusy(true);setError("");
+    pasteRequest.current++;setBusy(true);setError("");
     try {
       await jsonPost("/api/club/auth/verify",{code});
       router.replace("/club");
@@ -69,77 +83,98 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
       codeInput.current?.focus();
     }finally{setBusy(false);}
   };
-  const edit=()=>{setStep("phone");setCode("");setSeconds(0);setError("");};
-  return <div dir="rtl" lang="ar" className="min-h-dvh bg-[#0d0a0e] px-4 py-9 text-[#fff9ef] sm:py-16">
-    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[2rem] border border-[#d8b89c]/20 bg-[#1a1118] shadow-[0_30px_100px_rgba(0,0,0,.35)] md:grid-cols-2">
-      <section className="relative flex min-h-[220px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#662438] via-[#3b1727] to-[#130d13] p-7 sm:p-10">
+  const edit=()=>{pasteRequest.current++;setStep("phone");setCode("");setSeconds(0);setError("");};
+  const applyCopiedCode=(value:string)=>{
+    const found=copiedOtp(value);
+    if(!found){setError(pasteError);return;}
+    setError("");setCode(found);
+  };
+  const onCodePaste=(e:ClipboardEvent<HTMLInputElement>)=>{
+    e.preventDefault();if(busy)return;pasteRequest.current++;
+    applyCopiedCode(e.clipboardData.getData("text"));
+  };
+  const pasteCode=async()=>{
+    if(busy)return;
+    const request=++pasteRequest.current;
+    try{
+      const value=await navigator.clipboard.readText();
+      if(request===pasteRequest.current)applyCopiedCode(value);
+    }catch{
+      if(request===pasteRequest.current){setError(pasteError);codeInput.current?.focus();}
+    }
+  };
+  return <div dir="rtl" lang="ar" className="flex min-h-dvh items-center bg-[#0d0a0e] px-3 py-1 text-[#fff9ef] md:block md:px-4 md:py-16">
+    <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl md:rounded-[2rem] border border-[#d8b89c]/20 bg-[#1a1118] shadow-[0_30px_100px_rgba(0,0,0,.35)] md:grid-cols-2">
+      <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#662438] via-[#3b1727] to-[#130d13] p-2.5 md:min-h-[220px] md:p-10">
         <div aria-hidden="true" className="absolute -left-20 -top-40 h-[400px] w-[400px] rounded-full border-[70px] border-white/[.045]"/>
         <div className="relative">
-          <a href="/" className="text-xs font-semibold text-[#e9c9b3] underline underline-offset-4">العودة إلى CUT Salon</a>
-          <p lang="en" dir="ltr" className="mt-12 text-left text-xs font-black tracking-[.25em] text-[#e6c4aa]">THE CUT CLUB</p>
-          <h1 className="mt-3 text-4xl font-black leading-[1.4] sm:text-5xl">مكافآتك
-            <span className="block text-[#ead1b9]">في محفظتك.</span></h1>
-          <p className="mt-5 max-w-sm text-sm leading-8 text-[#dec2b1]">CUT Coins، القسائم، سجل الزيارات والمكافآت، كلهم في حسابك الشخصي.</p>
+          <div className="flex items-center justify-between gap-2 md:block">
+            <a href="/" className="inline-flex min-h-8 items-center text-[11px] font-semibold text-[#e9c9b3] underline underline-offset-4 md:min-h-0 md:text-xs">العودة إلى CUT Salon</a>
+            <p lang="en" dir="ltr" className="text-left text-[10px] font-black tracking-[.18em] text-[#e6c4aa] md:mt-12 md:text-xs md:tracking-[.25em]">THE CUT CLUB</p>
+          </div>
+          <h1 className="mt-1 text-[22px] font-black leading-snug md:mt-3 md:text-5xl md:leading-[1.4]">مكافآتك{" "}
+            <span className="text-[#ead1b9] md:block">في محفظتك.</span></h1>
+          <p className="mt-1 max-w-sm text-[11px] leading-[18px] text-[#dec2b1] md:mt-5 md:text-sm md:leading-8"><span className="md:hidden">CUT Coins، قسائمك وزياراتك ومكافآتك في حسابك.</span><span className="hidden md:inline">CUT Coins، القسائم، سجل الزيارات والمكافآت، كلهم في حسابك الشخصي.</span></p>
           {story&&<CutClubStoryRing variant="auth"/>}
         </div>
-        <p className="relative mt-8 flex items-center gap-2 text-xs text-[#dcc2b2]"><ShieldCheck className="h-4 w-4"/> بياناتك ما بتظهرش إلا بعد التحقق من هويتك.</p>
+        <p className="relative mt-8 hidden items-center gap-2 text-xs text-[#dcc2b2] md:flex"><ShieldCheck className="h-4 w-4"/> بياناتك ما بتظهرش إلا بعد التحقق من هويتك.</p>
       </section>
-      <section className="flex flex-col justify-center p-7 sm:p-10">
-        <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ddbb9e]/20 bg-[#e9cbb5]/10"><MessageCircle className="h-6 w-6 text-[#e9cbb5]"/></div>
+      <section className="flex min-w-0 flex-col justify-center p-2.5 md:p-10">
+        <div className="mb-7 hidden h-12 w-12 md:flex items-center justify-center rounded-2xl border border-[#ddbb9e]/20 bg-[#e9cbb5]/10"><MessageCircle className="h-6 w-6 text-[#e9cbb5]"/></div>
         {step==="phone"?<>
-          <p className="text-[10px] font-bold tracking-[.2em] text-[#c4a58e]" lang="en" dir="ltr">WHATSAPP VERIFICATION</p>
-          <h2 className="mt-3 text-2xl font-black">أهلاً بيك في CUT CLUB</h2>
-          <p className="mt-3 text-sm leading-7 text-[#bda99b]">استقبل رمز الدخول من رقم CUT Salon الرسمي على واتساب.</p>
-          <div className="mt-7 grid grid-cols-2 gap-2 rounded-xl bg-[#2b1b23] p-1" role="group" aria-label="نوع العملية">
+          <p className="hidden text-[10px] font-bold tracking-[.2em] text-[#c4a58e] md:block" lang="en" dir="ltr">WHATSAPP VERIFICATION</p>
+          <h2 className="text-xl font-black md:mt-3 md:text-2xl">أهلاً بيك في CUT CLUB</h2>
+          <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">استقبل رمز الدخول من رقم CUT Salon الرسمي على واتساب.</p>
+          <div className="mt-2 grid grid-cols-2 md:mt-7 gap-2 rounded-xl bg-[#2b1b23] p-1" role="group" aria-label="نوع العملية">
             <button type="button" aria-pressed={mode==="LOGIN"} onClick={()=>setMode("LOGIN")} className={"min-h-11 rounded-lg text-sm font-bold "+(mode==="LOGIN"?"bg-[#ead3bc] text-[#31141f]":"text-[#cdb7a7]")}>تسجيل الدخول</button>
             <button type="button" aria-pressed={mode==="CUT_CLUB_SIGNUP"} onClick={()=>setMode("CUT_CLUB_SIGNUP")} className={"min-h-11 rounded-lg text-sm font-bold "+(mode==="CUT_CLUB_SIGNUP"?"bg-[#ead3bc] text-[#31141f]":"text-[#cdb7a7]")}>حساب جديد</button>
           </div>
-          <form onSubmit={start} className="mt-6">
+          <form onSubmit={start} className="mt-2 md:mt-6">
             <label htmlFor="cutclub-phone" className="block text-sm font-bold">رقم الموبايل</label>
-            <div className="relative mt-2">
+            <div className="relative mt-1 md:mt-2">
               <Phone aria-hidden className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#c2a791]"/>
               <input id="cutclub-phone" type="tel" inputMode="tel" autoComplete="tel-national"
                 placeholder="01XXXXXXXXX" required maxLength={32} dir="ltr" value={phone}
                 onChange={e=>setPhone(e.target.value)}
-                className="h-14 w-full rounded-xl border border-[#b99680]/30 bg-[#0f0b0f] py-3 pl-5 pr-12 text-left text-lg text-white outline-none focus:border-[#ead1b9]"/>
+                className="h-12 w-full rounded-xl border md:h-14 border-[#b99680]/30 bg-[#0f0b0f] py-3 pl-5 pr-12 text-left text-lg text-white outline-none focus:border-[#ead1b9]"/>
             </div>
             <button type="submit" disabled={busy||phone.trim().length<8}
-              className="mt-6 flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#ead3bc] px-5 py-3 font-black text-[#341520] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
+              className="mt-2 flex min-h-12 w-full md:mt-6 md:min-h-13 items-center justify-center gap-2 rounded-xl bg-[#ead3bc] px-5 py-3 font-black text-[#341520] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
               {busy?<LoaderCircle aria-hidden className="h-5 w-5 animate-spin"/>:<MessageCircle aria-hidden className="h-5 w-5"/>} استمرار عبر واتساب
             </button>
           </form>
         </>:<>
-          <p lang="en" dir="ltr" className="text-[10px] font-bold tracking-[.2em] text-[#c4a58e]">6-DIGIT VERIFICATION</p>
-          <h2 className="mt-3 text-2xl font-black">تحقق من واتساب</h2>
-          <p className="mt-3 text-sm leading-7 text-[#bda99b]">بعتنالك كود مكوّن من 6 أرقام على <MaskedPhone phone={phone}/>.</p>
-          <button type="button" onClick={edit} className="mt-2 flex min-h-11 items-center gap-1 self-start text-xs font-bold text-[#e9cdb3] underline underline-offset-4">
+          <p lang="en" dir="ltr" className="hidden text-[10px] font-bold tracking-[.2em] text-[#c4a58e] md:block">6-DIGIT VERIFICATION</p>
+          <h2 className="text-xl font-black md:mt-3 md:text-2xl">تحقق من واتساب</h2>
+          <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">بعتنالك كود مكوّن من 6 أرقام على <MaskedPhone phone={phone}/>.</p>
+          <button type="button" onClick={edit} className="mt-1 flex min-h-11 items-center md:mt-2 gap-1 self-start text-xs font-bold text-[#e9cdb3] underline underline-offset-4">
             <ChevronRight className="h-4 w-4"/> تعديل رقم الموبايل
           </button>
-          <form className="mt-8" onSubmit={verify}>
-            <label htmlFor="cutclub-otp" className="block text-sm font-bold">كود التحقق</label>
-            <div className="relative mt-3 cursor-text" onClick={()=>codeInput.current?.focus()}>
-              <input id="cutclub-otp" ref={codeInput} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}"
-                aria-label="كود التحقق المكوّن من 6 أرقام" value={code}
-                onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
-                className="absolute inset-0 h-full w-full opacity-0"
-              />
-              <div className="grid grid-cols-6 gap-2" dir="ltr" aria-hidden>
-                {Array.from({length:6},(_,i)=><span key={i} className={"flex h-14 items-center justify-center rounded-xl border bg-[#0f0b0f] text-2xl font-black tabular-nums "+(code.length===i?"border-[#e6c3a4]":"border-[#bb9e8b]/25")}>{code[i]||"·"}</span>)}
-              </div>
+          <form className="mt-1 md:mt-8" onSubmit={verify}>
+            <div className="flex min-h-11 items-center justify-between gap-2">
+              <label htmlFor="cutclub-otp" className="block text-sm font-bold">كود التحقق</label>
+              <button type="button" disabled={busy} onClick={()=>void pasteCode()} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-bold text-[#e9cdb3] underline underline-offset-4">لصق الكود</button>
             </div>
+            <input id="cutclub-otp" ref={codeInput} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}"
+              aria-label="كود التحقق المكوّن من 6 أرقام" dir="ltr" value={code}
+              placeholder="______"
+              onChange={e=>{pasteRequest.current++;setCode(normalizeOtpDigits(e.target.value).replace(/\D/g,"").slice(0,6));}}
+              onPaste={onCodePaste}
+              className="h-12 w-full rounded-xl border border-[#bb9e8b]/40 bg-[#0f0b0f] px-3 text-center text-xl font-black tracking-[.35em] tabular-nums text-white placeholder:text-[#bda99b]/40 outline-none focus:border-[#e6c3a4] md:h-14 md:text-2xl"
+            />
             <button type="submit" disabled={busy||code.length!==6}
-              className="mt-6 flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#ead3bc] px-5 py-3 font-black text-[#341520] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
+              className="mt-2 flex min-h-12 w-full md:mt-6 md:min-h-13 items-center justify-center gap-2 rounded-xl bg-[#ead3bc] px-5 py-3 font-black text-[#341520] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
               {busy?<LoaderCircle aria-hidden className="h-5 w-5 animate-spin"/>:<LockKeyhole aria-hidden className="h-5 w-5"/>} تأكيد ودخول
             </button>
           </form>
-          <div className="mt-5 flex min-h-11 items-center justify-between gap-3 text-xs">
+          <div className="mt-1 flex min-h-11 items-center justify-between md:mt-5 gap-3 text-xs">
             <span className="text-[#bda99b]">{seconds>0?<>إعادة الإرسال خلال <strong>{seconds}</strong> ثانية</>:"ماوصلكش الكود؟"}</span>
             <button type="button" disabled={busy||seconds>0} onClick={()=>void start()}
-              className="font-bold text-[#e5c7ad] underline underline-offset-4 disabled:opacity-40">إرسال كود جديد</button>
+              className="inline-flex min-h-11 items-center font-bold text-[#e5c7ad] underline underline-offset-4 disabled:opacity-40">إرسال كود جديد</button>
           </div>
         </>}
-        {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/30 bg-rose-950/30 p-3 text-sm leading-7 text-rose-200">{error}</p>}
-        <div className="mt-7 flex gap-2 border-t border-white/10 pt-5 text-xs leading-6 text-[#a99a90]"><ShieldCheck className="h-4 w-4 shrink-0"/> لا تشارك رمز التحقق. المحفظة الفعلية تظهر فقط للحساب صاحب الحق فيها.</div>
+        {error && <p role="alert" data-testid="cut-club-auth-error" className="mt-2 rounded-xl border border-rose-400/30 md:mt-5 bg-rose-950/30 p-3 text-sm leading-7 text-rose-200">{error}</p>}
+        <div className="mt-1.5 flex gap-2 border-t border-white/10 pt-1.5 text-[11px] leading-[18px] text-[#a99a90] md:mt-7 md:pt-5 md:text-xs md:leading-6"><ShieldCheck className="h-4 w-4 shrink-0"/><span className="md:hidden">بياناتك لا تظهر إلا بعد التحقق. لا تشارك الكود.</span><span className="hidden md:inline">لا تشارك رمز التحقق. المحفظة الفعلية تظهر فقط للحساب صاحب الحق فيها.</span></div>
       </section>
     </div>
   </div>;
