@@ -1,0 +1,31 @@
+name: CUT CLUB compact auth — isolated mobile browser
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/club/CutClubAuth.tsx'
+      - 'src/components/club/CutClubStory.tsx'
+      - 'e2e/club-auth-compact.spec.ts'
+      - 'playwright.club-auth-compact.config.ts'
+      - '.github/workflows/club-auth-compact.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cut-club-compact-auth-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_BOOKING_API_BASE_URL: https://seo-fixture.invalid
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test -c playwright.club-auth-compact.config.ts
