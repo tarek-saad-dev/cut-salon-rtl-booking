@@ -13,7 +13,6 @@ import {
   stepOrderIndex,
 } from "@/components/book/bookStepMotion";
 import BranchPicker from "@/components/BranchPicker";
-import NearestBranchFinder from "@/components/book/NearestBranchFinder";
 import type { MultiBranchFilter } from "@/components/BookingMultiBranchTimeSlots";
 import { BookingNavFooter } from "@/components/BookingNavFooter";
 import { useLanguage } from "@/context/LanguageContext";
@@ -30,6 +29,7 @@ import OfferGiftLines from "@/components/booking/OfferGiftLines";
 
 // Only mount and load later-stage UI when the session actually reaches it.
 const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
+const NearestBranchFinder = lazy(() => import("@/components/book/NearestBranchFinder"));
 const BookingCalendar = lazy(() => import("@/components/BookingCalendar"));
 import BookingDayStrip from "@/components/book/BookingDayStrip";
 const BookingTimeSlots = lazy(() => import("@/components/BookingTimeSlots"));
