@@ -532,6 +532,12 @@ const BarbersSection = () => {
           </div>
         </div>
 
+        <div className="mb-8 text-center">
+          <a href={lang === "ar" ? "/artists" : "/en/artists"} className="inline-flex min-h-11 items-center border border-cut-bronze/50 px-5 py-2 font-bold text-cut-ivory underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cut-ivory">
+            {lang === "ar" ? "تعرّف على فناني CUT" : "Meet the CUT Artists"}
+          </a>
+        </div>
+
         <div className="mx-auto hidden max-w-5xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-4">
           {isLoadingBarbers
             ? [0, 1, 2, 3].map((i) => <SkeletonCard key={`skel-d-${i}`} />)
