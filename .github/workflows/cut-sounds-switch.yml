@@ -2,7 +2,8 @@ name: Sounds Switch
 
 # Turns the website sounds on or off for customers: part=club sets CUT_CLUB_SOUNDS_ENABLED
 # (every CUT CLUB sound and its mute button), part=booking sets BOOKING_CONFIRM_SOUND_ENABLED
-# (the door bell when a booking is confirmed). Writes the website's production .env.local, then
+# (the door bell when a booking is confirmed), part=since-last-visit sets
+# CUT_CLUB_SINCE_LAST_VISIT_ENABLED (the «جالك إيه من آخر زيارة» gift). Writes the website's production .env.local, then
 # restarts the site through the deploy workflow. report only reads the current values.
 # Not set = on.
 # The VPS deploy script restarts only for a new commit on main, so a switch made right
@@ -11,13 +12,14 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: 'club (CUT CLUB sounds) or booking (booking confirmed bell)'
+        description: 'club (CUT CLUB sounds), booking (booking confirmed bell) or since-last-visit (the gift on opening CUT CLUB)'
         required: true
         default: club
         type: choice
         options:
           - club
           - booking
+          - since-last-visit
       action:
         description: 'report (read only), on or off'
         required: true
@@ -69,7 +71,7 @@ jobs:
           PART: ${{ inputs.part }}
         run: |
           set -euo pipefail
-          case "$PART" in club) name=CUT_CLUB_SOUNDS_ENABLED ;; booking) name=BOOKING_CONFIRM_SOUND_ENABLED ;; *) echo "invalid part" >&2; exit 1;; esac
+          case "$PART" in club) name=CUT_CLUB_SOUNDS_ENABLED ;; booking) name=BOOKING_CONFIRM_SOUND_ENABLED ;; since-last-visit) name=CUT_CLUB_SINCE_LAST_VISIT_ENABLED ;; *) echo "invalid part" >&2; exit 1;; esac
           case "$ACTION" in on) value=true ;; off) value=false ;; report) value= ;; *) echo "invalid action" >&2; exit 1;; esac
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "$VPS_USER@$VPS_HOST" "VALUE='$value' NAME='$name' bash -s" <<'REMOTE'
           set -euo pipefail

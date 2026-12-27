@@ -17,6 +17,13 @@ const group = { id: 1, name: "الشعر", type: "serv", sortOrder: 0, serviceCo
 ] } satisfies ServiceCatalogCategory;
 
 describe("branch public revenue catalog", () => {
+  it("honors persisted category labels without changing category identity, service order or prices", () => {
+    const localized = { ...group, name: "Legacy internal", nameAr: "قص الشعر", nameEn: "Hair Cut" };
+    expect(normalizePublicCatalog([localized], false, "ar")[0]).toMatchObject({ id: 1, name: "قص الشعر", services: [{ id: 15, price: 700 }, { id: 18, price: 700 }] });
+    expect(normalizePublicCatalog([localized], false, "en")[0].name).toBe("Hair Cut");
+    expect(normalizePublicCatalog([{ ...localized, nameEn: " " }], false, "en")[0].name).toBe("Legacy internal");
+    expect(normalizePublicCatalog([group], false, "en")[0].name).toBe("الشعر");
+  });
   it("filters inactive, duplicate, invalid prices and unrelated protein services", () => {
     expect(normalizePublicCatalog([group], true)).toEqual([{ id: 1, name: "الشعر", services: [{ id: 15, name: "بروتين شعر", price: 700, duration: 60 }] }]);
     expect(normalizePublicCatalog([group])[0].services.map(s => s.id)).toEqual([15, 18]);
