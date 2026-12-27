@@ -3,6 +3,8 @@ import CutClubExperience, {type ClubArea} from "@/components/club/CutClubExperie
 import CutClubAuth from "@/components/club/CutClubAuth";
 import CutClubLogout from "@/components/club/CutClubLogout";
 import { readCutClubMember } from "@/lib/club/serverCasher";
+import { cookies } from "next/headers";
+import { configuredMessageConfirmationPhone,messageConfirmationCookieName } from "@/lib/club/messageConfirmation";
 
 export default async function CutClubMemberGateway({area:requested,privateMode=true}:{
   area?:ClubArea;privateMode?:boolean
@@ -19,7 +21,12 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
     return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>;
   }
   const member=await readCutClubMember();
-  if(!member)return <CutClubAuth story={story}/>;
+  if(!member){
+    const messageEnabled=!!configuredMessageConfirmationPhone();
+    const pending=messageEnabled?(await cookies()).get(messageConfirmationCookieName())?.value:null;
+    const resumeMessage=typeof pending==="string"&&/^[A-Za-z0-9_-]{43}$/.test(pending);
+    return <CutClubAuth story={story} messageEnabled={messageEnabled} resumeMessage={resumeMessage}/>;
+  }
   const reviewed=member.linkStatus==="REVIEW_REQUIRED";
   const suspended=member.linkStatus==="SUSPENDED";
 
