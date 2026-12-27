@@ -26,6 +26,9 @@ import { bookingBarberRoleLine } from "@/lib/barberSpecialties";
 import { resolveBookingBarberName } from "@/lib/barberDisplayName";
 import { bookingQuoteChanged, quotedServiceLine, validQuoteMoney, validQuoteDuration } from "@/lib/booking/booking-quote";
 import { MemberPricingProvider } from "@/context/MemberPricingContext";
+import { useBranchEvents } from "@/hooks/useBranchEvents";
+import { eventLine, eventSlotBadge, slotVisitTime } from "@/lib/booking/bookingOffers";
+import { localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
 import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 import OfferGiftLines from "@/components/booking/OfferGiftLines";
 
@@ -181,6 +184,21 @@ export default function BookO2Client() {
   const multiBranch =
     s.mode === "specific" && !s.branchCode && s.multiBranchSlots.length > 0;
 
+  // Discount events (weekdays / time of day): mark the slots inside one, and price the chosen slot.
+  const eventBranches = multiBranch
+    ? [...new Set(s.multiBranchSlots.map((x) => x.branchCode))]
+    : [s.effectiveBranchCode ? String(s.effectiveBranchCode) : null];
+  const branchEvents = useBranchEvents(eventBranches);
+  const pickedServiceIds = s.groomCart ? [] : s.serviceIds;
+  const selectedBusinessDate = s.selectedDate ? localDateToBusinessDate(s.selectedDate) : null;
+  const slotBadge = (slot: { time: string; dayOffset?: number | null; date?: string | null; businessDate?: string | null; branchCode?: string | null }) => {
+    const code = (slot.branchCode || (s.effectiveBranchCode ? String(s.effectiveBranchCode) : "")).toUpperCase();
+    const events = branchEvents.get(code);
+    if (!events?.length || pickedServiceIds.length === 0) return null;
+    return eventSlotBadge(events, slotVisitTime(slot, selectedBusinessDate), pickedServiceIds, ar);
+  };
+  const visit = s.selectedSlot ? slotVisitTime(s.selectedSlot, selectedBusinessDate) : null;
+
   const desktopOnlyFooter = (node: React.ReactNode) => (
     <div className="hidden md:block">{node}</div>
   );
@@ -201,6 +219,7 @@ export default function BookO2Client() {
       branchCode={s.effectiveBranchCode ? String(s.effectiveBranchCode) : null}
       serviceIds={s.groomCart ? [] : s.serviceIds}
       selectedPrices={s.groomCart ? [] : s.selectedServices.map((x) => ({ id: x.id, price: x.price }))}
+      visit={s.groomCart ? null : visit}
     >
     <BookFlowChrome
       backHref={chromeBack.href}
@@ -337,6 +356,16 @@ export default function BookO2Client() {
                       : "You came with a friend's invite. If this is your first visit, the discount is applied at the salon."}
                   </p>
                 ) : null}
+                {!s.groomCart && (branchEvents.get(String(s.effectiveBranchCode ?? "").toUpperCase()) ?? []).length ? (
+                  <div data-booking-events className="mb-3 space-y-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3">
+                    {(branchEvents.get(String(s.effectiveBranchCode ?? "").toUpperCase()) ?? []).slice(0, 3).map((e) => (
+                      <p key={e.id} className="text-[13px] font-bold leading-5 text-amber-950">{eventLine(e, ar)}</p>
+                    ))}
+                    <p className="text-[12px] font-semibold text-amber-900">
+                      {ar ? "المواعيد اللي جوه العرض عليها علامة، والخصم بيتحسب لوحده." : "Times inside the offer are marked, and the discount applies by itself."}
+                    </p>
+                  </div>
+                ) : null}
                 {!s.groomCart ? (
                   <VoucherEndingNote
                     ar={ar}
@@ -455,6 +484,7 @@ export default function BookO2Client() {
                             branchFilter={branchFilter}
                             onBranchFilterChange={setBranchFilter}
                             allowedBranches={publicBranches}
+                            badgeFor={slotBadge}
                           />
                         ) : (
                           <BookingTimeSlots
@@ -464,6 +494,7 @@ export default function BookO2Client() {
                             onTimeSelect={s.selectSlot}
                             onNextDay={nextAvailableDate ? () => s.selectDate(nextAvailableDate) : undefined}
                             isLoading={false}
+                            badgeFor={slotBadge}
                           />
                         )}
                       </div>

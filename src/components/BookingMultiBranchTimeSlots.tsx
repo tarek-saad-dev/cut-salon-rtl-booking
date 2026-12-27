@@ -21,6 +21,8 @@ interface BookingMultiBranchTimeSlotsProps {
   onBranchFilterChange: (filter: MultiBranchFilter) => void;
   allowedBranches: PublicBranch[];
   partialWarning?: boolean;
+  /** Short label for a slot inside a discount event, e.g. «½ السعر». */
+  badgeFor?: (slot: BarberAvailableSlot) => string | null;
 }
 
 function isOvernight(slot: BarberAvailableSlot): boolean {
@@ -60,6 +62,7 @@ export default function BookingMultiBranchTimeSlots({
   onBranchFilterChange,
   allowedBranches,
   partialWarning = false,
+  badgeFor,
 }: BookingMultiBranchTimeSlotsProps) {
   const { t, dir, lang, format } = useBookingTranslations();
 
@@ -221,6 +224,11 @@ export default function BookingMultiBranchTimeSlots({
                             {t("overnight.afterMidnight")}
                           </span>
                         )}
+                        {badgeFor?.(slot) ? (
+                          <span data-slot-event-badge className="rounded-full bg-[#f6e3b4] px-2 py-0.5 text-[10.5px] font-black text-[#5a3d08]">
+                            {badgeFor(slot)}
+                          </span>
+                        ) : null}
                         {isEarliest && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-[var(--booking-accent)] bg-[var(--booking-accent-soft)] text-[var(--booking-text)] text-[10px] font-bold px-2 py-0.5">
                             <Zap className="w-3 h-3 text-[var(--booking-accent)]" aria-hidden />
