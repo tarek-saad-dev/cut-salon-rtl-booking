@@ -131,6 +131,25 @@ describe("Phase 1E BookingServiceStep", () => {
     expect(container.querySelector('[data-service-category="9"]')).toBeTruthy();
   });
 
+  it("features Advanced Cut with its own price and image, keeps normal Hair Cut available and selects the exact ID", () => {
+    const advanced = svc({ id: 34, name: "Advanced Cut", nameAr: "قص متقدم", nameEn: "Advanced Cut", price: 300, durationMinutes: 45, categoryId: "19", imageUrl: "/fixture-advanced-cut.jpg" });
+    const onCore = vi.fn();
+    const { container } = render(wrap(<BookingServiceStep
+      services={[...catalog, advanced]} categories={[{...categories[0], services:[...categories[0].services, advanced]}, ...categories.slice(1)]}
+      mostPopular={{id:"most_popular",title:"Most popular",titleAr:"الأكثر طلباً",titleEn:"Most popular",services:[catalog[0],catalog[2]]}}
+      selectedIds={[]} onCoreSelect={onCore} onToggleService={() => undefined} />));
+    const top = container.querySelector("[data-most-popular]")!;
+    const first = top.querySelector('[data-service-card="popular"]')!;
+    expect(top.textContent).toContain("Featured services");
+    expect(first.textContent).toContain("Advanced Cut");
+    expect(first.textContent).toContain("300");
+    expect(first.querySelector("img")?.getAttribute("src")).toContain("fixture-advanced-cut.jpg");
+    expect(first.textContent).toContain("Recommended");
+    expect(container.querySelector('[data-category-panel="19"]')?.textContent).toContain("Hair Cut");
+    fireEvent.click(first);
+    expect(onCore).toHaveBeenCalledWith(34);
+  });
+
   it("shows English service names only in EN", () => {
     render(
       wrap(

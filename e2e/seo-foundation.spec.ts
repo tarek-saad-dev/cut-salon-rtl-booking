@@ -394,6 +394,7 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
       {id:904,name:"Hot Towel",nameAr:"فوطة ساخنة",nameEn:"Hot Towel",price:50,durationMinutes:5,categoryId:"5",categoryName:"Finishing",categoryNameAr:"لمسات نهائية",categoryNameEn:"Finishing",categorySortOrder:40,isBookableOnline:true},
       {id:901,name:"Hair Cut",nameAr:"حلاقة شعر",nameEn:"Hair Cut",price:200,durationMinutes:30,categoryId:"19",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
       {id:902,name:"Haircut & Beard",nameAr:"شعر ودقن",nameEn:"Haircut & Beard",price:250,durationMinutes:40,categoryId:"19",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
+      {id:906,name:"Advanced Cut",nameAr:"قص متقدم",nameEn:"Advanced Cut",price:300,durationMinutes:45,categoryId:"19",categoryName:"Hair Cut",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",categorySortOrder:10,isBookableOnline:true},
       {id:905,name:"Beard Styling",nameAr:"تهذيب دقن",nameEn:"Beard Styling",price:150,durationMinutes:20,categoryId:"20",categoryName:"Beard" ,categoryNameAr:"اللحية",categoryNameEn:"Beard",categorySortOrder:20,isBookableOnline:true},
     ];
     const forbiddenWrites: string[] = [];
@@ -438,7 +439,10 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     expect(bounds[3]!.top).toBeGreaterThan(bounds[2]!.top);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await expect(step.locator('[data-service-card="popular"]')).toHaveCount(2);
-    await step.locator('[data-service-card="popular"]').first().click();
+    const firstFeatured = step.locator('[data-service-card="popular"]').first();
+    await expect(firstFeatured).toContainText(language === "ar" ? "قص متقدم" : "Advanced Cut");
+    await expect(step.locator('[data-category-panel="19"]')).toContainText(language === "ar" ? "حلاقة شعر" : "Hair Cut");
+    await firstFeatured.click();
     const skin = tiles.locator('[data-service-category="4"] button');
     await skin.focus();
     await skin.press("Enter");
@@ -449,14 +453,14 @@ for (const [width, language] of [[320,"ar"],[375,"en"],[390,"ar"],[1440,"en"]] a
     await expect(skinPanel.locator('[data-service-card]')).toHaveCount(1);
     await skinPanel.locator('[data-service-card]').click();
     await expect(step.locator('[data-cart-continue]:visible')).toBeEnabled();
-    await expect(step.locator("[data-service-summary]")).toContainText(/300|٣٠٠/);
+    await expect(step.locator("[data-service-summary]")).toContainText(/400|٤٠٠/);
     const search = step.getByRole("searchbox");
     await search.fill(language === "ar" ? "فوطة" : "Hot Towel");
     await expect(step.locator('[data-service-search-results] [data-service-card]')).toHaveCount(1);
     await step.locator('[data-service-search-results] [data-service-card]').click();
     await step.getByRole("button",{name:language === "ar" ? "امسح البحث" : "Clear search"}).click();
     await expect(skin).toHaveAttribute("aria-expanded","true");
-    await expect(step.locator("[data-service-summary]")).toContainText(/350|٣٥٠/);
+    await expect(step.locator("[data-service-summary]")).toContainText(/450|٤٥٠/);
     await step.locator("[data-services-scroll]").evaluate(node => { node.scrollTop = 0; });
     const shot = await page.screenshot({path:testInfo.outputPath(`booking-${language}-${width}.png`)});
     await testInfo.attach(`booking-${language}-${width}.png`,{body:shot,contentType:"image/png"});
