@@ -80,6 +80,16 @@ export const homeFaq = [
   ["مواعيدكم إيه؟", "جليم: يوميًا من 11:30 الصبح لحد 2 بالليل، والجمعة لحد 1 بالليل. كامب شيزار: يوميًا من 1 الضهر لحد 12 بالليل."],
 ] as const satisfies readonly FaqItem[];
 
+/** English home FAQ: the same six answers as the Arabic home page. */
+export const homeFaqEn = [
+  ["How much is a haircut at CUT Salon?", "A fade is EGP 180, a haircut EGP 200, and hair and beard together EGP 250, the same at both branches. All current prices are at cutsaloon.com/en/prices."],
+  ["Do I need to book first?", "Book online at cutsaloon.com/book, choose your barber and time, and the longest wait is 1 to 10 minutes."],
+  ["Where are your branches?", "Gleem (Mamdouh Abdel Razek St., in front of El Tegareyeen Club) and Camp Caesar (Farah St., off El Geish Rd.), in Alexandria."],
+  ["Do you offer men’s hair protein?", "Yes, three types, all formaldehyde-free: Argan Onyx and Caviar Onyx (EGP 700 / 1,000 / 1,500 by hair length), and Organic protein (EGP 850 / 1,200 / 1,700)."],
+  ["Do you have groom packages?", "Yes, full groom preparation packages: Essential EGP 1,300, Signature EGP 1,500 and Complete EGP 3,000. Details at cutsaloon.com/en/groom."],
+  ["What are your opening hours?", "Gleem: daily 11:30 AM to 2:00 AM, Friday until 1:00 AM. Camp Caesar: daily 1:00 PM to midnight."],
+] as const satisfies readonly FaqItem[];
+
 type BranchFacts = {
   name: string; shortAddress: string; address: string; addressEn: string; hours: string; hoursEn: string;
   phone: { display: string } | null; path: string;

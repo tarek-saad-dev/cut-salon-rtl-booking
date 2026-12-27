@@ -9,6 +9,7 @@ export const branches = {
   gleem: {
     path: "/branches/gleem",
     name: "جليم – سابا باشا",
+    shortEnglishName: "Gleem",
     englishName: "CUT Salon Gleem",
     schemaName: "CUT Salon - Gleem",
     title: "حلاق جليم – CUT Salon أمام نادي التجاريين | فيد، دقن، بروتين | الإسكندرية",
@@ -33,11 +34,15 @@ export const branches = {
     directions: "https://www.google.com/maps/dir//CUT+Salon+-+Gleem/@31.2399378,29.9560969,17z/data=!4m8!4m7!1m0!1m5!1m1!1s0x14f5c50068d062fb:0x4c1eacf13c6e3a4c!2m2!1d29.9560969!2d31.2399378",
     intro: "حلاق رجالي في جليم – سابا باشا، أمام نادي التجاريين. مفتوح يوميًا من 11:30 الصبح لـ2 بالليل (الجمعة لحد 1). بنعقّم كل حاجة قبل كل عميل، وأدواتنا استخدام مرة واحدة. والحجز أونلاين باختيار الحلاق.",
     visit: "الفرع في شارع ممدوح عبد الرازق، أمام نادي التجاريين، جليم – سابا باشا. اضغط «الاتجاهات» وخرايط جوجل هتطلعلك الطريق من مكانك.",
+    introEn: "A men’s barber in Gleem – Saba Pasha, in front of El Tegareyeen Club. Open daily from 11:30 AM to 2:00 AM (Friday until 1:00 AM). We sterilize everything before every client, our tools are single-use, and you can book online and choose your barber.",
+    visitEn: "The branch is on Mamdouh Abdel Razek St., in front of El Tegareyeen Club, Gleem – Saba Pasha. Tap “Get directions” and Google Maps will show you the way from where you are.",
+    bookingEn: "To visit the Gleem – Saba Pasha branch, open booking and choose Gleem, then the service, barber and time that suit you. Check the branch name when you review your booking.",
     booking: "لزيارة فرع جليم – سابا باشا، افتح الحجز واختر فرع جليم، ثم الخدمة والحلاق والموعد المناسب من الخيارات المتاحة. تأكد من اسم الفرع عند مراجعة حجزك.",
   },
   campCaesar: {
     path: "/branches/camp-caesar",
     name: "كامب شيزار",
+    shortEnglishName: "Camp Caesar",
     englishName: "CUT Salon Camp Caesar",
     schemaName: "CUT Salon - Camp Caesar",
     title: "حلاق كامب شيزار – CUT Salon شارع فرح من طريق الجيش | الإسكندرية",
@@ -62,6 +67,9 @@ export const branches = {
     directions: "https://www.google.com/maps/dir//CUT+Salon+-+Camp+Caesar/@31.213203,29.9188414,17z/data=!4m8!4m7!1m0!1m5!1m1!1s0x14f5c5b9fcd8ee91:0xf4e2a0f36b76119e!2m2!1d29.9188414!2d31.213203",
     intro: "حلاق رجالي في كامب شيزار، شارع فرح المتفرع من طريق الجيش، قريب من الشاطبي والإبراهيمية. مفتوح يوميًا من 1 الضهر لـ12 بالليل. بنعقّم كل حاجة قبل كل عميل، وأدواتنا استخدام مرة واحدة.",
     visit: "الفرع في شارع فرح، متفرع من طريق الجيش، كامب شيزار. اضغط «الاتجاهات» وخرايط جوجل هتطلعلك الطريق من مكانك.",
+    introEn: "A men’s barber in Camp Caesar, on Farah St. off El Geish Rd., close to Shatby and Ibrahimiya. Open daily from 1:00 PM to midnight. We sterilize everything before every client, and our tools are single-use.",
+    visitEn: "The branch is on Farah St., off El Geish Rd., Camp Caesar. Tap “Get directions” and Google Maps will show you the way from where you are.",
+    bookingEn: "Choose Camp Caesar on the booking page before you pick a service and time, especially if you’re comparing our two branches. Check the branch in your booking details so you visit the place you mean.",
     booking: "اختَر كامب شيزار داخل صفحة الحجز قبل متابعة الخدمة والموعد، خصوصًا إذا كنت تقارن بين فرعينا. راجع الفرع المختار في تفاصيل الحجز حتى تكون زيارتك في المكان الذي تقصده.",
   },
 } as const;

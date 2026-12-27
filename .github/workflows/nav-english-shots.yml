@@ -1,0 +1,44 @@
+name: Phone menu and English pages screenshots
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/components/MobileMenuSheet.tsx
+      - src/components/GlobalMobileNav.tsx
+      - src/components/MainNav.tsx
+      - src/components/SiteChrome.tsx
+      - src/app/en/**
+      - src/components/branches/**
+      - src/components/seo/**
+      - e2e/nav-english.spec.ts
+      - playwright.nav-english.config.ts
+      - .github/workflows/nav-english-shots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          CUT_CLUB_SINGLE_ACCOUNT_ENABLED: 'true'
+      - name: Phone screenshots, Arabic and English
+        run: npx playwright test --config playwright.nav-english.config.ts
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nav-english-shots
+          path: test-results/nav-english
+          retention-days: 14
+          if-no-files-found: ignore

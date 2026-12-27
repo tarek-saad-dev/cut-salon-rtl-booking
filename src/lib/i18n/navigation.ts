@@ -24,4 +24,11 @@ export const navigationLabels = {
   closeMenu: { ar: "إغلاق القائمة", en: "Close menu" },
   language: { ar: "English", en: "العربية" },
   whatsapp: { ar: "واتساب", en: "WhatsApp" },
+  groom: { ar: "العريس", en: "Groom" },
+  appointments: { ar: "مواعيدي", en: "My bookings" },
+  menuNav: { ar: "قائمة التنقل", en: "Navigation menu" },
+  menuClubGuest: { ar: "اكسب كوينز وجوايز مع كل زيارة", en: "Earn coins and rewards every visit" },
+  menuClubMember: { ar: "كوينزك وجوايزك مستنياك", en: "Your coins and rewards are waiting" },
+  menuClubEnter: { ar: "ادخل", en: "Enter" },
+  menuBookHint: { ar: "اختار حلاقك وميعادك في ثواني", en: "Pick your barber and time in seconds" },
 } satisfies Record<string, LocalizedText>;

@@ -20,7 +20,7 @@ test("phone menu, signed out: one «دخول» that opens CUT CLUB, no «حسا�
   await page.setViewportSize(iphone);
   await page.goto("/");
   await page.locator("[data-global-mobile-nav]").getByRole("button", { name: "فتح القائمة" }).click();
-  const link = page.getByTestId("menu-account-link");
+  const link = page.getByTestId("menu-club-card");
   await expect(link).toBeVisible();
   await expect(link).toHaveText(/دخول/);
   await expect(link).toHaveAttribute("href", "/club");

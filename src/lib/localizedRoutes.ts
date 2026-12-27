@@ -29,3 +29,17 @@ export const englishCopy: Record<EnglishLandingPath, { title: string; heading: s
   "/en/services/hair-protein": { title: "Formaldehyde-Free Men’s Hair Protein in Alexandria from EGP 700 | CUT Salon", heading: "Formaldehyde-free hair protein for men in Alexandria", description: "Formaldehyde-free men’s hair protein at CUT Salon Gleem and Camp Caesar: Argan Onyx and Caviar Onyx (EGP 700 / 1,000 / 1,500), Organic (850 / 1,200 / 1,700) and hair botox EGP 900." },
   "/en/groom": { title: "Groom Preparation in Alexandria: Packages from EGP 1,300 and Home Visits | CUT Salon", heading: "Groom preparation in Alexandria", description: "Groom packages at CUT Salon Gleem and Camp Caesar: Essential EGP 1,300, Signature 1,500 and Complete 3,000. Wedding-day home visits from EGP 300. Book online." },
 };
+
+/**
+ * The same page in the visitor's language. English has its own URLs for the public pages above
+ * (home, prices, services, groom, branches); every other page (booking, CUT CLUB) keeps one URL
+ * and follows the saved language. Hash and query are kept.
+ */
+export function localizeHref(href: string, lang: "ar" | "en"): string {
+  if (lang !== "en" || !href.startsWith("/")) return href;
+  const cut = href.search(/[?#]/);
+  const path = cut === -1 ? href : href.slice(0, cut);
+  const rest = cut === -1 ? "" : href.slice(cut);
+  const english = (localizedRoutes as Record<string, string>)[path];
+  return english ? english + rest : href;
+}
