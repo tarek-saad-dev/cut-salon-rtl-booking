@@ -7,6 +7,7 @@
  * A verified, server-authorized member projection can be supplied later.
  */
 import { useEffect, useState } from "react";
+import ClubMemberBookings from "./ClubMemberBookings";
 import CutClubLogout from "./CutClubLogout";
 import MovementHistory from "./MovementHistory";
 import RewardsMarketplace from "./RewardsMarketplace";
@@ -343,6 +344,7 @@ function ProfileScreen({member}:{member:VerifiedClubMember|null}) {
         <a className="mt-5 inline-flex min-h-11 items-center text-sm font-bold text-[#e7c7ab] underline underline-offset-4" href="/">العودة لموقع CUT Salon</a>
       </div>
     </div>
+    {member && <div className="mt-4"><ClubMemberBookings /></div>}
   </>;
 }
 

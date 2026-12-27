@@ -7,6 +7,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import SiteChrome from "@/components/SiteChrome";
+import { readAccountEntry } from "@/lib/club/singleAccount";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import BrandFonts from "@/components/BrandFonts";
 import {
@@ -83,6 +84,7 @@ export default async function RootLayout({
     : "0px";
   // Set by src/proxy.ts for /en and /en/* only; every other route stays Arabic RTL.
   const english = (await headers()).get(LOCALE_HEADER) === "en";
+  const accountEntry = await readAccountEntry();
 
   return (
     <html
@@ -102,7 +104,7 @@ export default async function RootLayout({
       <body className={`${laxr.variable} antialiased`}>
         <BrandFonts />
         <GoogleAnalytics />
-        <Providers>
+        <Providers accountEntry={accountEntry}>
           <SiteChrome />
           {children}
         </Providers>

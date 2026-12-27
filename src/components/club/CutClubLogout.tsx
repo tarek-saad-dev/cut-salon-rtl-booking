@@ -2,8 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
+import { clearClient } from "@/lib/clientStorage";
+import { useAccountEntry } from "@/context/AccountEntryContext";
 export default function CutClubLogout(){
   const router=useRouter();
+  const {single}=useAccountEntry();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   return <div className="inline-flex flex-col items-start gap-1">
@@ -13,6 +16,8 @@ export default function CutClubLogout(){
       try{
         const res=await fetch("/api/club/auth/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",credentials:"same-origin",cache:"no-store"});
         if(!res.ok)throw Error("LOGOUT_RETRY_REQUIRED");
+        // One account: signing out also forgets the name and number the booking saved on this device.
+        if(single)clearClient();
         router.replace("/club");router.refresh();
       }catch{setError("تعذر إنهاء الجلسة. حاول تاني.");}
       finally{setBusy(false);}

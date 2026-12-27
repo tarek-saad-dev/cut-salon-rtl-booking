@@ -24,6 +24,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMobileNav } from "@/context/MobileNavContext";
 import { getBranchVisual } from "@/lib/booking/branch-visuals";
 import { navigationLabels } from "@/lib/i18n/navigation";
+import { CLUB_ACCOUNT_HREF, useAccountEntry } from "@/context/AccountEntryContext";
 
 const WHATSAPP_URL = "https://wa.me/201012126899";
 
@@ -177,6 +178,7 @@ export function BookFlowChrome({
   const entryScrollDone = useRef(false);
   const reduceMotion = useReducedMotion();
   const label = (key: keyof typeof navigationLabels) => navigationLabels[key][lang];
+  const { single, signedIn } = useAccountEntry();
   const barberHref = "/#barbers";
   const closeMenu = () => setMenuOpen(false);
 
@@ -539,7 +541,7 @@ export function BookFlowChrome({
                     {label("barbers")}
                   </Link>
                   <Link
-                    href="/client/loyalty"
+                    href={single ? CLUB_ACCOUNT_HREF : "/client/loyalty"}
                     onClick={closeMenu}
                     className="relative mt-4 mb-1 block overflow-hidden rounded-2xl border border-cut-burgundy/20 bg-gradient-to-br from-cut-ivory via-cut-soft-ivory to-cut-warm-paper p-4 shadow-[0_12px_32px_rgba(74,0,15,0.1)] ring-1 ring-cut-burgundy/5 transition hover:border-cut-burgundy/35 hover:shadow-[0_14px_36px_rgba(74,0,15,0.14)]"
                   >
@@ -570,14 +572,15 @@ export function BookFlowChrome({
                 <div className="mt-auto flex flex-col pt-10">
                   <div className="border-t border-cut-bronze/80" />
                   <div className="space-y-3 py-5">
-                    <Link
-                      href="/client"
+                    {!(single && signedIn) && <Link
+                      href={single ? CLUB_ACCOUNT_HREF : "/client"}
                       onClick={closeMenu}
+                      data-testid="menu-account-link"
                       className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-cut-bronze/25 bg-cut-black/35 px-4 text-[1.02rem] font-semibold text-cut-ivory transition hover:border-cut-warm-beige/40 hover:bg-cut-black/55"
                     >
                       <User className="h-4 w-4 text-cut-warm-beige" strokeWidth={1.9} />
-                      {label("account")}
-                    </Link>
+                      {label(single ? "signIn" : "account")}
+                    </Link>}
 
                     <button
                       type="button"

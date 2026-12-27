@@ -20,6 +20,13 @@ on:
       - playwright.cut-club.config.ts
       - e2e/cut-club-fun-preview.spec.ts
       - playwright.cut-club-fun.config.ts
+      - e2e/single-account.spec.ts
+      - playwright.single-account.config.ts
+      - src/components/book/BookFlowChrome.tsx
+      - src/components/ClubAccountButton.tsx
+      - src/context/AccountEntryContext.tsx
+      - src/app/client/**
+      - src/app/layout.tsx
       - .github/workflows/cut-club-responsive.yml
 
 permissions:
@@ -60,3 +67,21 @@ jobs:
           path: test-results/cut-club-fun
           retention-days: 14
           if-no-files-found: ignore
+      - name: One account (CUT CLUB) switched on, phone and desktop
+        if: always()
+        run: npx playwright test --config playwright.single-account.config.ts
+      - name: Keep the one-account screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: single-account-shots
+          path: test-results/single-account
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Print the one-account screenshots into the log (base64, for reviewers without artifact access)
+        if: always()
+        run: |
+          for f in test-results/single-account/shots/*.png; do
+            [[ -f "$f" ]] || continue
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w0 "$f"; echo; echo "SHOT-END"
+          done

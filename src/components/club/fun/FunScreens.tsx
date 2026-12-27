@@ -10,6 +10,7 @@ import { ChevronLeft, Crown, Gift, Scissors } from "lucide-react";
 import type { VerifiedClubMember } from "../CutClubExperience";
 import MovementHistory from "../MovementHistory";
 import CutClubLogout from "../CutClubLogout";
+import ClubMemberBookings from "../ClubMemberBookings";
 import Shanabo from "./Shanabo";
 import InviteCard from "./InviteCard";
 import TierPath, { type PathTier } from "./TierPath";
@@ -292,7 +293,8 @@ export function FunProfile({ member, demo }: { member: VerifiedClubMember | null
       <div className="rounded-2xl bg-[#1d1319] px-4 py-4 text-center"><span className="flex items-center justify-center gap-2 text-[30px] font-black text-[#fff6ea]"><HopCoin className="h-6 w-6 text-[#f5c451]" />{member.coins === null ? "—" : <CountUp value={member.coins} />}</span><span className="text-[13px] font-bold text-[#d8c0ad]">كوين</span></div>
       <div className="rounded-2xl bg-[#1d1319] px-4 py-4 text-center"><span className="flex items-center justify-center gap-2 text-[30px] font-black text-[#fff6ea]"><Scissors className="h-6 w-6 text-[#e8798a]" aria-hidden="true" />{member.completedVisits === null ? "—" : <CountUp value={member.completedVisits} />}</span><span className="text-[13px] font-bold text-[#d8c0ad]">زيارة</span></div>
     </Settle>}
-    <Settle order={2}><p className={sub}>بياناتك ورصيدك بيظهروا ليك انت بس بعد ما تأكد رقمك.</p></Settle>
-    {member && !demo && <Settle order={3}><CutClubLogout /></Settle>}
+    <Settle order={2}><ClubMemberBookings demo={demo} /></Settle>
+    <Settle order={3}><p className={sub}>بياناتك ورصيدك بيظهروا ليك انت بس بعد ما تأكد رقمك.</p></Settle>
+    {member && !demo && <Settle order={4}><CutClubLogout /></Settle>}
   </div>;
 }
