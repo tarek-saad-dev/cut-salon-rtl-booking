@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, useReducedMotion } from "framer-motion";
+import { useClubLanguage } from "../clubLanguage";
 import Shanabo, { type ShanaboMood } from "./Shanabo";
 
-const fmt = (n: number) => new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(n);
+
 
 /** A number that counts up from zero the first time it shows, and pops when it changes. */
 export function CountUp({ value, className = "", testId }: { value: number; className?: string; testId?: string }) {
+  const {locale} = useClubLanguage();
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(reduced ? value : 0);
   const prev = useRef<number>(reduced ? value : 0);
@@ -22,7 +24,7 @@ export function CountUp({ value, className = "", testId }: { value: number; clas
   }, [value, reduced]);
   return <motion.span key={value} dir="ltr" data-testid={testId} className={"inline-block tabular-nums " + className}
     initial={reduced ? false : { scale: 0.85 }} animate={{ scale: [0.85, 1.12, 1] }} transition={{ duration: 0.45 }}>
-    {fmt(shown)}
+    {new Intl.NumberFormat(locale, {maximumFractionDigits:2}).format(shown)}
   </motion.span>;
 }
 
@@ -87,6 +89,7 @@ export function lineOfTheDay(lines: readonly string[], seed = new Date()): strin
 export function BottomSheet({ open, title, onClose, children, testId }: {
   open: boolean; title: string; onClose: () => void; children: ReactNode; testId?: string;
 }) {
+  const {lang,dir,t,locale} = useClubLanguage();
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -98,8 +101,8 @@ export function BottomSheet({ open, title, onClose, children, testId }: {
   }, [open, onClose]);
   if (!open) return null;
   return <div className="fixed inset-0 z-[85] flex items-end justify-center [touch-action:manipulation]" data-testid={testId}>
-    <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute inset-0 bg-black/70" />
-    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={title} dir="rtl"
+    <button type="button" aria-label={t("إغلاق", "Close")} onClick={onClose} className="absolute inset-0 bg-black/70" />
+    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={title} dir={dir}
       initial={reduced ? false : { y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 34 }}
       className="relative w-full max-w-[560px] rounded-t-[28px] border-t-2 border-[#ffffff1a] bg-[#1d1319] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
       <span aria-hidden="true" className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-white/20" />

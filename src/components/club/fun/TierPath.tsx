@@ -1,4 +1,5 @@
 "use client";
+import { useClubLanguage } from "../clubLanguage";
 import { motion, useReducedMotion } from "framer-motion";
 import { Crown, Gem, LockKeyhole, Star } from "lucide-react";
 import Shanabo from "./Shanabo";
@@ -10,12 +11,13 @@ export type PathTier = Readonly<{ code: string; label: string; minGems: number }
  * Shanabo stands on the member's next stop. Visitors see the path with nothing reached.
  */
 export default function TierPath({ tiers, gems }: { tiers: readonly PathTier[]; gems: number | null }) {
+  const {lang,dir,t,locale} = useClubLanguage();
   const reduced = useReducedMotion();
   const top = Math.max(...tiers.map(t => t.minGems));
   const have = gems ?? -1;
   const stops = Array.from({ length: top + 1 }, (_, i) => ({ i, tier: tiers.find(t => t.minGems === i) ?? null }));
   const nextStop = gems === null ? -1 : Math.min(top, gems + 1);
-  return <section aria-label="طريق المستويات بالجواهر" data-testid="club-tier-path" className="relative mx-auto max-w-md overflow-hidden py-4">
+  return <section aria-label={t("طريق المستويات بالجواهر", "Gem tier path")} data-testid="club-tier-path" className="relative mx-auto max-w-md overflow-hidden py-4">
     <ol className="relative space-y-3">
       {stops.map(({ i, tier }, idx) => {
         const reached = have >= i;
@@ -32,7 +34,7 @@ export default function TierPath({ tiers, gems }: { tiers: readonly PathTier[]; 
               ? big ? "bg-[#f2c46d] text-[#3b2106] shadow-[0_6px_0_#b07d23]" : "bg-[#b98cff] text-white shadow-[0_5px_0_#7c55c4]"
               : "bg-[#3a2a31] text-[#8f7c80] shadow-[0_5px_0_#241a1f]")}
             style={{ width: size, height: size }}
-            aria-label={tier ? `${tier.label}: ${tier.minGems} جواهر${reached ? "، وصلت له" : ""}` : `${i} ${i === 1 ? "جوهرة" : "جواهر"}${reached ? "، معاك" : ""}`}>
+            aria-label={tier ? t(`${tier.label}: ${tier.minGems} جواهر${reached ? "، وصلت له" : ""}`,`${tier.label}: ${tier.minGems} gems${reached ? ", reached" : ""}`) : t(`${i} ${i === 1 ? "جوهرة" : "جواهر"}${reached ? "، معاك" : ""}`,`${i} ${i === 1 ? "gem" : "gems"}${reached ? ", earned" : ""}`)}>
             {isNext && !reduced && <motion.span aria-hidden="true" className="absolute inset-[-8px] rounded-full border-4 border-[#f2c46d]/70"
               animate={{ scale: [1, 1.12, 1], opacity: [0.9, 0.3, 0.9] }} transition={{ duration: 1.6, repeat: Infinity }} />}
             {big ? (reached ? <Crown className="h-9 w-9" aria-hidden="true" /> : <LockKeyhole className="h-8 w-8" aria-hidden="true" />)

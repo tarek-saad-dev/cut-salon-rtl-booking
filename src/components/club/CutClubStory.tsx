@@ -6,6 +6,7 @@
  * past the last story. The ring stays gold until the visitor has watched once on this device.
  * Shown only while CUT_CLUB_STORY_ENABLED is not "false" (decided on the server).
  */
+import { useClubLanguage } from "./clubLanguage";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Play, X } from "lucide-react";
@@ -28,6 +29,7 @@ export function useStoryOverlay() {
 }
 
 export function StoryOverlay({ onClose }: { onClose: () => void }) {
+  const {lang,dir,t,locale} = useClubLanguage();
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin === window.location.origin && (e.data as { type?: string } | null)?.type === "cutclub-story-close") onClose();
@@ -44,13 +46,13 @@ export function StoryOverlay({ onClose }: { onClose: () => void }) {
     };
   }, [onClose]);
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="إزاي CUT CLUB بيشتغل" data-testid="cut-club-story-overlay"
+    <div role="dialog" aria-modal="true" aria-label={t("إزاي CUT CLUB بيشتغل", "How CUT CLUB works")} data-testid="cut-club-story-overlay"
       className="fixed inset-0 z-[200] bg-black">
-      <iframe src={STORY_SRC} title="إزاي CUT CLUB بيشتغل" className="h-full w-full border-0" allow="autoplay" />
+      <iframe src={lang === "en" ? "/cut-club-story-en.html?embed=1" : STORY_SRC} title={t("إزاي CUT CLUB بيشتغل", "How CUT CLUB works")} className="h-full w-full border-0" allow="autoplay" />
       {/* A second way out for browsers where the frame can't reach the page. */}
-      <button type="button" onClick={onClose} aria-label="قفل القصة"
+      <button type="button" onClick={onClose} aria-label={t("قفل القصة", "Close story")}
         className="absolute bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 hidden h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-[#1a1016]/90 px-5 text-sm font-black text-[#fff6ea] md:inline-flex">
-        <X className="h-4 w-4" aria-hidden="true" /> قفل
+        <X className="h-4 w-4" aria-hidden="true" /> {t("قفل","Close")}
       </button>
     </div>,
     document.body,
@@ -59,12 +61,13 @@ export function StoryOverlay({ onClose }: { onClose: () => void }) {
 
 /** The ring: Shanabo-gold when not watched yet, quiet after. */
 export default function CutClubStoryRing({ variant = "club" }: { variant?: "club" | "auth" }) {
+  const {lang,dir,t,locale} = useClubLanguage();
   const { open, seen, show, close } = useStoryOverlay();
   const ring = seen ? "bg-[#5a4540]" : "bg-[conic-gradient(from_200deg,#f5c451,#e98e7a,#b36ad0,#4fbfc9,#f5c451)]";
   const auth = variant === "auth";
   return <>
     <button type="button" onClick={show} data-testid="cut-club-story-ring"
-      className={"group flex w-full items-center rounded-2xl text-right [touch-action:manipulation] " +
+      className={"group flex w-full items-center rounded-2xl text-start [touch-action:manipulation] " +
         (auth ? "mt-2 min-h-11 max-w-sm gap-2 bg-black/25 p-2 hover:bg-black/35 md:mt-6 md:gap-3 md:p-3" : "mb-5 gap-3 bg-[#1d1319] p-3 hover:bg-[#25181f]")}>
       <span className={"relative grid shrink-0 place-items-center rounded-full p-[3px] " + (auth ? "h-9 w-9 md:h-[60px] md:w-[60px]" : "h-[60px] w-[60px]")}>
         <span aria-hidden="true" className={"absolute inset-0 rounded-full " + ring + (seen ? "" : " motion-safe:animate-[spin_6s_linear_infinite]")} />
@@ -73,8 +76,8 @@ export default function CutClubStoryRing({ variant = "club" }: { variant?: "club
         </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className={"block font-black text-[#fff6ea] " + (auth ? "text-[13px] leading-5 md:text-[16px] md:leading-normal" : "text-[16px]")}>إزاي CUT CLUB بيشتغل؟</span>
-        <span className={"mt-0.5 block text-[#d8c0ad] " + (auth ? "text-[11px] leading-4 md:text-[14px] md:leading-6" : "text-[14px] leading-6")}>الكوينز والجواهر وكودك في دقيقتين</span>
+        <span className={"block font-black text-[#fff6ea] " + (auth ? "text-[13px] leading-5 md:text-[16px] md:leading-normal" : "text-[16px]")}>{t("إزاي CUT CLUB بيشتغل؟", "How does CUT CLUB work?")}</span>
+        <span className={"mt-0.5 block text-[#d8c0ad] " + (auth ? "text-[11px] leading-4 md:text-[14px] md:leading-6" : "text-[14px] leading-6")}>{t("الكوينز والجواهر وكودك في دقيقتين", "Coins, gems and your code in two minutes")}</span>
       </span>
       <span className={"grid shrink-0 place-items-center rounded-full bg-[#f5c451] text-[#2a1606] " + (auth ? "h-8 w-8 md:h-10 md:w-10" : "h-10 w-10")}>
         <Play className="h-4 w-4 translate-x-[-1px]" fill="currentColor" aria-hidden="true" />

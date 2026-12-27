@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import type { BoxResult, Catalog, MysteryBox, Reward } from "../rewardLabels";
+import { localizedClubLabel } from "../clubLanguage";
 import { gemsOf } from "../rewardLabels";
 import type { ClubReferralTree } from "@/lib/club/clubReferralTree";
 import { useClubFun } from "./ClubFunContext";
@@ -165,12 +166,13 @@ export function friendsWord(n: number): string {
   if (n <= 10) return `${ar} أصحاب`;
   return `${ar} صاحب`;
 }
-export function coinsWord(n: number): string { return `${n.toLocaleString("ar-EG")} كوين`; }
-export function gemsWordN(n: number): string {
+export function coinsWord(n: number, lang: "ar"|"en" = "ar"): string { return lang === "en" ? `${n.toLocaleString("en-GB")} ${n===1?"coin":"coins"}` : `${n.toLocaleString("ar-EG")} كوين`; }
+export function gemsWordN(n: number, lang: "ar"|"en" = "ar"): string {
+  if(lang === "en") return `${n.toLocaleString("en-GB")} ${n===1?"gem":"gems"}`;
   const ar = n.toLocaleString("ar-EG");
   return n === 1 ? "جوهرة" : n === 2 ? "جوهرتين" : n <= 10 ? `${ar} جواهر` : `${ar} جوهرة`;
 }
 /** What a tree milestone gives, in words. */
-export function milestonePrize(p: { coins: number; gems: number; titleAr: string | null }): string {
-  return [p.coins ? coinsWord(p.coins) : "", p.gems ? gemsWordN(p.gems) : "", p.titleAr ? `لقب «${p.titleAr}»` : ""].filter(Boolean).join(" و");
+export function milestonePrize(p: { coins: number; gems: number; titleAr: string | null }, lang: "ar"|"en" = "ar"): string {
+  return [p.coins ? coinsWord(p.coins,lang) : "", p.gems ? gemsWordN(p.gems,lang) : "", p.titleAr ? lang === "en" ? `title: ${localizedClubLabel(lang,p.titleAr)}` : `لقب «${p.titleAr}»` : ""].filter(Boolean).join(lang === "en" ? " and " : " و");
 }
