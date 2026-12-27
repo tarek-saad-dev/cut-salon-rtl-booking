@@ -2,7 +2,6 @@ name: Phone menu and English pages screenshots
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - src/components/MobileMenuSheet.tsx
       - src/components/GlobalMobileNav.tsx
