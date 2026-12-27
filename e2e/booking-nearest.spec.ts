@@ -104,7 +104,9 @@ for(const [width,partial,custom] of [[390,false,false],[1440,true,false],[320,fa
 }
 for(const lang of ["en","ar"] as const){
  test("barber picker and selected identity follow language "+lang,async({page})=>{
-  const employee={employeeId:901,name:"حلاق.اختبار",nameAr:"حلاق.اختبار",nameEn:"Fixture Barber",isBookableOnline:true,branches:[branches[0]],serviceIds:[902]};
+  // Exact pre-058/059/060 V2 DTO shape: branchCodes, servicesByBranch, no rank or categorySortOrder.
+  const employee={employeeId:901,name:"حلاق.اختبار",nameAr:"حلاق.اختبار",nameEn:"Fixture Barber",branchCodes:["GLEEM"],serviceIds:[902],displaySortOrder:1};
+  const legacyService={serviceId:902,name:"Hair Cut",nameAr:"حلاقة اختبار",nameEn:"Hair Cut",price:237,durationMinutes:30,categoryId:"19",categoryNameAr:"قص الشعر",categoryNameEn:"Hair Cut",sortOrder:1,bookable:true};
   const mutationPaths:string[]=[];
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(language=>localStorage.setItem("cut-salon-lang",language),lang);
@@ -116,7 +118,7 @@ for(const lang of ["en","ar"] as const){
    const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type,accept","access-control-expose-headers":"x-booking-contract-version","x-booking-contract-version":"booking-public-v1"};
    const json=(body:object)=>route.fulfill({status:200,headers,json:body});
    if(method==="OPTIONS")return route.fulfill({status:204,headers});
-   if(method==="GET"&&url.pathname==="/api/public/booking/v2/bootstrap")return json({ok:true,branches,services:[service],employees:[employee],settings:{allowSpecificBarber:true,allowNearestBarber:true,slotIntervalMinutes:15,minNoticeMinutes:0,maxBookingDaysAhead:14}});
+   if(method==="GET"&&url.pathname==="/api/public/booking/v2/bootstrap")return json({ok:true,branches,servicesByBranch:{GLEEM:[legacyService],CAMP_CAESAR:[legacyService]},employees:[employee],settingsByBranch:{GLEEM:{allowSpecificBarber:true,allowNearestBarber:true,slotIntervalMinutes:15,minNoticeMinutes:0,maxBookingDaysAhead:14}}});
    if(method==="POST"&&url.pathname==="/api/public/booking/v2/availability")return json({ok:true,days:[],slotIntervalMinutes:15,generatedAtMs:Date.now()});
    if(["POST","PUT","PATCH","DELETE"].includes(method))mutationPaths.push(method+" "+url.pathname);
    return route.abort();
