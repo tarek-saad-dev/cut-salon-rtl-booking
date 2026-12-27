@@ -9,6 +9,29 @@ import { localizeHref } from "@/lib/localizedRoutes";
 import { landingCopy } from "@/lib/i18n/landing";
 import { tx } from "@/lib/i18n/tx";
 
+function CatalogImage({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div aria-hidden="true" className="relative h-36 overflow-hidden bg-gradient-to-br from-cut-bronze/30 via-cut-warm-beige/30 to-cut-burgundy/20 sm:h-44">
+      {src && !failed && (
+        // Catalog images are decorative; the category title provides the context.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none" />
+      )}
+    </div>
+  );
+}
+
+function catalogImageUrl(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ArabicServicesSection() {
   const { lang, dir } = useLanguage();
   const t = landingCopy.services;
@@ -69,6 +92,7 @@ export default function ArabicServicesSection() {
               (service) => service.isActive && (service.nameAr || service.nameEn),
             );
             const fromPrice = active.length ? Math.min(...active.map((service) => service.price)) : null;
+            const imageUrl = active.map((service) => catalogImageUrl(service.imageUrl)).find(Boolean) ?? null;
             const dark = index === 0;
             const countLabel =
               active.length === 1
@@ -78,10 +102,12 @@ export default function ArabicServicesSection() {
             return (
               <article
                 key={category.id}
-                className={`group flex min-h-[280px] flex-col overflow-hidden border border-cut-bronze/35 p-6 md:min-h-[300px] ${
+                className={`group flex flex-col overflow-hidden border border-cut-bronze/35 ${
                   dark ? "bg-cut-wine-black text-cut-ivory lg:col-span-2" : "bg-cut-ivory"
                 }`}
               >
+                <CatalogImage key={imageUrl ?? "fallback"} src={imageUrl} />
+                <div className="flex flex-1 flex-col p-6">
                 <p
                   className={`text-xs font-bold tracking-[0.22em] ${
                     dark ? "text-cut-warm-beige" : "text-cut-burgundy"
@@ -107,13 +133,15 @@ export default function ArabicServicesSection() {
                   {fromPrice != null ? ` · ${tx(t.fromPrice, lang)} ${money(fromPrice)}` : ""}
                 </p>
                 <a
-                  href={localizeHref("/prices", lang)}
-                  className={`mt-auto inline-flex min-h-11 items-center gap-2 pt-8 text-sm font-bold ${
+                  href={localizeHref(`/prices#category-${category.id}`, lang)}
+                  aria-label={`${tx(t.explore, lang)}: ${category.name || tx(t.fallbackCategory, lang)}`}
+                  className={`mt-auto inline-flex min-h-11 items-center gap-2 pt-8 text-sm font-bold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${
                     dark ? "text-cut-warm-beige" : "text-cut-burgundy"
                   }`}
                 >
                   {tx(t.explore, lang)} <ExploreIcon className="h-4 w-4" />
                 </a>
+                </div>
               </article>
             );
           })}
@@ -129,13 +157,16 @@ export default function ArabicServicesSection() {
             </h3>
             <p className="mt-4 text-sm leading-7 text-cut-ivory/70">{tx(t.groomBody, lang)}</p>
             <a
-              href={localizeHref("/prices#groom-packages", lang)}
-              className="mt-auto inline-flex min-h-11 items-center gap-2 pt-8 font-bold text-cut-warm-beige"
+              href={localizeHref("/prices#groom", lang)}
+              className="mt-auto inline-flex min-h-11 items-center gap-2 pt-8 font-bold text-cut-warm-beige underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               {tx(t.explorePackages, lang)} <ExploreIcon className="h-4 w-4" />
             </a>
           </article>
         </div>
+        <a href={localizeHref("/prices", lang)} className="mt-8 inline-flex min-h-11 items-center gap-2 border-b border-cut-burgundy font-bold text-cut-burgundy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cut-burgundy">
+          {lang === "ar" ? "كل الخدمات والأسعار" : "All services and prices"} <ExploreIcon className="h-4 w-4" aria-hidden="true" />
+        </a>
       </div>
     </section>
   );
