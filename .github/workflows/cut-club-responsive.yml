@@ -78,3 +78,10 @@ jobs:
           path: test-results/single-account
           retention-days: 14
           if-no-files-found: ignore
+      - name: Print the one-account screenshots into the log (base64, for reviewers without artifact access)
+        if: always()
+        run: |
+          for f in test-results/single-account/shots/*.png; do
+            [[ -f "$f" ]] || continue
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w0 "$f"; echo; echo "SHOT-END"
+          done
