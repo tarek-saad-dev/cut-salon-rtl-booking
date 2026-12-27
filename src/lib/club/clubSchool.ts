@@ -1,0 +1,32 @@
+import { z } from 'zod';
+
+/** Casher's answer for the signed-in member's school or university (CUT_CLUB_SCHOOLS_ENABLED). */
+const count = z.number().int().nonnegative().safe();
+const kind = z.enum(['SCHOOL', 'UNIVERSITY']);
+const level = z.object({
+  level: count, percent: z.number().min(0).max(40), activeMembers: count, open: z.boolean(), maxPercent: z.number().min(0).max(40),
+  next: z.object({ level: count, members: count, percent: z.number().min(0).max(40), membersNeeded: count }).nullable(),
+});
+export const clubSchoolResponse = z.object({
+  ok: z.literal(true),
+  status: z.enum(['NONE', 'PENDING', 'VERIFIED', 'EXPIRED']),
+  school: z.object({ id: count, kind, name: z.string().min(1).max(120), status: z.string().max(12), level }).nullable(),
+  expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  seats: z.array(z.string().max(20)).max(120),
+  board: z.array(z.object({ id: count, name: z.string().min(1).max(120), activeMembers: count, percent: z.number().min(0).max(40), mine: z.boolean() })).max(10),
+  services: z.array(z.object({ proId: count, name: z.string().max(120) })).max(20),
+  capEgp: z.number().int().nonnegative().max(200).nullable(),
+});
+export type ClubSchool = z.infer<typeof clubSchoolResponse>;
+
+export const clubSchoolSearchResponse = z.object({
+  ok: z.literal(true),
+  schools: z.array(z.object({ id: count, kind, name: z.string().min(1).max(120), activeMembers: count, percent: z.number().min(0).max(40), open: z.boolean() })).max(25),
+});
+export type ClubSchoolSearch = z.infer<typeof clubSchoolSearchResponse>['schools'];
+
+/** What the member can send: pick a school by id, or name a new one with its kind. */
+export const clubSchoolJoinRequest = z.union([
+  z.object({ schoolId: z.number().int().positive().safe() }).strict(),
+  z.object({ name: z.string().trim().min(3).max(120), kind }).strict(),
+]);

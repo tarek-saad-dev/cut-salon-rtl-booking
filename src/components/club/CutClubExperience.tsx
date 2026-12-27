@@ -13,6 +13,7 @@ import MovementHistory from "./MovementHistory";
 import RewardsMarketplace from "./RewardsMarketplace";
 import ReferralCodePanel from "./ReferralCodePanel";
 import ReferralTreePanel from "./ReferralTreePanel";
+import SchoolStadium from "./SchoolStadium";
 import type { ReactNode } from "react";
 import { ClubFunProvider, type ClubDemo } from "./fun/ClubFunContext";
 import FunShell from "./fun/FunShell";
@@ -321,6 +322,7 @@ function ReferralsScreen() {
       <CardTitle icon={Users}>دعواتك وإحالاتك</CardTitle>
       <ReferralCodePanel />
       <ReferralTreePanel />
+      <SchoolStadium />
       <a href="/book" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#e4c1a6] underline underline-offset-4">احجز زيارتك القادمة <ArrowUpRight className="h-4 w-4" /></a>
     </div>
   </>;

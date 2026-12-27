@@ -13,6 +13,7 @@ import CutClubLogout from "../CutClubLogout";
 import ClubMemberBookings from "../ClubMemberBookings";
 import Shanabo from "./Shanabo";
 import InviteCard from "./InviteCard";
+import SchoolStadium from "../SchoolStadium";
 import TierPath, { type PathTier } from "./TierPath";
 import MysteryBoxReveal, { BoxArt, rarityOf } from "./MysteryBoxReveal";
 import Celebration from "./Celebration";
@@ -65,6 +66,7 @@ export function FunHome({ member, go }: { member: VerifiedClubMember | null; go:
   return <div className="space-y-6" data-testid="club-fun-home">
     {hello && <Settle order={0}><p className="text-[18px] font-black text-[#f3dcc6]" suppressHydrationWarning>{hello}</p></Settle>}
     <InviteCard />
+    <SchoolStadium />
     <Settle order={6}><div className="divide-y divide-white/[.07] overflow-hidden rounded-[24px] bg-[#1d1319]">
       {box
         ? <Row testId="club-home-box" onClick={() => go("rewards")} icon={<BoxArt size={52} />} label="صندوق المفاجأة"
