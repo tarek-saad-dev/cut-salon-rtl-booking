@@ -57,3 +57,35 @@ test("tiny keyboard-like viewport keeps controls reachable rather than clipping"
   await expect(submit).toBeInViewport({ratio: 1});
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("fills one copied WhatsApp code on explicit user paste without submitting it", async ({page, context}) => {
+  await page.setViewportSize({width: 390, height: 650});
+  let verified = 0;
+  await page.route("**/api/club/auth/start", route => route.fulfill({json:{ok:true,resendAfterSec:60}}));
+  await page.route("**/api/club/auth/verify", route => {
+    verified++;
+    return route.fulfill({status:400,json:{ok:false,code:"INVALID_OTP"}});
+  });
+  await page.goto("/club");
+  await page.locator("#cutclub-phone").fill("01000000000");
+  await page.getByRole("button",{name:"استمرار عبر واتساب"}).click();
+  const otp = page.locator("#cutclub-otp");
+  await expect(otp).toHaveAttribute("autocomplete", "one-time-code");
+  await expect(otp).toHaveAttribute("inputmode", "numeric");
+  const paste = page.getByRole("button",{name:"لصق الكود"});
+  await expect(paste).toBeInViewport({ratio:1});
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
+  await page.evaluate(() => navigator.clipboard.writeText("رمز التحقق الخاص بك في حسابك: *١٢٣٤٥٦*\nصالح لمدة 5 دقائق."));
+  await paste.click();
+  await expect(otp).toHaveValue("123456");
+  expect(verified).toBe(0);
+  await page.evaluate(() => navigator.clipboard.writeText("123456 and 654321"));
+  await paste.click();
+  await expect(page.getByRole("alert")).toContainText("انسخ كود التحقق");
+  await expect(otp).toHaveValue("123456");
+  expect(verified).toBe(0);
+  await otp.fill("654321");
+  await page.getByRole("button",{name:"تأكيد ودخول"}).click();
+  await expect(page.getByRole("alert")).toContainText("الكود غير صحيح");
+  expect(verified).toBe(1);
+});
