@@ -24,6 +24,8 @@ import BookingPopularServiceCard from "./BookingPopularServiceCard";
 import type { ServiceCategoryFilterId } from "./BookingServiceFilters";
 import { arabicCategoryLabel, matchesServiceQuery } from "@/lib/booking/serviceSearch";
 import BookingServiceCart from "./BookingServiceCart";
+import BookingServiceImage from "./BookingServiceImage";
+import { getServiceVisual } from "@/lib/booking/service-visuals";
 
 export const MOST_POPULAR_FILTER_ID = "most_popular";
 
@@ -439,6 +441,7 @@ export default function BookingServiceStep({
                   const open = activeCategoryId === cat.id;
                   const pickedHere = new Set(cat.services.filter((service) => selectedIds.includes(service.id)).map((service) => service.id)).size;
                   const count = new Set(cat.services.map((service) => service.id)).size;
+                  const icon = getServiceVisual({ service: cat.services[0] });
                   return (
                     <section
                       key={cat.id}
@@ -453,15 +456,16 @@ export default function BookingServiceStep({
                         aria-expanded={open}
                         aria-controls={categoryPanelId(cat.id)}
                         onClick={() => selectCategory(cat.id)}
-                        className={`relative flex min-h-[5.25rem] h-full w-full min-w-0 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)] focus-visible:ring-offset-2 sm:px-3 ${
+                        className={`relative flex min-h-[5.75rem] h-full w-full min-w-0 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--booking-accent)] focus-visible:ring-offset-2 sm:px-3 ${
                           open
                             ? "border-[var(--booking-accent)] bg-white/85 ring-1 ring-[var(--booking-accent)]/35 shadow-sm"
                             : "border-white/60 bg-white/40 hover:bg-white/70"
                         }`}
                       >
-                        <span className="flex h-4 items-center text-[var(--booking-accent)]" aria-hidden="true">
-                          {open ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
+                        <span className="mb-1 block h-7 w-7 shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
+                          <BookingServiceImage visual={{ ...icon, image: null }} alt="" fillContainer className="rounded-lg" />
                         </span>
+                        {open ? <Check className="absolute start-1 top-1 h-3 w-3 text-[var(--booking-accent)]" strokeWidth={3} aria-hidden="true" /> : null}
                         <span
                           data-category-name
                           className="block w-full break-words text-[12px] leading-tight font-bold text-[var(--booking-text)] sm:text-sm"
