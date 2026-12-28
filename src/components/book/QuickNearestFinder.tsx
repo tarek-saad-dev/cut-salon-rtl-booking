@@ -30,8 +30,9 @@ export default function QuickNearestFinder({branches,loadingBranches,preferredBr
   }
   const eligible=branches.filter(b=>!preferredBranch||b.branchCode===preferredBranch);
   if(!eligible.length){setResult({options:[],partial:true});return ()=>{live=false;};}
-  const today=todayBusinessDate() as Parameters<typeof addBusinessDays>[0];
-  const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+  const nowDate=new Date();
+  const today=todayBusinessDate(nowDate) as Parameters<typeof addBusinessDays>[0];
+  const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(nowDate);
   const [hour,minute]=time.split(":").map(Number);
   const now=Date.parse(today+"T00:00:00Z")+(hour*60+minute)*60000;
   void loadNearestCatalogs(eligible).then(contexts=>collectQuickNearestOptions(contexts,addBusinessDays(today,-1),searchNearestBranchSlots,now)).then(next=>{

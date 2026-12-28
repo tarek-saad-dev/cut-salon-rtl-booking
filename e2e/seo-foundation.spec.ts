@@ -550,7 +550,8 @@ for(const language of ["ar","en"] as const){
   await page.locator('a[href="/book?mode=nearest&quick=1"]').first().click();
   const summary=page.locator("[data-quick-summary]");
   await expect(summary).toContainText("Fixture Camp Caesar");
-  await expect(summary).toContainText("237");
+  await expect(page.locator("[data-testid=book-o2-shell]")).toHaveAttribute("dir",language==="ar"?"rtl":"ltr");
+  await expect(summary).toContainText(new Intl.NumberFormat(language==="ar"?"ar-EG":"en-EG").format(237));
   expect(planCount).toBe(0);expect(createCount).toBe(0);
   await summary.locator("[data-quick-branch]").selectOption("GLEEM");
   await expect(summary).toContainText("Fixture Gleem");
@@ -563,9 +564,10 @@ for(const language of ["ar","en"] as const){
   await details.getByRole("textbox",{name:/كود واتساب|WhatsApp code/}).fill("123456");
   await details.getByRole("button",{name:/تأكيد ومتابعة|Confirm and continue/}).click();
   const review=page.locator('[data-booking-surface="review"]');
-  await expect(review).toBeVisible();await expect(review).toContainText("260");
+  await expect(review).toBeVisible();await expect(review).toContainText(new Intl.NumberFormat(language==="ar"?"ar-EG":"en-EG").format(260));
+  await expect(review).toContainText(language==="ar"?"تم تحديث السعر أو المدة":"Price or duration updated");
   expect(planCount).toBe(1);expect(createCount).toBe(0);
-  await review.getByRole("button",{name:/تأكيد الحجز|Confirm booking/}).click();
+  await review.getByRole("button",{name:/تأكيد الحجز|Confirm booking/}).evaluate((button:HTMLButtonElement)=>{button.click();button.click();});
   await expect(page).toHaveURL(/\/book\/confirmed/);
   expect(createCount).toBe(1);expect(unhandledWrites).toEqual([]);
  });

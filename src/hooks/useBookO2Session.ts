@@ -1040,6 +1040,11 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
         mode,
         empId: mode === "specific" ? empId ?? undefined : undefined,
       });
+      if(quickNearest&&result.outcome==="success"&&!result.booking?.bookingCode?.trim()){
+        setQuickOutcomeUnknown(true);setConfirmStatus("error");
+        setConfirmError(lang==="ar"?"تعذر التأكد من رقم الحجز. راجع حجوزاتك قبل حجز جديد.":"The booking reference could not be confirmed. Check My bookings before booking again.");
+        return;
+      }
       if (result.outcome !== "success" || !result.booking) {
         const code = result.error?.code || "";
         const conflict =
@@ -1182,6 +1187,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
       setConfirmStatus("idle");
       router.push("/book/confirmed");
     } catch (err) {
+      if(quickNearest)setQuickOutcomeUnknown(true);
       setConfirmStatus("error");
       setConfirmError(err instanceof Error ? err.message : "create_failed");
     } finally {
