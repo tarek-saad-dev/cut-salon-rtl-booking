@@ -1,6 +1,6 @@
 {
-  "action": "REVIEW",
+  "action": "FIX_FINDINGS",
   "number": 211,
   "requested_by": "tarek-saad-dev",
-  "request_id": "issue-208-review-99dda793"
+  "request_id": "issue-208-fix-menu-en-99dda793"
 }
