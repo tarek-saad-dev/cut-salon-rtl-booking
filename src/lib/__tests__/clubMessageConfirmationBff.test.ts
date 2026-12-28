@@ -9,6 +9,8 @@ vi.mock("@/lib/club/serverCasher",()=>({
 import {POST as start} from "@/app/api/club/auth/message-confirmation/start/route";
 import {POST as poll} from "@/app/api/club/auth/message-confirmation/poll/route";
 import {POST as cancel} from "@/app/api/club/auth/message-confirmation/cancel/route";
+import {POST as legacyStart} from "@/app/api/club/auth/start/route";
+import {POST as legacyLogout} from "@/app/api/club/auth/logout/route";
 const origin="https://cutsaloon.com",pending="A".repeat(43),session="B".repeat(43);
 const req=(body:unknown={},cookie="",from=origin)=>new NextRequest(origin+"/api/club/auth/message-confirmation",{
   method:"POST",headers:{origin:from,"content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)
@@ -48,6 +50,18 @@ describe("message sign-in BFF browser authority",()=>{
    const result=await r.json();expect(result).toEqual({ok:true,status:"ACTIVE"});
    expect(r.headers.get("set-cookie")).toContain("__Host-cutclub_session="+session);
    expect(r.headers.get("set-cookie")).toContain("__Host-cutclub_message_pending=;");
+ });
+ it("when disabled, conventional OTP and logout never call message routes even with a stale pending cookie",async()=>{
+   vi.stubEnv("CUT_CLUB_MESSAGE_CONFIRMATION_ENABLED","false");
+   upstream.mockResolvedValueOnce({ok:true,pendingToken:pending,resendAfterSec:60});
+   const stale="__Host-cutclub_message_pending="+pending;
+   let r=await legacyStart(req({phone:"01001234567",purpose:"LOGIN"},stale));
+   expect(r.status).toBe(200);
+   expect(upstream.mock.calls).toEqual([["/auth/start",{method:"POST",body:{phone:"01001234567",purpose:"LOGIN"}}]]);
+   expect(r.headers.get("set-cookie")).toContain("__Host-cutclub_message_pending=;");
+   upstream.mockClear();r=await legacyLogout(req({},stale));
+   expect(r.status).toBe(200);expect(upstream).not.toHaveBeenCalled();
+   r=await cancel(req({},stale));expect(r.status).toBe(200);expect(upstream).not.toHaveBeenCalled();
  });
  it("cancel uses only the current pending cookie, not caller's body token",async()=>{
    upstream.mockResolvedValue({ok:true});

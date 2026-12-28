@@ -21,7 +21,7 @@ export async function POST(req:NextRequest){
   if(!originOk(req))return reply({ok:false,code:'ORIGIN_REQUIRED'},403);
   const pending=req.cookies.get(messageConfirmationCookieName())?.value;
   try {
-    if(pending&&tokenPattern.test(pending))await casherMemberRequest('/auth/message-confirmation/cancel',{method:'POST',body:{pendingToken:pending}});
+    if(configuredMessageConfirmationPhone()&&pending&&tokenPattern.test(pending))await casherMemberRequest('/auth/message-confirmation/cancel',{method:'POST',body:{pendingToken:pending}});
     const answer=reply({ok:true});
     answer.cookies.set(messageConfirmationCookieName(),'',{...cookieOptions(),maxAge:0});
     return answer;

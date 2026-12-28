@@ -39,7 +39,7 @@ export async function POST(req:NextRequest){
     answer.cookies.set(clubCookieNames.session,result.sessionToken,{...cookieOptions,maxAge:CLUB_SESSION_MAX_AGE_SECONDS});
     answer.cookies.set(CLUB_SESSION_REFRESH_MARKER,'1',{...cookieOptions,maxAge:86400});
     answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
-    answer.cookies.set(messageConfirmationCookieName(),'',{...cookieOptions,maxAge:0});
+    if(req.cookies.has(messageConfirmationCookieName()))answer.cookies.set(messageConfirmationCookieName(),'',{...cookieOptions,maxAge:0});
     return answer;
   }catch(err){return fail(err);}
 }
