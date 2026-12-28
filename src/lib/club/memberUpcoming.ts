@@ -20,9 +20,9 @@ const booking = z.object({
     snapshotSource:z.enum(["booking_detail","legacy_catalog_fallback"])}).strict()).max(100),
   totalDurationMinutes:amount,serviceSubtotal:amount,currency:z.literal("EGP"),
   priceBasis:z.enum(["BOOKING_SERVICE_SNAPSHOT","LEGACY_OR_INCOMPLETE"]),
-  // These are deliberately literal until the signed mutation contracts have passed review.
-  canCancel:z.literal(false),canReschedule:z.literal(false),
-  actionAvailability:z.object({cancel:z.literal("CONTACT_RECEPTION"),reschedule:z.literal("CONTACT_RECEPTION")}).strict()
+  // Eligibility comes only from the signed account response; an inconsistent pair is never actionable.
+  canCancel:z.boolean(),canReschedule:z.boolean(),
+  actionAvailability:z.object({cancel:z.enum(["CONTACT_RECEPTION","AVAILABLE"]),reschedule:z.enum(["CONTACT_RECEPTION","AVAILABLE"])}).strict()
 }).strict();
 export const memberUpcomingResponse = z.object({ok:z.literal(true),bookings:z.array(booking).max(25),
   meta:z.object({count:z.number().int().min(0).max(25),hasMore:z.boolean()}).strict()
@@ -49,4 +49,8 @@ export function bookingCalendarLabel(b:MemberBooking,lang:"ar"|"en"){
   const date = new Intl.DateTimeFormat(lang==="ar"?"ar-EG-u-nu-latn":"en-GB",{timeZone:"UTC",weekday:"short",day:"numeric",month:"long",year:"numeric"}).format(new Date(local.date+"T12:00:00Z"));
   const [h,m]=local.time.split(":").map(Number);
   return date+" · "+(h%12||12)+":"+String(m).padStart(2,"0")+" "+(h>=12?(lang==="ar"?"م":"PM"):(lang==="ar"?"ص":"AM"));
+}
+
+export function memberActionAvailable(booking:MemberBooking,action:"cancel"|"reschedule"){
+  return (action==="cancel"?booking.canCancel:booking.canReschedule)===true&&booking.actionAvailability[action]==="AVAILABLE";
 }

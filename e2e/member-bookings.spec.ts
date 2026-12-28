@@ -76,3 +76,91 @@ for(const lang of ["ar","en"] as const){
   expect(unexpected).toBe(0);
  });
 }
+
+for(const lang of ["ar","en"] as const){
+ test("signed booking actions require authoritative flags and explicit confirmation "+lang,async({page,context})=>{
+  const ar=lang==="ar",t=(a:string,e:string)=>ar?a:e;
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(l=>localStorage.setItem("cut-salon-lang",l),lang);
+  let records=[
+    {...fixture,canCancel:false,canReschedule:true,actionAvailability:{cancel:"AVAILABLE",reschedule:"AVAILABLE"}},
+    {...camp,canCancel:true,canReschedule:false,actionAvailability:{cancel:"AVAILABLE",reschedule:"CONTACT_RECEPTION"}},
+  ];
+  const previews:Record<string,unknown>[]=[];
+  const confirms:Record<string,unknown>[]=[];
+  const cancels:Record<string,unknown>[]=[];
+  let otherMutations=0;
+  await context.route("**/*",async route=>{
+    const req=route.request(),url=new URL(req.url());
+    const json=(body:unknown,status=200)=>route.fulfill({status,json:body});
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname==="/api/club/booking/upcoming"&&req.method()==="GET"){
+      expect(url.search).toBe("");return json({ok:true,bookings:records,meta:{count:records.length,hasMore:false}});
+    }
+    if(url.pathname==="/api/club/booking/cancel"&&req.method()==="POST"){
+      const body=req.postDataJSON() as Record<string,unknown>;cancels.push(body);
+      expect(Object.keys(body).sort()).toEqual(["code","requestId"]);expect(body.code).toBe(camp.code);expect(url.search).toBe("");
+      if(cancels.length===1)return json({ok:false,code:"ACTION_UNAVAILABLE"},503);
+      records=records.filter(b=>b.code!==camp.code);
+      return json({ok:true,cancellation:{code:camp.code,status:"cancelled",cancelledAt:"2027-01-01T12:00:00.000Z",idempotentReplay:true}});
+    }
+    if(url.pathname==="/api/club/booking/reschedule"&&req.method()==="POST"){
+      const body=req.postDataJSON() as Record<string,unknown>;expect(url.search).toBe("");
+      expect(body.code).toBe(fixture.code);
+      if(body.action==="preview"){
+        previews.push(body);expect(Object.keys(body).sort()).toEqual(["action","code","dayOffset","time","workDate"]);
+        if(previews.length===1)return json({ok:false,code:"ACTION_REQUIRES_RECEPTION"},409);
+        return json({ok:true,preview:{code:fixture.code,date:body.workDate,time:body.time,dayOffset:body.dayOffset,durationMinutes:30,offerToken:"fixture-offer-"+previews.length,expiresAtMs:Date.now()+60000}});
+      }
+      confirms.push(body);expect(Object.keys(body).sort()).toEqual(["action","code","offerToken","requestId"]);
+      if(confirms.length===1)return json({ok:false,code:"ACTION_REQUIRES_RECEPTION"},409);
+      const latest=previews.at(-1)!;
+      records=records.map(b=>b.code===fixture.code?{...b,workDate:String(latest.workDate),calendarDate:"2027-01-04",time:String(latest.time),dayOffset:Number(latest.dayOffset),startDateTime:"2027-01-03T22:15:00.000Z",endDateTime:"2027-01-03T22:45:00.000Z"}:b);
+      return json({ok:true,reschedule:{code:fixture.code,status:"confirmed",date:latest.workDate,time:latest.time,dayOffset:latest.dayOffset,idempotentReplay:false}});
+    }
+    if(url.pathname.includes("/api/")&&!["GET","HEAD"].includes(req.method())){otherMutations++;return route.abort();}
+    return ["GET","HEAD"].includes(req.method())?route.continue():route.abort();
+  });
+  await page.goto("/booking");
+  const moved=page.getByTestId("member-booking-card").filter({hasText:fixture.code});
+  const cancelled=page.getByTestId("member-booking-card").filter({hasText:camp.code});
+  await expect(moved).toBeVisible();await expect(cancelled).toBeVisible();
+  await expect(moved.getByRole("button",{name:t("إلغاء","Cancel"),exact:true})).toBeDisabled();
+  await expect(cancelled.getByRole("button",{name:t("تعديل","Reschedule"),exact:true})).toBeDisabled();
+  const enterMove=async()=>{
+    await moved.getByRole("button",{name:t("تعديل","Reschedule"),exact:true}).click();
+    await moved.getByLabel(t("يوم عمل الفرع","Salon business day")).fill("2027-01-03");
+    await moved.getByLabel(t("الوقت بتوقيت القاهرة","Time in Cairo")).fill("00:15");
+  };
+  await enterMove();
+  expect(previews).toHaveLength(0);expect(confirms).toHaveLength(0);
+  await moved.getByRole("button",{name:t("تحقق من الموعد","Check availability")}).click();
+  await expect(moved.getByRole("alert")).toBeVisible();
+  expect(confirms).toHaveLength(0);
+  await moved.getByRole("button",{name:t("تحقق من الموعد","Check availability")}).click();
+  await expect(moved.getByTestId("member-reschedule-offer")).toBeVisible();
+  expect(confirms).toHaveLength(0);
+  await moved.getByRole("button",{name:t("تأكيد الموعد الجديد","Confirm new time")}).click();
+  await expect(page.getByText(t("تعذر تنفيذ الإجراء. راجع الحجوزات المحدثة أو تواصل مع الاستقبال.","This action could not be completed. Review refreshed bookings or contact reception."))).toBeVisible();
+  await expect(moved).toBeVisible();await expect(moved).toContainText("12:30");
+  await enterMove();
+  await moved.getByRole("button",{name:t("تحقق من الموعد","Check availability")}).click();
+  await expect(moved.getByTestId("member-reschedule-offer")).toContainText("4");
+  expect(confirms).toHaveLength(1);
+  await moved.getByRole("button",{name:t("تأكيد الموعد الجديد","Confirm new time")}).click();
+  await expect(page.getByText(t("تم تأكيد الموعد الجديد من السيستم.","New time confirmed by the booking system."))).toBeVisible();
+  await expect(moved).toContainText("12:15");
+  await expect(moved).toContainText(t("حلاقة شعر","Hair Cut"));await expect(moved).toContainText("237");
+  await cancelled.getByRole("button",{name:t("إلغاء","Cancel"),exact:true}).click();
+  expect(cancels).toHaveLength(0);
+  await cancelled.getByRole("button",{name:t("تأكيد الإلغاء","Confirm cancellation"),exact:true}).click();
+  await expect(cancelled.getByRole("button",{name:t("أعد نفس الطلب","Retry same request")})).toBeVisible();
+  await expect(cancelled).toBeVisible();
+  await cancelled.getByRole("button",{name:t("أعد نفس الطلب","Retry same request")}).click();
+  await expect(page.getByText(t("تم تأكيد إلغاء الحجز من السيستم.","Cancellation confirmed by the booking system."))).toBeVisible();
+  await expect(cancelled).toHaveCount(0);await expect(moved).toHaveCount(1);
+  expect(cancels).toHaveLength(2);expect(cancels[0]).toEqual(cancels[1]);
+  expect(otherMutations).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+ });
+}
