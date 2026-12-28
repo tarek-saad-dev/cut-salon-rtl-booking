@@ -93,8 +93,8 @@ export default function BookingLookupPanel({
       try {
         if (useToken) {
           setOwnershipMode("access-token");
-          const res = await lookupBooking(code);
-          if (isMinimalOwnership(res.data)) {
+          const res = await lookupBooking(code, readOnly ? { bookingAccessToken: stored!.bookingAccessToken } : undefined);
+          if (isMinimalOwnership(res.data) || (readOnly && (res.data.ownershipLevel !== "full" || normalizeBookingCode(res.data.bookingCode) !== code))) {
             setNeedPhone(!readOnly);
             setOwnershipMode(null);
             setError(readOnly ? "يلزم رابط الحجز الأصلي على نفس الجهاز. تواصل مع الاستقبال." : "يلزم إدخال رقم الهاتف لعرض تفاصيل الحجز الكاملة");
