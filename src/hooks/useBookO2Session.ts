@@ -407,7 +407,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
 
   // Restore package handoff from sessionStorage when URL lacks packageId (refresh / back).
   useEffect(() => {
-    if (packageId) return;
+    if (quickNearest || packageId) return;
     const stored = readGroomBookHandoff();
     if (!stored?.packageId) return;
     setPackageId(stored.packageId);
@@ -419,7 +419,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     }
     if (stored.note && !notes) setNotes(stored.note);
     setGroomHydrationStatus("loading");
-  }, [packageId, addonProIds.length, serviceIds.length, notes]);
+  }, [packageId, addonProIds.length, serviceIds.length, notes,quickNearest]);
 
   // Hydrate authoritative package from Cashier packages API.
   useEffect(() => {

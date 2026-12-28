@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useBookingTranslations } from "@/hooks/useBookingTranslations";
 import { loadNearestCatalogs, searchNearestBranchSlots } from "@/lib/booking/nearest-branch-search";
@@ -59,6 +58,6 @@ export default function QuickNearestFinder({branches,loadingBranches,preferredBr
    {!result.options.length?<p className="text-sm">{ar?"مفيش ميعاد متأكد لحلاقة الشعر دلوقتي.":"No confirmed Hair Cut appointment right now."}</p>:null}
    <button type="button" className="min-h-11 underline text-sm" onClick={()=>setReload(n=>n+1)}>{ar?"إعادة البحث":"Search again"}</button>
   </>}
-  <Link href="/book" className="block min-h-11 underline text-sm">{ar?"اختار خدمة تانية / الحجز العادي":"Choose another service / regular booking"}</Link>
+  <a href="/book" className="block min-h-11 underline text-sm">{ar?"اختار خدمة تانية / الحجز العادي":"Choose another service / regular booking"}</a>
  </section>;
 }

@@ -50,6 +50,8 @@ export function quickPlanMatchesSelection(plan:BookingPlan,branchCode:string,slo
  return !!plan.planToken&&!!evidence&&codeOf(evidence.branchCode)===codeOf(branchCode)&&
    codeOf(plan.branchCode??"")===codeOf(branchCode)&&evidence.date===slot.businessDate&&
    evidence.time===slot.time&&evidence.dayOffset===slot.dayOffset&&!!item&&item.serviceId===serviceId&&item.date===evidence.date&&item.startTime===evidence.time&&
+   evidence.serviceId===serviceId&&evidence.totalPrice===plan.totalPrice&&evidence.totalDurationMinutes===plan.totalDurationMinutes&&
+   evidence.servicePrice===item.price&&evidence.serviceDurationMinutes===item.durationMinutes&&
    Number.isFinite(plan.totalPrice)&&plan.totalPrice>=0&&Number.isSafeInteger(plan.totalDurationMinutes)&&plan.totalDurationMinutes>0&&
    Number.isFinite(item.price)&&item.price>=0&&Number.isSafeInteger(item.durationMinutes)&&item.durationMinutes>0;
 }

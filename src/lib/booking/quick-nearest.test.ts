@@ -33,11 +33,12 @@ describe("quick nearest regular haircut",()=>{
  });
  it("requires exact authoritative service, branch, date and time before review; accepts changed price for explicit review",()=>{
   const slot=candidate("G","2026-12-28","11:15",0);
-  const plan:BookingPlan={plan:[{serviceId:1,serviceName:"Hair Cut",empId:2,empName:"A",date:"2026-12-28",startTime:"11:15",endTime:"11:45",durationMinutes:30,price:220,bookingCode:""}],totalDurationMinutes:30,totalPrice:220,bookingCodes:[],branchCode:"G",planToken:"fixture",appointmentEvidence:{branchCode:"G",date:"2026-12-28",time:"11:15",dayOffset:0}};
+  const plan:BookingPlan={plan:[{serviceId:1,serviceName:"Hair Cut",empId:2,empName:"A",date:"2026-12-28",startTime:"11:15",endTime:"11:45",durationMinutes:30,price:220,bookingCode:""}],totalDurationMinutes:30,totalPrice:220,bookingCodes:[],branchCode:"G",planToken:"fixture",appointmentEvidence:{branchCode:"G",date:"2026-12-28",time:"11:15",dayOffset:0,totalPrice:220,totalDurationMinutes:30,serviceId:1,servicePrice:220,serviceDurationMinutes:30}};
   expect(quickPlanMatchesSelection(plan,"G",slot,1)).toBe(true);
   expect(quickPlanMatchesSelection({...plan,branchCode:"C"},"G",slot,1)).toBe(false);
   expect(quickPlanMatchesSelection({...plan,appointmentEvidence:{...plan.appointmentEvidence!,time:"12:00"}},"G",slot,1)).toBe(false);
   expect(quickPlanMatchesSelection({...plan,appointmentEvidence:undefined},"G",slot,1)).toBe(false);
+  expect(quickPlanMatchesSelection({...plan,totalPrice:0},"G",slot,1)).toBe(false);
   expect(quickPlanMatchesSelection({...plan,appointmentEvidence:{...plan.appointmentEvidence!,dayOffset:1}},"G",slot,1)).toBe(false);
   expect(quickPlanMatchesSelection({...plan,plan:[{...plan.plan[0],serviceId:2}]},"G",slot,1)).toBe(false);
  });
