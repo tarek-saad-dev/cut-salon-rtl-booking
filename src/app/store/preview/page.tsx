@@ -23,7 +23,7 @@ export default async function StorePreviewPage({ searchParams }: { searchParams:
     : product ? <ProductPage product={product} backHref="/store/preview" cartHref={cart} cartEnabled />
     : <StoreHome products={DEMO_STORE} branchIds={[1, 3]} hrefPattern="/store/preview?p={slug}" cartHref={cart} />;
   return <div>
-    <p role="note" className="bg-cut-gold px-4 py-2 text-center text-xs font-black text-cut-black" dir="rtl">معاينة بمنتجات تجريبية. الأسعار والمخزون مش حقيقيين، والطلب مش بيتسجل.</p>
+    <p role="note" className="bg-cut-gold px-4 py-2 text-center text-xs font-black text-cut-black" dir="rtl">معاينة تجريبية: مفيش طلب حقيقي بيتسجل.</p>
     {body}
   </div>;
 }

@@ -46,7 +46,7 @@ export default function OrderStatus({ order, token, storeHref, demo }: { order: 
         ) : null}
         <section className="mt-6 rounded-2xl border border-cut-ivory/10 bg-cut-espresso p-4">
           <ul className="space-y-2">
-            {order.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span>{l.nameAr} × {l.qty}</span><span className="font-bold">{formatEgp(l.lineTotal, lang)}</span></li>)}
+            {order.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span>{l.nameAr} × {l.qty}</span><span className="shrink-0 whitespace-nowrap font-bold">{formatEgp(l.lineTotal, lang)}</span></li>)}
           </ul>
           <div className="mt-3 flex justify-between border-t border-cut-ivory/10 pt-3 text-lg font-black"><span>{ar ? "الإجمالي" : "Total"}</span><span>{formatEgp(order.grandTotal, lang)}</span></div>
           <p className="mt-2 text-sm text-cut-ivory/85">{ar ? "الدفع في الفرع وقت الاستلام." : "Pay at the branch when you collect."}</p>
