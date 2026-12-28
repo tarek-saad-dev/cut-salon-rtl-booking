@@ -1,0 +1,50 @@
+name: CUT STORE preview screenshots
+
+on:
+  pull_request:
+    paths:
+      - src/components/store/**
+      - src/app/store/**
+      - src/lib/store/**
+      - e2e/store-preview.spec.ts
+      - playwright.store-preview.config.ts
+      - .github/workflows/store-preview-shots.yml
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          CUT_STORE_PREVIEW: 'true'
+      - name: Store screenshots, phone and desktop
+        run: npx playwright test --config playwright.store-preview.config.ts
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-preview-shots
+          path: test-results/store-preview
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Put the screenshots on a throwaway branch (for review outside GitHub)
+        if: always()
+        run: |
+          set -e
+          [ -d test-results/store-preview/shots ] || exit 0
+          mkdir -p /tmp/shots && cp test-results/store-preview/shots/*.png /tmp/shots/
+          cd /tmp/shots
+          git init -q -b main
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -qm "Screenshots for ${GITHUB_HEAD_REF}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-shots/store-preview
