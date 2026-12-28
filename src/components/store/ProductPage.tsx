@@ -13,7 +13,7 @@ const HAIR: Record<string, { ar: string; en: string }> = {
   coarse: { ar: "خشن", en: "Coarse" }, short: { ar: "قصير", en: "Short" }, medium: { ar: "متوسط", en: "Medium" }, long: { ar: "طويل", en: "Long" },
 };
 
-export default function ProductPage({ product: p, backHref, cartEnabled }: { product: StoreProductDetail; backHref: string; cartEnabled: boolean }) {
+export default function ProductPage({ product: p, backHref, cartHref, cartEnabled }: { product: StoreProductDetail; backHref: string; cartHref: string; cartEnabled: boolean }) {
   const lang: Lang = useOptionalLanguage()?.lang === "en" ? "en" : "ar";
   const ar = lang === "ar";
   const [variantId, setVariantId] = useState((p.variants.find((v) => v.isDefault) ?? p.variants[0]).variantId);
@@ -34,7 +34,7 @@ export default function ProductPage({ product: p, backHref, cartEnabled }: { pro
     <main dir={ar ? "rtl" : "ltr"} className="min-h-screen bg-cut-black pb-32 font-ui text-cut-ivory">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 md:px-10">
         <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-bold text-cut-ivory hover:text-cut-gold"><Back className="h-4 w-4" />{ar ? "المتجر" : "Store"}</Link>
-        <CartBadge lang={lang} />
+        <CartBadge lang={lang} href={cartHref} />
       </div>
       <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 md:px-10">
         <div>

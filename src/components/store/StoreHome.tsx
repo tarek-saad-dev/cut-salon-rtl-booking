@@ -11,7 +11,7 @@ const IDEAS: Record<Lang, string[]> = {
   en: ["Hold without shine", "Curly cream", "Beard under 500", "Groom gift"],
 };
 
-export default function StoreHome({ products, branchIds, hrefPattern }: { products: StoreProduct[]; branchIds: number[]; hrefPattern: string }) {
+export default function StoreHome({ products, branchIds, hrefPattern, cartHref }: { products: StoreProduct[]; branchIds: number[]; hrefPattern: string; cartHref: string }) {
   const lang: Lang = useOptionalLanguage()?.lang === "en" ? "en" : "ar";
   const ar = lang === "ar";
   const [q, setQ] = useState("");
@@ -32,7 +32,7 @@ export default function StoreHome({ products, branchIds, hrefPattern }: { produc
             <h1 className="mt-3 font-display text-4xl leading-tight text-cut-ivory md:text-6xl">{ar ? "خليك بنفس اللوك كل يوم" : "Your style. Every day."}</h1>
             <p className="mt-3 max-w-xl text-base leading-7 text-cut-ivory/85">{ar ? "نفس المنتجات اللي حلاقك بيستخدمها في الصالون، واستلمها من الفرع." : "The products your barber uses in the salon, ready at the branch."}</p>
           </div>
-          <CartBadge lang={lang} />
+          <CartBadge lang={lang} href={cartHref} />
         </div>
         <div className="mx-auto mt-7 max-w-6xl">
           <label className="relative block">

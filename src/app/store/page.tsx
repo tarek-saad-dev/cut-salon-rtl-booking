@@ -15,5 +15,5 @@ export default async function StorePage() {
   if (!storeEnabled()) notFound();
   const products = await loadStoreProducts();
   if (!products) notFound();
-  return <StoreHome products={products} branchIds={[1, 3]} hrefPattern="/store/{slug}" />;
+  return <StoreHome products={products} branchIds={[1, 3]} hrefPattern="/store/{slug}" cartHref="/store/cart" />;
 }

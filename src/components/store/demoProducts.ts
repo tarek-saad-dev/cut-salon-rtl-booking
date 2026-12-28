@@ -31,3 +31,12 @@ export const DEMO_STORE: StoreProductDetail[] = [
   base({ productId: 6, slug: "lord-cool-gel", titleAr: "لورد كول جيل بعد الحلاقة", brand: "Lord", categoryKey: "shaving", fromPrice: 250, inStock: false,
     variants: [variant(61, 250, [0, 0], { isDefault: true })] }),
 ];
+
+export const DEMO_BOOKINGS = [{ code: "BK-PREV01", branchId: 1, label: "الخميس 1 يناير 2027 · 8:00 م" }];
+
+export const DEMO_ORDER = {
+  orderNumber: "CS26-00001", status: "CONFIRMED", fulfillmentType: "PICKUP_BRANCH", branchId: 1, paymentMethod: "PAY_AT_BRANCH",
+  paymentStatus: "UNPAID", subtotal: 537.5, discountTotal: 0, shippingFee: 0, grandTotal: 537.5, createdAt: "2026-12-28T20:00:00.000Z",
+  lines: [{ nameAr: "ماط كلاي 100 مل", qty: 1, unitPrice: 350, lineTotal: 350 }, { nameAr: "كريم شعر لورد للرجال 150 مللي", qty: 1, unitPrice: 187.5, lineTotal: 187.5 }],
+  history: [{ status: "PLACED", at: "2026-12-28T20:00:00.000Z" }, { status: "CONFIRMED", at: "2026-12-28T20:10:00.000Z" }],
+};

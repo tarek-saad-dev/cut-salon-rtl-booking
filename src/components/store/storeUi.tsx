@@ -81,7 +81,7 @@ export function ProductCard({ p, lang, href }: { p: StoreProduct; lang: Lang; hr
   );
 }
 
-export function CartBadge({ lang }: { lang: Lang }) {
+export function CartBadge({ lang, href }: { lang: Lang; href: string }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     const sync = () => setN(cartCount(readCart()));
@@ -91,9 +91,9 @@ export function CartBadge({ lang }: { lang: Lang }) {
     return () => { window.removeEventListener("cut-store-cart", sync); window.removeEventListener("storage", sync); };
   }, []);
   return (
-    <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-cut-ivory/20 text-cut-ivory" aria-label={lang === "ar" ? `السلة: ${n}` : `Cart: ${n}`}>
+    <Link href={href} className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-cut-ivory/20 text-cut-ivory hover:border-cut-gold" aria-label={lang === "ar" ? `السلة: ${n}` : `Cart: ${n}`}>
       <ShoppingBag className="h-5 w-5" />
       {n > 0 ? <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-cut-gold px-1 text-[11px] font-black text-cut-black">{n}</span> : null}
-    </span>
+    </Link>
   );
 }
