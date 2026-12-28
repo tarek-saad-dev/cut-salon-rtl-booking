@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, Clock, MapPin, Scissors, User, RefreshCw } from "lucide-react";
+import MemberBookingActions from "@/components/booking-management/MemberBookingActions";
 import BookingLookupPanel from "@/components/booking-management/BookingLookupPanel";
 import CutClubAuth from "@/components/club/CutClubAuth";
 import { useLanguage } from "@/context/LanguageContext";
@@ -14,7 +15,8 @@ type State = { kind:"loading"|"guest"|"link"|"error" } | { kind:"ready";data:Mem
 const panel="rounded-2xl border border-cut-burgundy/10 bg-cut-ivory p-4 shadow-sm sm:p-5";
 const button="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cut-burgundy px-5 text-sm font-bold text-cut-ivory transition hover:bg-cut-burgundy-dark";
 const secondary="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-cut-burgundy/25 px-4 text-sm font-bold text-cut-burgundy";
-function BookingCard({booking:b,lang}:{booking:MemberBooking;lang:"ar"|"en"}){
+type Notice = "cancelled"|"rescheduled"|"unavailable";
+function BookingCard({booking:b,lang,lockedBy,onLock,onRefresh}:{booking:MemberBooking;lang:"ar"|"en";lockedBy:string|null;onLock:(code:string|null)=>void;onRefresh:(notice:Notice)=>void}){
   const ar=lang==="ar";
   const branch=b.branch?.branchCode==="GLEEM"?(ar?"جليم":"Gleem"):b.branch?.branchCode==="CAMP_CAESAR"?(ar?"كامب شيزار":"Camp Caesar"):b.branch?.branchName;
   const barber=ar?(b.barber?.nameAr||b.barber?.nameEn):(b.barber?.nameEn||b.barber?.nameAr);
@@ -32,14 +34,7 @@ function BookingCard({booking:b,lang}:{booking:MemberBooking;lang:"ar"|"en"}){
       {b.priceBasis==="BOOKING_SERVICE_SNAPSHOT"&&b.totalDurationMinutes>0&&<p className="flex items-start gap-2"><Clock className="h-4 w-4 shrink-0"/>{b.totalDurationMinutes} {ar?"دقيقة":"min"}</p>}
     </div>
     <p className="mt-4 text-sm font-bold text-cut-burgundy">{b.priceBasis==="BOOKING_SERVICE_SNAPSHOT"?(ar?"قيمة الخدمات: ":"Service subtotal: ")+new Intl.NumberFormat(ar?"ar-EG-u-nu-latn":"en-GB",{maximumFractionDigits:2}).format(b.serviceSubtotal)+(ar?" جنيه":" EGP"):(ar?"أكد السعر مع الفرع":"Confirm price with reception")}</p>
-    <div className="mt-4 border-t border-cut-burgundy/10 pt-3">
-      <p className="text-xs leading-6 text-cut-black/65">{ar?"للتعديل أو الإلغاء تواصل مع الاستقبال؛ غير متاحين إلكترونيًا حاليًا.":"To reschedule or cancel, contact reception; online changes are not available yet."}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled className="rounded-lg border border-cut-black/10 px-3 py-2 text-xs text-cut-black/50">{ar?"تعديل":"Reschedule"}</button>
-        <button type="button" disabled className="rounded-lg border border-cut-black/10 px-3 py-2 text-xs text-cut-black/50">{ar?"إلغاء":"Cancel"}</button>
-        {b.branch?.phone&&/^\+?[\d\s-]{5,24}$/.test(b.branch.phone)&&<a className="inline-flex items-center rounded-lg border border-cut-burgundy/25 px-3 py-2 text-xs font-bold text-cut-burgundy" href={"tel:"+b.branch.phone.replace(/[\s-]/g,"")}>{ar?"اتصل بالفرع":"Call branch"}</a>}
-      </div>
-    </div>
+    <MemberBookingActions booking={b} lang={lang} lockedBy={lockedBy} onLock={onLock} onRefresh={onRefresh}/>
   </article>;
 }
 
@@ -53,7 +48,12 @@ function BookingPageInner(){
   const [auth,setAuth]=useState(false);
   const [attempt,setAttempt]=useState(0);
   const [state,setState]=useState<State>({kind:"loading"});
-  const refresh=()=>{setState({kind:"loading"});setAttempt(n=>n+1);};
+  const [lockedBy,setLockedBy]=useState<string|null>(null);
+  const lockedRef=useRef<string|null>(null);
+  const [notice,setNotice]=useState<Notice|null>(null);
+  const onLock=(code:string|null)=>{lockedRef.current=code;setLockedBy(code);};
+  const refresh=()=>{if(lockedRef.current!==null)return;setState({kind:"loading"});setAttempt(n=>n+1);};
+  const changed=(result:Notice)=>{onLock(null);setNotice(result);refresh();};
   useEffect(()=>{
     if(legacy||auth)return;
     const controller=new AbortController();
@@ -68,7 +68,7 @@ function BookingPageInner(){
         const parsed=memberUpcomingResponse.safeParse(data);
         setState(r.ok&&parsed.success?{kind:"ready",data:parsed.data}:{kind:"error"});
       }).catch(()=>{if(live)setState({kind:"error"});});
-    const revalidate=()=>{if(document.visibilityState==="visible"&&live){setState({kind:"loading"});setAttempt(n=>n+1);}};
+    const revalidate=()=>{if(document.visibilityState==="visible"&&live&&lockedRef.current===null){setState({kind:"loading"});setAttempt(n=>n+1);}};
     window.addEventListener("pageshow",revalidate);
     document.addEventListener("visibilitychange",revalidate);
     return ()=>{live=false;controller.abort();window.removeEventListener("pageshow",revalidate);document.removeEventListener("visibilitychange",revalidate);};
@@ -81,6 +81,7 @@ function BookingPageInner(){
           <p className="mt-2 text-sm text-cut-black/65">{ar?"تابع مواعيدك القادمة من حسابك.":"Your upcoming appointments, in one place."}</p></div>
         <Link href="/book" className={button}>{ar?"احجز ميعاد جديد":"Book now"}</Link>
       </div>
+      {notice&&<p role="status" className={panel+" mb-4 text-sm"}>{notice==="cancelled"?(ar?"تم تأكيد إلغاء الحجز من السيستم.":"Cancellation confirmed by the booking system."):notice==="rescheduled"?(ar?"تم تأكيد الموعد الجديد من السيستم.":"New time confirmed by the booking system."):(ar?"تعذر تنفيذ الإجراء. راجع الحجوزات المحدثة أو تواصل مع الاستقبال.":"This action could not be completed. Review refreshed bookings or contact reception.")}</p>}
       {legacy ? <section className={panel} aria-label={ar?"البحث بالكود":"Booking code lookup"}>
         <button type="button" className={secondary+" mb-4"} onClick={()=>{setLegacy(false);refresh();}}>{ar?"العودة إلى حجوزاتي":"Back to my bookings"}</button>
         <BookingLookupPanel initialCode={initialCode} surface="brand" readOnly/>
@@ -98,12 +99,12 @@ function BookingPageInner(){
           <button type="button" className={secondary+" mt-3"} onClick={refresh}><RefreshCw className="h-4 w-4"/>{ar?"إعادة المحاولة":"Try again"}</button></section>}
         {state.kind==="ready"&&<section aria-label={ar?"الحجوزات القادمة":"Upcoming appointments"} className="space-y-3">
           <div className="flex items-center justify-between gap-2"><h2 className="font-bold text-cut-burgundy">{ar?"الحجوزات القادمة":"Upcoming appointments"} ({state.data.meta.count})</h2>
-            <button type="button" className={secondary} onClick={refresh}><RefreshCw className="h-4 w-4"/>{ar?"تحديث":"Refresh"}</button></div>
+            <button type="button" className={secondary} disabled={lockedBy!==null} onClick={()=>{setNotice(null);refresh();}}><RefreshCw className="h-4 w-4"/>{ar?"تحديث":"Refresh"}</button></div>
           {state.data.bookings.length===0&&<p className={panel}>{ar?"مفيش حجوزات قادمة.":"You have no upcoming appointments."}</p>}
-          {sortMemberBookings(state.data.bookings).map(b=><BookingCard booking={b} lang={lang} key={b.code}/>)}
+          {sortMemberBookings(state.data.bookings).map(b=><BookingCard booking={b} lang={lang} key={b.code} lockedBy={lockedBy} onLock={onLock} onRefresh={changed}/>)}
           {state.data.meta.hasMore&&<p className="text-sm text-cut-black/65">{ar?"دي أقرب 25 حجز؛ تواصل مع الاستقبال لو محتاج باقي الحجوزات.":"Showing the next 25 appointments; contact reception for the rest."}</p>}
         </section>}
-        <div className="mt-6 border-t border-cut-burgundy/10 pt-4"><button type="button" className="min-h-11 text-sm font-semibold text-cut-burgundy underline underline-offset-4" onClick={()=>{setLegacy(true);setState({kind:"loading"});}}>{ar?"البحث بكود حجز سابق":"Look up a booking by code"}</button></div>
+        <div className="mt-6 border-t border-cut-burgundy/10 pt-4"><button type="button" className="min-h-11 text-sm font-semibold text-cut-burgundy underline underline-offset-4" disabled={lockedBy!==null} onClick={()=>{setLegacy(true);setNotice(null);setState({kind:"loading"});}}>{ar?"البحث بكود حجز سابق":"Look up a booking by code"}</button></div>
       </>}
     </div>
   </main>;
