@@ -36,7 +36,7 @@ type Tile = { key: LabelKey; href: string; icon: LucideIcon; tint: string };
 
 /** Six tiles, each a place on the site. Booking and CUT CLUB get their own big cards above them. */
 const TILES: readonly Tile[] = [
-  { key: "services", href: "/services", icon: Scissors, tint: "bg-[#3a1c24] text-[#f4b8c4]" },
+  { key: "services", href: "/#services", icon: Scissors, tint: "bg-[#3a1c24] text-[#f4b8c4]" },
   { key: "prices", href: "/prices", icon: Tag, tint: "bg-[#3b2a17] text-[#f1cd94]" },
   { key: "barbers", href: "/#barbers", icon: Users, tint: "bg-[#1f2b33] text-[#a9d3ec]" },
   { key: "branches", href: "/#branches", icon: MapPin, tint: "bg-[#1f3127] text-[#a7e0b9]" },

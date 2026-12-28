@@ -29,6 +29,7 @@ import {
   type PublicBarber,
 } from "@/lib/booking-api";
 import { getCoreServiceIdSet } from "@/lib/bookingServiceGroups";
+import { quickPlanMatchesSelection, resolveStandardHaircut } from "@/lib/booking/quick-nearest";
 import { saveBookFlowConfirmation } from "@/lib/book-flow-confirmation";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { businessDateToLocalDate, localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
@@ -130,6 +131,8 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
   );
   const [branchCode, setBranchCode] = useState<string | null>(branchParam);
   const [nearestSearch,setNearestSearch]=useState(modeParam==="nearest"&&!branchParam&&!packageIdParam&&!empIdParam);
+  const [quickNearest,setQuickNearest]=useState(searchParams.get("quick")==="1"&&modeParam==="nearest"&&!branchParam&&!packageIdParam&&!empIdParam&&!servicesParam.length&&!addonsParam.length);
+  const [quickOutcomeUnknown,setQuickOutcomeUnknown]=useState(false);
   const [nearestCatalogOverride,setNearestCatalogOverride]=useState<ServicesCatalog|null>(null);
   const [nearestSearchNotice,setNearestSearchNotice]=useState(false);
   const [empId, setEmpId] = useState<number | null>(empIdParam);
@@ -178,7 +181,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
   }, []);
 
   const clearNearestFinder=useCallback(()=>{
-    setNearestSearch(false);setNearestCatalogOverride(null);setNearestSearchNotice(false);
+    setNearestSearch(false);setNearestCatalogOverride(null);setNearestSearchNotice(false);setQuickNearest(false);setQuickOutcomeUnknown(false);
   },[]);
   const reopenNearestFinder=useCallback((showNotice=false)=>{
     setNearestSearch(true);setNearestSearchNotice(showNotice);setNearestCatalogOverride(null);
@@ -187,8 +190,8 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     setConfirmStatus("idle");setConfirmError(null);setStaleSlotNotice(null);
     stepHistoryRef.current=["intent"];
     setStep("branch");
-    router.replace(buildBookHref({mode:"nearest",serviceIds:serviceIds.length?serviceIds:undefined}));
-  },[router,serviceIds]);
+    router.replace(quickNearest?"/book?mode=nearest&quick=1":buildBookHref({mode:"nearest",serviceIds:serviceIds.length?serviceIds:undefined}));
+  },[router,serviceIds,quickNearest]);
 
   useEffect(() => {
     const onCampCaesarBook = (event: Event) => {
@@ -275,6 +278,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
   );
 
   const goBack = useCallback(() => {
+    if(quickNearest&&(confirmInFlightRef.current||quickOutcomeUnknown))return;
     const prev = stepHistoryRef.current.pop();
     if (prev) {
       if (prev === "intent") {
@@ -331,7 +335,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
       window.history.replaceState(window.history.state, "", "/book");
     }
     router.replace("/book");
-  }, [step, router, branchCode, syncUrlForStep, nearestSearch,reopenNearestFinder,clearNearestFinder]);
+  }, [step, router, branchCode, syncUrlForStep, nearestSearch,reopenNearestFinder,clearNearestFinder,quickNearest,quickOutcomeUnknown]);
 
   const catalog = useMemo(
     () => (bootstrap ? catalogFromBootstrap(bootstrap) : null),
@@ -403,7 +407,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
 
   // Restore package handoff from sessionStorage when URL lacks packageId (refresh / back).
   useEffect(() => {
-    if (packageId) return;
+    if (quickNearest || packageId) return;
     const stored = readGroomBookHandoff();
     if (!stored?.packageId) return;
     setPackageId(stored.packageId);
@@ -415,7 +419,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     }
     if (stored.note && !notes) setNotes(stored.note);
     setGroomHydrationStatus("loading");
-  }, [packageId, addonProIds.length, serviceIds.length, notes]);
+  }, [packageId, addonProIds.length, serviceIds.length, notes,quickNearest]);
 
   // Hydrate authoritative package from Cashier packages API.
   useEffect(() => {
@@ -785,15 +789,16 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     const branch=branches.find(b=>b.branchCode.toUpperCase()===slot.branchCode.toUpperCase());
     if(!branch||!ids.length||ids.length>MAX_SERVICES||new Set(ids).size!==ids.length||ids.some(id=>!Number.isSafeInteger(id)||id<=0))return;
     if(ids.some(id=>branchCatalog.services.filter(s=>s.id===id&&s.isBookableOnline===true&&Number.isFinite(s.price)&&s.price>=0&&Number.isSafeInteger(s.durationMinutes)&&s.durationMinutes>0).length!==1))return;
+    if(quickNearest&&(ids.length!==1||resolveStandardHaircut(branchCatalog.services)?.id!==ids[0]))return;
     if(slot.date!==slot.businessDate||!/^\d{4}-\d{2}-\d{2}$/.test(slot.businessDate)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time)||(slot.dayOffset!==0&&slot.dayOffset!==1))return;
     const dateMs=Date.parse(slot.businessDate+"T00:00:00Z");
     if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==slot.businessDate)return;
     setNearestCatalogOverride(branchCatalog);setNearestSearchNotice(false);
     setBranchCode(branch.branchCode);setServiceIds([...ids]);setSelectedDate(businessDateToLocalDate(slot.businessDate));
     setSelectedSlot({...slot,branchCode:branch.branchCode});setPlan(null);setConfirmStatus("idle");setConfirmError(null);setStaleSlotNotice(null);
-    router.replace(buildBookHref({mode:"nearest",branch:branch.branchCode,serviceIds:ids}));
+    router.replace(quickNearest?"/book?mode=nearest&quick=1":buildBookHref({mode:"nearest",branch:branch.branchCode,serviceIds:ids}));
     goToStep("details");
-  },[nearestSearch,packageId,mode,step,branches,router,goToStep]);
+  },[nearestSearch,packageId,mode,step,branches,router,goToStep,quickNearest]);
 
   /** One tap: same services, barber and branch as the last visit, straight to the days (batch 6). */
   const rebook = useCallback(
@@ -891,6 +896,9 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
         dayOffset: selectedSlot.dayOffset ?? 0,
         notes: notes.trim() || undefined,
       });
+      if(quickNearest&&!quickPlanMatchesSelection(res.data,String(effectiveBranchCode),selectedSlot,planServiceIds[0])){
+        reopenNearestFinder(true);return;
+      }
       if(nearestSearch&&res.data.branchCode&&res.data.branchCode.toUpperCase()!==String(effectiveBranchCode).toUpperCase()){
         reopenNearestFinder(true);return;
       }
@@ -991,13 +999,14 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     intervalMinutes,
     minNoticeMinutes,
     branchCode,
-    nearestSearch,reopenNearestFinder,
+    nearestSearch,reopenNearestFinder,quickNearest,
   ]);
 
   const confirmCreate = useCallback(async () => {
     if (confirmInFlightRef.current || bookO2WriteLock) return;
     if (!plan?.planToken) return;
     if(!validQuoteMoney(plan.totalPrice)||!validQuoteDuration(plan.totalDurationMinutes))return;
+    if(quickNearest&&(!selectedSlot||serviceIds.length!==1||!quickPlanMatchesSelection(plan,String(effectiveBranchCode||""),selectedSlot,serviceIds[0])))return;
     bookO2WriteLock = true;
     confirmInFlightRef.current = true;
     setConfirmStatus("creating");
@@ -1031,12 +1040,27 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
         mode,
         empId: mode === "specific" ? empId ?? undefined : undefined,
       });
+      if(quickNearest&&result.outcome==="success"&&!result.booking?.bookingCode?.trim()){
+        setQuickOutcomeUnknown(true);setConfirmStatus("error");
+        setConfirmError(lang==="ar"?"تعذر التأكد من رقم الحجز. راجع حجوزاتك قبل حجز جديد.":"The booking reference could not be confirmed. Check My bookings before booking again.");
+        return;
+      }
       if (result.outcome !== "success" || !result.booking) {
         const code = result.error?.code || "";
         const conflict =
           code === "SLOT_UNAVAILABLE" ||
           code === "CONFLICT" ||
           result.error?.httpStatus === 409;
+        if(quickNearest){
+          if(result.outcome==="mutation_outcome_unknown"||quickOutcomeUnknown){
+            setQuickOutcomeUnknown(true);setConfirmStatus("error");
+            setConfirmError(lang==="ar"?"مش قادرين نأكد نتيجة الحجز دلوقتي. أعد تأكيد نفس الحجز فقط أو راجع حجوزاتك.":"The booking result is uncertain. Retry this same booking only or check My bookings.");
+            return;
+          }
+          if(conflict||isRecoverablePlanAvailabilityError(code)||code==="PLAN_TOKEN_EXPIRED"||code==="PLAN_TOKEN_REQUEST_MISMATCH"){
+            reopenNearestFinder(true);return;
+          }
+        }
         if (conflict) {
           trackBookingError("create_conflict", {
             code,
@@ -1084,6 +1108,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
       }
       // The friend's code now sits on the customer at the cashier; don't send it again.
       clearInviteCode();
+      setQuickOutcomeUnknown(false);
 
       const confirmedDuration=confirmedBookingDuration(result.booking.totalDurationMinutes,plan.totalDurationMinutes);
       if (selectedDate && selectedSlot && confirmedDuration !== null) {
@@ -1162,6 +1187,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
       setConfirmStatus("idle");
       router.push("/book/confirmed");
     } catch (err) {
+      if(quickNearest)setQuickOutcomeUnknown(true);
       setConfirmStatus("error");
       setConfirmError(err instanceof Error ? err.message : "create_failed");
     } finally {
@@ -1190,7 +1216,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     bootstrap,
     lang,
     router,
-    goToStep,
+    goToStep,quickNearest,quickOutcomeUnknown,reopenNearestFinder,
   ]);
 
   const branchName =
@@ -1249,7 +1275,7 @@ export function useBookO2Session(lang: "ar" | "en" = "ar") {
     catalogLoading: bootstrapStatus === "loading" && !catalog,
     maxServices: MAX_SERVICES,
     isPhoneReady: () => normalizeEgyptianPhone(customerPhone) != null,
-    nearestSearch,nearestSearchNotice,selectNearestResult,reopenNearestFinder,chooseBranchInstead,
+    nearestSearch,nearestSearchNotice,selectNearestResult,reopenNearestFinder,chooseBranchInstead,quickNearest,quickOutcomeUnknown,
     selectIntentNearest,
     selectIntentBranch,
     selectIntentBarber,

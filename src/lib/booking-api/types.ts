@@ -281,6 +281,8 @@ export interface BookingPlan {
   planToken?: string;
   planFingerprint?: string;
   evaluatedAt?: string;
+  /** Explicit server plan-v1 appointment evidence (no request-derived fallback). */
+  appointmentEvidence?: {branchCode:string;date:string;time:string;dayOffset:0|1;totalPrice:number;totalDurationMinutes:number;serviceId:number;servicePrice:number;serviceDurationMinutes:number};
 }
 
 // ─── Create ──────────────────────────────────────────────────────────────────
