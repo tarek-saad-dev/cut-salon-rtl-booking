@@ -32,5 +32,6 @@ it('localizes the logged-out phone form without changing authentication', () => 
   expect(screen.getByRole('heading',{name:'Welcome to CUT CLUB'})).toBeInTheDocument();
   expect(screen.getByLabelText('Mobile number')).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Continue via WhatsApp'})).toBeInTheDocument();
-  expect(fetch).not.toHaveBeenCalled();
+  // Only the read of whether the WhatsApp code is paused; no sign-in request.
+  expect(fetch.mock.calls.every(([url])=>url==='/api/club/auth/mode')).toBe(true);
 });
