@@ -495,3 +495,78 @@ test("capable visitor retains optional decorative animation after load", async (
   await expect(celebration).toHaveCount(0, { timeout: 8000 });
   await expect(page.locator("[data-cut-campaign-bar]")).toBeEnabled();
 });
+
+for(const language of ["ar","en"] as const){
+ test("quick-nearest CTA shows default quote, supports branch switch and creates only after explicit review "+language,async({page})=>{
+  const fixture="https://seo-fixture.invalid";
+  const branches=[{branchCode:"GLEEM",branchName:"Fixture Gleem",timeZone:"Africa/Cairo"},{branchCode:"CAMP_CAESAR",branchName:"Fixture Camp Caesar",timeZone:"Africa/Cairo"}];
+  const service={id:902,serviceId:902,name:"Hair Cut",nameEn:"Hair Cut",nameAr:"حلاقة شعر",price:237,durationMinutes:30,isBookableOnline:true,bookable:true,categoryId:"19",categoryName:"Hair Cut"};
+  const upgrade={...service,id:903,serviceId:903,name:"Advanced Cut",nameEn:"Advanced Cut",nameAr:"قصة احترافية",price:330};
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const date=new Date(Date.parse(today+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+  let signedIn=false,planCount=0,createCount=0;const unhandledWrites:string[]=[];
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(lang=>localStorage.setItem("cut-salon-lang",lang),language);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.route("**/*",async route=>{
+   const req=route.request(),url=new URL(req.url()),method=req.method(),path=url.pathname;
+   if(url.origin===origin){
+    if(method==="POST"&&path==="/api/club/booking/quote")return route.fulfill({status:401,json:{ok:false,code:"SESSION_REQUIRED"}});
+    if(path==="/api/club/me")return route.fulfill({json:signedIn?{ok:true,phone:"01000000000",name:"Fixture Customer",linkStatus:"ACTIVE",maySpend:false}:{ok:false,code:"SESSION_REQUIRED"}});
+    if(method==="POST"&&path==="/api/club/auth/start"){expect(req.postDataJSON()).toMatchObject({phone:"01000000000",purpose:"LOGIN"});return route.fulfill({json:{ok:true}});}
+    if(method==="POST"&&path==="/api/club/auth/verify"){expect(req.postDataJSON()).toMatchObject({code:"123456"});signedIn=true;return route.fulfill({json:{ok:true,status:"ACTIVE"}});}
+    if(["GET","HEAD"].includes(method))return route.continue();
+   }
+   if(url.origin===fixture){
+    const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":req.headers()["access-control-request-headers"]||"content-type,accept","access-control-expose-headers":"x-booking-contract-version","x-booking-contract-version":"booking-public-v1"};
+    const json=(body:object)=>route.fulfill({status:200,headers,json:body});
+    if(method==="OPTIONS")return route.fulfill({status:204,headers});
+    if(method==="GET"&&path==="/api/public/booking/v2/bootstrap")return json({ok:true,branches,services:[service,upgrade],employees:[],settings:{allowSpecificBarber:true,allowNearestBarber:true,slotIntervalMinutes:15,minNoticeMinutes:0,maxBookingDaysAhead:14}});
+    if(method==="POST"&&path==="/api/public/booking/v2/availability")return json({ok:true,days:[],slotIntervalMinutes:15,generatedAtMs:Date.now()});
+    const branch=url.searchParams.get("branchCode");
+    if(method==="GET"&&path==="/api/public/booking/config")return json({ok:true,salon:{name:"CUT",timezone:"Africa/Cairo",currency:"EGP",bookingEnabled:true},settings:{allowNearestBarber:true,allowSpecificBarber:true,defaultMode:"nearest",slotIntervalMinutes:15,maxBookingDaysAhead:14,minNoticeMinutes:0}});
+    if(method==="GET"&&path==="/api/public/booking/services")return json({ok:true,categories:[{id:"19",name:"Hair Cut",nameAr:"قص الشعر",nameEn:"Hair Cut",sortOrder:10,services:[service,upgrade]}]});
+    if(method==="GET"&&["/api/public/booking/available-days","/api/public/booking/available-slots"].includes(path)){
+     expect(url.searchParams.get("serviceIds")).toBe("902");expect(url.searchParams.get("mode")).toBe("nearest");
+     if(path.endsWith("available-days"))return json({ok:true,days:[{date,available:true}]});
+     return json({ok:true,date,slots:[{time:branch==="CAMP_CAESAR"?"11:00":"12:00",dayOffset:0,available:true,durationMinutes:30}]});
+    }
+    if(method==="POST"&&path==="/api/public/booking/plan"){
+     expect(signedIn).toBe(true);planCount++;
+     expect(req.postDataJSON()).toMatchObject({branchCode:"GLEEM",date,time:"12:00",dayOffset:0,mode:"nearest",serviceIds:[902],customer:{name:"Fixture Customer",phone:"01000000000"}});
+     return json({ok:true,plan:{contractVersion:"booking-plan-v1",branch:branches[0],barber:{empId:901,nameAr:"حلاق اختبار",nameEn:"Fixture Barber"},date,time:"12:00",dayOffset:0,services:[{serviceId:902,nameAr:"حلاقة شعر",nameEn:"Hair Cut",price:260,durationMinutes:35}],totalDurationMinutes:35,total:260,planToken:"fixture_quick_plan",planFingerprint:"fixture_quick_fp"}});
+    }
+    if(method==="POST"&&path==="/api/public/booking/create"){
+     createCount++;
+     expect(req.postDataJSON()).toMatchObject({branchCode:"GLEEM",date,time:"12:00",dayOffset:0,mode:"nearest",serviceIds:[902],planToken:"fixture_quick_plan"});
+     return json({ok:true,booking:{bookingCode:"BK-QUICKFIXTURE",date,time:"12:00",branch:branches[0],barber:{empId:901,nameAr:"حلاق اختبار",nameEn:"Fixture Barber"},services:[{nameAr:"حلاقة شعر",nameEn:"Hair Cut"}],totalPrice:260,totalDurationMinutes:35}});
+    }
+   }
+   if(!["GET","HEAD","OPTIONS"].includes(method))unhandledWrites.push(method+" "+path);
+   return route.abort();
+  });
+  await page.goto(language==="ar"?"/":"/en",{waitUntil:"domcontentloaded"});
+  await expect(page.locator('a[data-book-now="true"]')).toHaveAttribute("href","/book");
+  await page.locator('a[href="/book?mode=nearest&quick=1"]').first().click();
+  const summary=page.locator("[data-quick-summary]");
+  await expect(summary).toContainText("Fixture Camp Caesar");
+  await expect(summary).toContainText("237");
+  expect(planCount).toBe(0);expect(createCount).toBe(0);
+  await summary.locator("[data-quick-branch]").selectOption("GLEEM");
+  await expect(summary).toContainText("Fixture Gleem");
+  const details=page.locator('[data-book-step="details"]');
+  await expect(details.locator("#o2-notes")).toHaveCount(0);
+  await details.locator("#o2-phone").fill("01000000000");
+  await details.locator("#o2-name").fill("Fixture Customer");
+  await details.getByRole("button",{name:/ابعت كود واتساب|Send WhatsApp code/}).click();
+  await expect(details.getByRole("textbox",{name:/كود واتساب|WhatsApp code/})).toBeVisible();
+  await details.getByRole("textbox",{name:/كود واتساب|WhatsApp code/}).fill("123456");
+  await details.getByRole("button",{name:/تأكيد ومتابعة|Confirm and continue/}).click();
+  const review=page.locator('[data-booking-surface="review"]');
+  await expect(review).toBeVisible();await expect(review).toContainText("260");
+  expect(planCount).toBe(1);expect(createCount).toBe(0);
+  await review.getByRole("button",{name:/تأكيد الحجز|Confirm booking/}).click();
+  await expect(page).toHaveURL(/\/book\/confirmed/);
+  expect(createCount).toBe(1);expect(unhandledWrites).toEqual([]);
+ });
+}

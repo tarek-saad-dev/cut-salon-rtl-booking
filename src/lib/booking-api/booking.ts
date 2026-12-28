@@ -115,6 +115,9 @@ function normalizePlanResponse(
     planToken: nested?.planToken ?? data.planToken,
     planFingerprint: nested?.planFingerprint ?? data.planFingerprint,
     evaluatedAt: nested?.evaluatedAt ?? data.evaluatedAt,
+    ...(typeof nested?.branch?.branchCode==="string"&&typeof nested.date==="string"&&typeof nested.time==="string"&&(nested.dayOffset===0||nested.dayOffset===1)?{
+      appointmentEvidence:{branchCode:nested.branch.branchCode,date:nested.date,time:nested.time,dayOffset:nested.dayOffset},
+    }:{}),
   };
 }
 

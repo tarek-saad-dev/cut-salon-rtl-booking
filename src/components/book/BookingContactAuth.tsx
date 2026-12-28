@@ -59,6 +59,8 @@ export default function BookingContactAuth(props: {
   setPhone: (v: string) => void;
   planning: boolean;
   onContinue: () => void;
+  /** Quick booking requires the existing signed-in/verified contact flow. */
+  requireVerification?: boolean;
   children?: React.ReactNode;
 }) {
   const { ar, name, phone, phoneReady, setName, setPhone, planning } = props;
@@ -110,7 +112,7 @@ export default function BookingContactAuth(props: {
       setCode(""); setMode("code");
     } catch (err) {
       const c = err instanceof Error ? err.message : "";
-      if (SKIP_CODE.has(c)) { onContinue.current(); return; }
+      if (!props.requireVerification && SKIP_CODE.has(c)) { onContinue.current(); return; }
       setError(errorsAr[c] || (ar ? "تعذر إرسال الكود. جرّب تاني." : "Could not send the code. Try again."));
     } finally { setBusy(false); }
   };
@@ -121,6 +123,7 @@ export default function BookingContactAuth(props: {
     try {
       const result = await post("/api/club/auth/verify", { code });
       const me = await readMe();
+      if (props.requireVerification && !me) throw new Error("CUT_CLUB_UNAVAILABLE");
       if (me) applyMe(me, "typed");
       setWelcome(result.status === "ACTIVE");
       setMode("signed-in");
@@ -134,7 +137,10 @@ export default function BookingContactAuth(props: {
   };
   const signOut = async () => {
     setBusy(true);
-    try { await post("/api/club/auth/logout", {}); } catch { /* the cookie stays; still let them type */ }
+    try { await post("/api/club/auth/logout", {}); } catch {
+      if(props.requireVerification){setBusy(false);setError(ar?"تعذر تسجيل الخروج. حاول مرة أخرى.":"Could not sign out. Try again.");return;}
+      /* ordinary booking preserves existing behavior */
+    }
     setBusy(false); setPhone(""); setWelcome(false); setMode("guest");
   };
 
