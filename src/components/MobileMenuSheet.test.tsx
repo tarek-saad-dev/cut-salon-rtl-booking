@@ -14,7 +14,7 @@ describe("phone menu", () => {
     expect(screen.getAllByRole("link", { name: /احجز الآن/ })).toHaveLength(1);
     expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
     expect(screen.getByTestId("menu-club-card")).toHaveAttribute("href", "/club");
-    expect(screen.getByRole("link", { name: "الخدمات" })).toHaveAttribute("href", "/services");
+    expect(screen.getByRole("link", { name: "الخدمات" })).toHaveAttribute("href", "/#services");
     expect(screen.getByRole("link", { name: "الأسعار" })).toHaveAttribute("href", "/prices");
   });
 
@@ -23,7 +23,7 @@ describe("phone menu", () => {
     render(<MobileMenuSheet open onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: "Prices" })).toHaveAttribute("href", "/en/prices");
     expect(screen.getByRole("link", { name: "Prices" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Services" })).toHaveAttribute("href", "/en/services");
+    expect(screen.getByRole("link", { name: "Services" })).toHaveAttribute("href", "/en#services");
     expect(screen.getByRole("link", { name: "Groom" })).toHaveAttribute("href", "/en/groom");
     expect(screen.getByRole("link", { name: "العربية" })).toHaveAttribute("href", "/prices");
     expect(screen.getAllByRole("link", { name: /Book Now/ })).toHaveLength(1);

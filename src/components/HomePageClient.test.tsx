@@ -15,11 +15,11 @@ vi.mock("@/components/home/DeferredUpcomingBookingsPopup", () => ({ default: () 
 vi.mock("@/components/home/NovemberProteinPromo", () => ({ default: () => null }));
 
 describe("localized homepages", () => {
-  it.each(["ar", "en"])("keeps the homepage content without service categories in %s", lang => {
+  it.each(["ar", "en"])("keeps the homepage content with service categories in %s", lang => {
     language.lang = lang;
     language.dir = lang === "ar" ? "rtl" : "ltr";
     render(<HomePageClient faqSection={<div>FAQ</div>} />);
-    expect(screen.queryByText("Service categories")).not.toBeInTheDocument();
+    expect(screen.getByText("Service categories")).toBeInTheDocument();
     for (const text of ["Hero", "Barbers", "Booking", "Benefits", "How it works", "FAQ", "Footer"]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
