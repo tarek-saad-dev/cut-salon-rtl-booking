@@ -35,6 +35,22 @@ describe('CUT CLUB frontend OTP BFF security',()=>{
     expect(response.headers.get('set-cookie')).toContain('SameSite=lax');
     expect(mocks.casher).toHaveBeenCalledWith('/auth/start',{method:'POST',body:{phone:'01557994946',purpose:'LOGIN'}});
   });
+  it('signs the number in at once when the cashier says the WhatsApp code is paused',async()=>{
+    mocks.casher.mockResolvedValueOnce({ok:true,otpSkipped:true,sessionToken:session,status:'ACTIVE',expiresInSec:1});
+    const response=await start(req('/api/club/auth/start',{phone:'01557994946',purpose:'LOGIN'}));
+    const json=await response.json();
+    expect(json).toEqual({ok:true,signedIn:true,status:'ACTIVE'});
+    expect(JSON.stringify(json)).not.toContain(session);
+    const cookie=response.headers.get('set-cookie')??'';
+    expect(cookie).toContain('cutclub_session='+session);
+    expect(cookie).toContain('HttpOnly');
+  });
+  it('refuses a paused-code answer without a valid session token',async()=>{
+    mocks.casher.mockResolvedValueOnce({ok:true,otpSkipped:true,sessionToken:'short',status:'ACTIVE'});
+    const response=await start(req('/api/club/auth/start',{phone:'01557994946',purpose:'LOGIN'}));
+    expect(response.status).toBe(503);
+    expect(response.headers.get('set-cookie')??'').not.toContain('cutclub_session=short');
+  });
   it('verifies code using cookie-bound pending capability without phone/clientId',async()=>{
     mocks.casher.mockResolvedValueOnce({ok:true,sessionToken:session,status:'ACTIVE'});
     const response=await verify(req('/api/club/auth/verify',{code:'123456'},undefined,'cutclub_pending='+pending));
