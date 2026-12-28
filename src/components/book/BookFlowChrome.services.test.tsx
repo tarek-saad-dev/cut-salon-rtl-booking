@@ -11,11 +11,11 @@ vi.mock("@/components/book/useBookCompactMode", () => ({ useBookCompactMode: () 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe("booking navigation", () => {
-  it.each(["ar", "en"] as const)("links to the localized services page in %s", lang => {
+  it.each(["ar", "en"] as const)("links to the homepage services section in %s", lang => {
     language.lang = lang;
     language.dir = lang === "ar" ? "rtl" : "ltr";
     render(<BookFlowChrome entryScroll={false}><div>Content</div></BookFlowChrome>);
     fireEvent.click(screen.getByRole("button", { name: lang === "ar" ? "فتح القائمة" : "Open menu" }));
-    expect(screen.getByRole("link", { name: lang === "ar" ? "الخدمات" : "Services" })).toHaveAttribute("href", lang === "ar" ? "/services" : "/en/services");
+    expect(screen.getByRole("link", { name: lang === "ar" ? "الخدمات" : "Services" })).toHaveAttribute("href", "/#services");
   });
 });

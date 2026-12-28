@@ -2,6 +2,7 @@
 
 import type {ReactNode} from "react";
 import HeroSection from "@/components/HeroSection";
+import ArabicServicesSection from "@/components/ArabicServicesSection";
 import BarbersSection from "@/components/BarbersSection";
 import BookingCTA from "@/components/BookingCTA";
 import BenefitsSection from "@/components/BenefitsSection";
@@ -23,6 +24,7 @@ export default function HomePageClient({campaignPromo,faqSection}:{campaignPromo
       {!campaignPromo&&<NovemberProteinPromo />}
       <HeroSection />
       {campaignPromo}
+      <ArabicServicesSection />
       <BarbersSection />
       <BookingCTA />
       <BenefitsSection />
