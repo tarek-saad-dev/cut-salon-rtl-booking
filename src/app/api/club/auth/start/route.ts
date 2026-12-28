@@ -1,5 +1,6 @@
 import { NextRequest,NextResponse } from 'next/server';
 import { clubCookieNames, casherMemberRequest,UpstreamClubError } from '@/lib/club/serverCasher';
+import { CLUB_SESSION_MAX_AGE_SECONDS, CLUB_SESSION_REFRESH_MARKER } from '@/lib/club/clubSession';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -30,6 +31,17 @@ export async function POST(req:NextRequest){
       (body.purpose!=='LOGIN'&&body.purpose!=='CUT_CLUB_SIGNUP'))
       return response({ok:false,code:'INVALID_REQUEST'},400);
     const result=await casherMemberRequest('/auth/start',{method:'POST',body:{phone:body.phone,purpose:body.purpose}}) as Record<string,unknown>;
+    // WhatsApp code paused on the cashier (CUT_CLUB_OTP_DISABLED): the number is signed in at once.
+    if(result?.ok===true && result.otpSkipped===true){
+      if(typeof result.sessionToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(result.sessionToken) ||
+        !['ACTIVE','UNLINKED','REVIEW_REQUIRED','SUSPENDED'].includes(String(result.status)))
+        return response({ok:false,code:'CUT_CLUB_UNAVAILABLE'},503);
+      const signedIn=response({ok:true,signedIn:true,status:result.status});
+      signedIn.cookies.set(clubCookieNames.session,result.sessionToken,{...cookieOptions,maxAge:CLUB_SESSION_MAX_AGE_SECONDS});
+      signedIn.cookies.set(CLUB_SESSION_REFRESH_MARKER,'1',{...cookieOptions,maxAge:86400});
+      signedIn.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
+      return signedIn;
+    }
     if(result?.ok!==true ||typeof result.pendingToken!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(result.pendingToken))
       return response({ok:false,code:'CUT_CLUB_UNAVAILABLE'},503);
     const answer=response({ok:true,resendAfterSec:typeof result.resendAfterSec==='number'?result.resendAfterSec:60});

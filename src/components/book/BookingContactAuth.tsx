@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, LogOut, MessageCircle } from "lucide-react";
+import { useClubOtpRequired } from "@/lib/club/otpMode";
 
 type Me = { ok: true; phone: string; name: string | null; linkStatus: string; maySpend: boolean };
 type Mode = "checking" | "signed-in" | "guest" | "code";
@@ -38,7 +39,7 @@ async function post(path: string, body: unknown) {
   } catch {
     throw new Error("CUT_CLUB_UNAVAILABLE");
   }
-  const data = (await r.json().catch(() => null)) as { ok?: boolean; code?: string; status?: string } | null;
+  const data = (await r.json().catch(() => null)) as { ok?: boolean; code?: string; status?: string; signedIn?: boolean } | null;
   if (!r.ok || !data?.ok) throw new Error(data?.code || "CUT_CLUB_UNAVAILABLE");
   return data;
 }
@@ -73,6 +74,7 @@ export default function BookingContactAuth(props: {
   const onContinue = useRef(props.onContinue);
   onContinue.current = props.onContinue;
   const codeInput = useRef<HTMLInputElement>(null);
+  const otpRequired = useClubOtpRequired();
 
   const nameOk = name.trim().length >= 2;
   useEffect(() => {
@@ -108,7 +110,17 @@ export default function BookingContactAuth(props: {
     if (busy || !phoneReady || !nameOk) return;
     setBusy(true); setError("");
     try {
-      await post("/api/club/auth/start", { phone, purpose: "LOGIN" });
+      const started = await post("/api/club/auth/start", { phone, purpose: "LOGIN" });
+      if (started.signedIn) {
+        // WhatsApp code paused: the number is signed in already, go on to the review.
+        const me = await readMe();
+        if (props.requireVerification && !me) throw new Error("CUT_CLUB_UNAVAILABLE");
+        if (me) applyMe(me, "typed");
+        setWelcome(started.status === "ACTIVE");
+        setMode("signed-in");
+        setContinueWhenReady(true);
+        return;
+      }
       setCode(""); setMode("code");
     } catch (err) {
       const c = err instanceof Error ? err.message : "";
@@ -228,7 +240,7 @@ export default function BookingContactAuth(props: {
       {footer(
         <button type="submit" disabled={planning || busy || !phoneReady || !nameOk} className={button}>
           {planning || busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {signedIn ? (ar ? "متابعة للمراجعة" : "Continue to review") : ar ? "ابعت كود واتساب" : "Send WhatsApp code"}
+          {signedIn || !otpRequired ? (ar ? "متابعة للمراجعة" : "Continue to review") : ar ? "ابعت كود واتساب" : "Send WhatsApp code"}
         </button>,
       )}
     </form>

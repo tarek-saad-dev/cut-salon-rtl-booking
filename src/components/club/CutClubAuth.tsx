@@ -5,6 +5,7 @@ import { useEffect,useRef,useState,type FormEvent,type ClipboardEvent } from "re
 import { useRouter } from "next/navigation";
 import CutClubStoryRing from "@/components/club/CutClubStory";
 import { ArrowLeft, CheckCircle2, ChevronRight, LoaderCircle, LockKeyhole, MessageCircle, Phone, ShieldCheck, Sparkles } from "lucide-react";
+import { useClubOtpRequired } from "@/lib/club/otpMode";
 
 type Mode="LOGIN"|"CUT_CLUB_SIGNUP";
 type Step="phone"|"otp";
@@ -35,7 +36,7 @@ const errors:Record<string,string>={
 };
 async function jsonPost(path:string,body:unknown) {
   const res=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});
-  const data=await res.json().catch(()=>({ok:false,code:"CUT_CLUB_UNAVAILABLE"})) as {ok:boolean;code?:string;status?:string;resendAfterSec?:number};
+  const data=await res.json().catch(()=>({ok:false,code:"CUT_CLUB_UNAVAILABLE"})) as {ok:boolean;code?:string;status?:string;resendAfterSec?:number;signedIn?:boolean};
   if(!res.ok||!data.ok)throw new Error(data.code||"CUT_CLUB_UNAVAILABLE");
   return data;
 }
@@ -55,6 +56,7 @@ export default function CutClubAuth({story=false,onVerified}:{story?:boolean;onV
   const [error,setError]=useState("");
   const codeInput=useRef<HTMLInputElement>(null);
   const pasteRequest=useRef(0);
+  const otpRequired=useClubOtpRequired();
   useEffect(()=>{
     if(step!=="otp")return;
     const id=window.setInterval(()=>setSeconds(n=>Math.max(0,n-1)),1000);
@@ -68,6 +70,8 @@ export default function CutClubAuth({story=false,onVerified}:{story?:boolean;onV
     pasteRequest.current++;setBusy(true);setError("");
     try{
       const result=await jsonPost("/api/club/auth/start",{phone,purpose:mode});
+      // WhatsApp code paused: the number is already signed in.
+      if(result.signedIn){if(onVerified)onVerified();else router.replace("/club");router.refresh();return;}
       setStep("otp");setCode("");setSeconds(result.resendAfterSec??60);
     }catch(e){setError(errors[e instanceof Error?e.message:""]||errors.CUT_CLUB_UNAVAILABLE);}
     finally{setBusy(false);}
@@ -130,7 +134,7 @@ export default function CutClubAuth({story=false,onVerified}:{story?:boolean;onV
         {step==="phone"?<>
           <p className="hidden text-[10px] font-bold tracking-[.2em] text-[#c4a58e] md:block" lang="en" dir="ltr">WHATSAPP VERIFICATION</p>
           <h2 className="text-[clamp(20px,2.9dvh,24px)] font-black md:mt-3 md:text-2xl">{t("أهلاً بيك في CUT CLUB", "Welcome to CUT CLUB")}</h2>
-          <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">{t("استقبل رمز الدخول من رقم CUT Salon الرسمي على واتساب.", "Receive your sign-in code from CUT Salon on WhatsApp.")}</p>
+          <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">{otpRequired?t("استقبل رمز الدخول من رقم CUT Salon الرسمي على واتساب.", "Receive your sign-in code from CUT Salon on WhatsApp."):t("اكتب رقم موبايلك وادخل على طول.", "Type your mobile number to sign in.")}</p>
           <div className="mt-[clamp(0.5rem,2dvh,1.25rem)] grid grid-cols-2 md:mt-7 gap-2 rounded-xl bg-[#2b1b23] p-1" role="group" aria-label={t("نوع العملية", "Account action")}>
             <button type="button" aria-pressed={mode==="LOGIN"} onClick={()=>setMode("LOGIN")} className={"min-h-11 rounded-lg text-sm font-bold "+(mode==="LOGIN"?"bg-[#ead3bc] text-[#31141f]":"text-[#cdb7a7]")}>{t("تسجيل الدخول", "Sign in")}</button>
             <button type="button" aria-pressed={mode==="CUT_CLUB_SIGNUP"} onClick={()=>setMode("CUT_CLUB_SIGNUP")} className={"min-h-11 rounded-lg text-sm font-bold "+(mode==="CUT_CLUB_SIGNUP"?"bg-[#ead3bc] text-[#31141f]":"text-[#cdb7a7]")}>{t("حساب جديد", "New account")}</button>
@@ -146,7 +150,7 @@ export default function CutClubAuth({story=false,onVerified}:{story?:boolean;onV
             </div>
             <button type="submit" disabled={busy||phone.trim().length<8}
               className="mt-2 flex min-h-12 w-full md:mt-6 md:min-h-13 items-center justify-center gap-2 rounded-xl bg-[#ead3bc] px-5 py-3 font-black text-[#341520] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
-              {busy?<LoaderCircle aria-hidden className="h-5 w-5 animate-spin"/>:<MessageCircle aria-hidden className="h-5 w-5"/>} {t("استمرار عبر واتساب", "Continue via WhatsApp")}
+              {busy?<LoaderCircle aria-hidden className="h-5 w-5 animate-spin"/>:<MessageCircle aria-hidden className="h-5 w-5"/>} {otpRequired?t("استمرار عبر واتساب", "Continue via WhatsApp"):t("دخول", "Sign in")}
             </button>
           </form>
         </>:<>
