@@ -50,7 +50,7 @@ for(const lang of ["ar","en"] as const){
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   expect(upcoming).toBeGreaterThan(0);
   mode="error";await page.getByRole("button",{name:ar?"تحديث":"Refresh",exact:true}).click();
-  await expect(page.getByRole("alert")).toContainText(ar?"تعذر":"could not");
+  await expect(page.locator("main").getByRole("alert")).toContainText(ar?"تعذر":"could not");
   await expect(cards).toHaveCount(0);
   mode="link";await page.getByRole("button",{name:ar?"إعادة المحاولة":"Try again"}).click();
   await expect(page.getByText(ar?"الحساب يحتاج ربط البيانات":"Account link required")).toBeVisible();
