@@ -140,7 +140,7 @@ const HeroSection = () => {
                   {tx(t.bookNow, lang)}
                 </Link>
                 <Link
-                  href="/book"
+                  href="/book?mode=nearest&quick=1"
                   aria-label={tx(t.nearestSlot, lang)}
                   prefetch={false}
                   data-booking-prefetch="true"

@@ -28,13 +28,15 @@ import { bookingQuoteChanged, quotedServiceLine, validQuoteMoney, validQuoteDura
 import { MemberPricingProvider } from "@/context/MemberPricingContext";
 import { useBranchEvents } from "@/hooks/useBranchEvents";
 import { eventLine, eventSlotBadge, slotVisitTime } from "@/lib/booking/bookingOffers";
-import { localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
+import { addBusinessDays, localDateToBusinessDate } from "@/lib/bookingV2/businessDate";
+import { QuickBranchChoice } from "@/components/book/QuickBranchChoice";
 import BookingPromoPrice from "@/components/booking/BookingPromoPrice";
 import OfferGiftLines from "@/components/booking/OfferGiftLines";
 
 // Only mount and load later-stage UI when the session actually reaches it.
 const BookingServiceSelect = lazy(() => import("@/components/BookingServiceSelect"));
 const NearestBranchFinder = lazy(() => import("@/components/book/NearestBranchFinder"));
+const QuickNearestFinder = lazy(() => import("@/components/book/QuickNearestFinder"));
 const BookingCalendar = lazy(() => import("@/components/BookingCalendar"));
 import BookingDayStrip from "@/components/book/BookingDayStrip";
 const BookingTimeSlots = lazy(() => import("@/components/BookingTimeSlots"));
@@ -55,6 +57,7 @@ export default function BookO2Client() {
   const quoteValid=!!s.plan&&validQuoteMoney(s.plan.totalPrice)&&validQuoteDuration(s.plan.totalDurationMinutes);
   const memberHints = useMemberBookingHints();
   const [branchFilter, setBranchFilter] = useState<MultiBranchFilter>("all");
+  const [quickBranch,setQuickBranch]=useState("");
   const timeSlotsRef = useRef<HTMLDivElement | null>(null);
   const reduceMotion = useReducedMotion();
   const prevStepRef = useRef<BookO2Step>(s.step);
@@ -158,9 +161,16 @@ export default function BookO2Client() {
   const goBack = () => {
     s.goBack();
   };
+  const quickBusy=s.confirmStatus==="planning"||s.confirmStatus==="creating"||s.quickOutcomeUnknown;
+  const changeQuickBranch=(code:string)=>{
+    if(quickBusy)return;
+    setQuickBranch(code);
+    if(s.step!=="branch")s.reopenNearestFinder();
+  };
+  const quickBranchChooser=s.quickNearest?<QuickBranchChoice branches={nearestBranches} value={s.branchCode??quickBranch} onChange={changeQuickBranch} disabled={quickBusy}/>:null;
 
   const chromeBack =
-    s.step === "intent"
+    s.step === "intent" || (s.quickNearest&&s.step==="branch")
       ? { href: "/" as string | undefined, onBack: undefined as (() => void) | undefined, label: ar ? "العودة للرئيسية" : "Back to home" }
       : { href: undefined, onBack: goBack, label: ar ? "رجوع" : "Back" };
 
@@ -288,7 +298,10 @@ export default function BookO2Client() {
               />
             ) : null}
 
-            {s.step === "branch" && s.nearestSearch ? (
+            {s.step === "branch" && s.nearestSearch && s.quickNearest ? (
+              <QuickNearestFinder branches={nearestBranches} loadingBranches={s.bootstrapStatus==="idle"||s.bootstrapStatus==="loading"}
+                preferredBranch={quickBranch} onBranchChange={changeQuickBranch} onSelect={s.selectNearestResult} requireExplicit={s.nearestSearchNotice}/>
+            ) : s.step === "branch" && s.nearestSearch ? (
               <NearestBranchFinder branches={nearestBranches} initialServiceIds={s.serviceIds} loadingBranches={s.bootstrapStatus==="idle"||s.bootstrapStatus==="loading"}
                 notice={s.nearestSearchNotice?(ar?"الموعد تغيّر، اختر ميعادًا متاحًا مرة أخرى.":"That time changed. Choose a new available time."):null}
                 onSelect={s.selectNearestResult} onChooseBranch={s.chooseBranchInstead}/>
@@ -516,8 +529,16 @@ export default function BookO2Client() {
                 <h2 className="hidden text-xl font-black text-cut-black md:block">
                   {ar ? "بياناتك" : "Your details"}
                 </h2>
+                {s.quickNearest&&s.selectedSlot&&s.selectedServices[0] ? <div data-quick-summary className="space-y-2 rounded-2xl border border-cut-black/10 bg-white p-4 mb-3">
+                  <p className="font-bold">{ar?"أقرب حلاق متاح":"Nearest available barber"}</p>
+                  <p>{s.branchName} · {bookingFormat.date(addBusinessDays(s.selectedSlot.businessDate||localDateToBusinessDate(s.selectedDate!),s.selectedSlot.dayOffset??0))} · {bookingFormat.time(s.selectedSlot.time)}</p>
+                  <p>{ar?"حلاقة شعر":"Hair Cut"} · {bookingFormat.duration(s.selectedServices[0].durationMinutes)} · {bookingFormat.price(s.selectedServices[0].price)}</p>
+                  <p className="text-xs text-cut-black/65">{ar?"السعر الحالي، هتراجع السعر النهائي قبل التأكيد.":"Current catalog price; review the final quote before confirming."}</p>
+                  {quickBranchChooser}
+                </div>:null}
                 <BookingContactAuth
                   ar={ar}
+                  requireVerification={s.quickNearest}
                   name={s.customerName}
                   phone={s.customerPhone}
                   phoneReady={s.isPhoneReady()}
@@ -526,7 +547,7 @@ export default function BookO2Client() {
                   planning={s.confirmStatus === "planning"}
                   onContinue={() => void s.requestPlan()}
                 >
-                  <div>
+                  {s.quickNearest?null:<div>
                     <label className="mb-1 block text-xs font-medium text-cut-black/70" htmlFor="o2-notes">
                       {ar ? "ملاحظات (اختياري)" : "Notes (optional)"}
                     </label>
@@ -537,7 +558,7 @@ export default function BookO2Client() {
                       onChange={(e) => s.setNotes(e.target.value)}
                       className="cut-input"
                     />
-                  </div>
+                  </div>}
                 </BookingContactAuth>
                 {s.confirmError ? (
                   <p className="mt-3 text-sm text-red-600" role="alert">
@@ -549,6 +570,8 @@ export default function BookO2Client() {
             ) : null}
 
             {s.step === "review" && s.plan ? (
+              <>
+              {quickBranchChooser}
               <BookingReviewStep
                 branchName={s.branchName || String(s.effectiveBranchCode || "")}
                 barberName={
@@ -593,7 +616,9 @@ export default function BookO2Client() {
                       })
                 }
                 appointmentDateLabel={
-                  s.selectedDate
+                  s.quickNearest&&s.selectedSlot?.businessDate
+                    ? bookingFormat.date(addBusinessDays(s.selectedSlot.businessDate,s.selectedSlot.dayOffset??0))
+                    : s.selectedDate
                     ? s.selectedDate.toLocaleDateString(ar ? "ar-EG" : "en-GB", {
                         weekday: "long",
                         day: "numeric",
@@ -642,14 +667,15 @@ export default function BookO2Client() {
                     <p className="text-sm text-red-600">{s.confirmError}</p>
                   ) : null}
                 </>}
-                onEditService={() => s.nearestSearch?s.reopenNearestFinder():s.setStep("services")}
-                onEditAppointment={() => s.nearestSearch?s.reopenNearestFinder():s.setStep("schedule")}
-                onEditCustomer={() => s.setStep("details")}
+                onEditService={s.quickNearest?undefined:()=>s.nearestSearch?s.reopenNearestFinder():s.setStep("services")}
+                onEditAppointment={s.quickNearest&&quickBusy?undefined:()=>s.nearestSearch?s.reopenNearestFinder(s.quickNearest):s.setStep("schedule")}
+                onEditCustomer={s.quickNearest&&quickBusy?undefined:()=>s.setStep("details")}
                 onConfirm={() => void s.confirmCreate()}
                 confirmDisabled={!quoteValid||s.confirmStatus === "creating"}
                 confirmLoading={s.confirmStatus === "creating"}
-                onBack={goBack}
+                onBack={s.quickNearest&&quickBusy?undefined:goBack}
               />
+              </>
             ) : null}
             </Suspense>
           </motion.div>
