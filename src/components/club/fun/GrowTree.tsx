@@ -4,6 +4,7 @@
  * Empty spots are glowing "+" seeds; tapping one asks the member to send their code to a friend.
  * One short line above it says what growing it wins. Nothing else.
  */
+import { useClubLanguage } from "../clubLanguage";
 import { motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import Shanabo from "./Shanabo";
@@ -66,17 +67,18 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
   friends: readonly string[]; slots: number; stage: number; line: string; onSeed: () => void; seedLabel: string;
   fresh?: number; levels?: { direct: number; level2: number }; progress?: { have: number; target: number };
 }) {
+  const {lang,dir,t,locale} = useClubLanguage();
   const reduced = useReducedMotion();
   const shown = friends.slice(0, 4);
   const empty = Math.max(0, Math.min(5 - shown.length, slots));
   const sad = friends.length === 0;
   const newOnes = Math.max(0, Math.min(fresh, shown.length));
-  const newNames = shown.slice(0, newOnes).join(" و");
-  return <section aria-label="شجرتك" data-testid="club-grow-tree" className="flex flex-col items-center text-center">
+  const newNames = shown.slice(0, newOnes).join(t(" و"," and "));
+  return <section aria-label={t("شجرتك", "Your tree")} data-testid="club-grow-tree" className="flex flex-col items-center text-center">
     {newOnes > 0 && <motion.p role="status" data-testid="club-tree-grew"
       className="mb-2 rounded-full bg-[#58cc7a] px-4 py-1.5 text-[14px] font-black text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
       initial={reduced ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 14 }}>
-      🌱 شجرتك كبرت! {newNames} {newOnes === 1 ? "دخل" : "دخلوا"} بكودك
+      🌱 {t("شجرتك كبرت!","Your tree grew!")} {newNames} {newOnes === 1 ? t("دخل", "joined") : t("دخلوا", "joined")} {t("بكودك","with your code")}
     </motion.p>}
     <motion.p className="text-[19px] font-black leading-8 text-[#ffe3b0] [text-shadow:0_2px_0_#140c11]" data-testid="club-grow-line"
       initial={reduced ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>{line}</motion.p>
@@ -86,13 +88,13 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
       <motion.div style={{ transformOrigin: "50% 92%" }} initial={reduced ? false : { scale: 0.55, y: 10, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.15 }}><Plant stage={stage} /></motion.div>
     </div>
-    <ul className={(empty > 0 ? "mt-12" : "mt-4") + " flex flex-wrap items-center justify-center gap-3"} aria-label="أصحابك في الشجرة">
+    <ul className={(empty > 0 ? "mt-12" : "mt-4") + " flex flex-wrap items-center justify-center gap-3"} aria-label={t("أصحابك في الشجرة", "Friends in your tree")}>
       {shown.map((f, i) => <motion.li key={f + i} data-testid={i < newOnes ? "club-friend-new" : "club-friend"}
         initial={reduced ? false : { scale: 0 }} animate={i < newOnes && !reduced ? { scale: [0, 1.25, 1] } : { scale: 1 }}
         transition={{ type: "spring", stiffness: 420, damping: 18, delay: i * 0.08 }}
         className={"relative grid h-14 w-14 place-items-center rounded-full text-[20px] font-black text-[#1b0f14] shadow-[0_4px_0_rgba(0,0,0,.35)]" + (i < newOnes ? " ring-4 ring-[#58cc7a] ring-offset-2 ring-offset-[#2b1720]" : "")}
-        style={{ background: HUES[i % HUES.length] }} title={f} aria-label={i < newOnes ? `${f} (جديد)` : f}>{initial(f)}
-        {i < newOnes && <span aria-hidden="true" className="absolute -top-2 rounded-full bg-[#58cc7a] px-1.5 text-[10px] font-black leading-4 text-[#0b2a15]">جديد</span>}
+        style={{ background: HUES[i % HUES.length] }} title={f} aria-label={i < newOnes ? t(`${f} (جديد)`,`${f} (new)`) : f}>{initial(f)}
+        {i < newOnes && <span aria-hidden="true" className="absolute -top-2 rounded-full bg-[#58cc7a] px-1.5 text-[10px] font-black leading-4 text-[#0b2a15]">{t("جديد", "New")}</span>}
       </motion.li>)}
       {Array.from({ length: empty }, (_, i) => <motion.li key={"seed" + i} className="relative"
         initial={reduced ? false : { scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}
@@ -102,7 +104,7 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
             className="relative block whitespace-nowrap rounded-full bg-[#58cc7a] px-3 py-1 text-[12px] font-black text-[#0b2a15] shadow-[0_3px_0_#2e9a4f]"
             initial={reduced ? false : { opacity: 0, y: 6 }} animate={reduced ? { opacity: 1 } : { opacity: 1, y: [0, -4, 0] }}
             transition={reduced ? undefined : { opacity: { delay: 0.9 }, y: { duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: 0.9 } }}>
-            دوس هنا عشان تكبر
+            {t("دوس هنا عشان تكبر","Tap here to grow")}
             <span className={"absolute -bottom-1 h-2.5 w-2.5 rotate-45 bg-[#58cc7a] " + tailEdge(shown.length, shown.length + empty)} />
           </motion.span>
         </span>}
@@ -115,15 +117,15 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
       </motion.li>)}
     </ul>
     {levels && (levels.direct > 0 || levels.level2 > 0) && <p data-testid="club-tree-levels" className="mt-3 text-[13px] font-bold text-[#e7cfb9]">
-      {levels.direct} جم بكودك{levels.level2 > 0 ? ` · ${levels.level2} جم عن طريق أصحابك` : ""}
+      {levels.direct} {t("جم بكودك","joined with your code")}{levels.level2 > 0 ? t(` · ${levels.level2} جم عن طريق أصحابك`,` · ${levels.level2} joined through your friends`) : ""}
     </p>}
     {progress && progress.target > 0 && <div className="mt-2 w-full max-w-[260px]" data-testid="club-tree-progress"
-      role="progressbar" aria-valuemin={0} aria-valuemax={progress.target} aria-valuenow={Math.min(progress.have, progress.target)} aria-label="لحد الجايزة الجاية">
+      role="progressbar" aria-valuemin={0} aria-valuemax={progress.target} aria-valuenow={Math.min(progress.have, progress.target)} aria-label={t("لحد الجايزة الجاية", "Towards your next reward")}>
       <div className="h-2.5 overflow-hidden rounded-full bg-black/30">
         <motion.div className="h-full rounded-full bg-[#58cc7a]" initial={reduced ? false : { width: 0 }}
           animate={{ width: `${Math.min(100, Math.round((progress.have / progress.target) * 100))}%` }} transition={{ duration: 0.9, ease: "easeOut", delay: 0.4 }} />
       </div>
-      <p className="mt-1 text-[12px] text-[#e7cfb9] tabular-nums">{Math.min(progress.have, progress.target)} من {progress.target}</p>
+      <p className="mt-1 text-[12px] text-[#e7cfb9] tabular-nums">{Math.min(progress.have, progress.target)} {t("من","of")} {progress.target}</p>
     </div>}
   </section>;
 }

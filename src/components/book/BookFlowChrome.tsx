@@ -531,7 +531,7 @@ export function BookFlowChrome({
                   >
                     {label("booking")}
                   </button>
-                  <Link href="/#services" onClick={closeMenu} className={navItemClass}>
+                  <Link href={ar ? "/#services" : "/en#services"} onClick={closeMenu} className={navItemClass}>
                     {label("services")}
                   </Link>
                   <Link href="/prices" onClick={closeMenu} className={navItemClass}>

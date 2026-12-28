@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does CUT CLUB work? | CUT Salon</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Lalezar&family=Anton&family=Playfair+Display:ital,wght@1,800&display=swap">
+<style>
+:root{--hl:rgba(246,235,217,.075);--rl:rgba(246,235,217,.07);--rl2:rgba(246,235,217,.045);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .085 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");color-scheme:dark;--bg:#140F0C;--ink:#FFF3E6;--soft:#E2CFBC;--gold:#E7AE45;--gold2:#F7CF74;--teal:#4FBFC9;--teal2:#9BE8EE;--line:#43342b;--card:rgba(46,35,29,.86);--cream:#FBF2E6;--rose:#E98E7A}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b0807;color:var(--ink);font:17px/1.6 Cairo,Tahoma,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h2{font-family:Lalezar,Cairo,Tahoma,sans-serif;font-weight:400;margin:0;line-height:1.12;font-size:clamp(30px,8.6vw,44px);max-width:14ch;color:#F6EBD9;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+p{margin:0}
+#app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden;background:var(--bg)}
+#bars{position:absolute;z-index:5;top:0;inset-inline:0;display:flex;gap:4px;padding:max(10px,env(safe-area-inset-top)) 10px 0}
+#bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,243,230,.28);overflow:hidden}
+#bars i b{display:block;height:100%;width:0;background:var(--ink);border-radius:3px}
+#brand{position:absolute;z-index:5;top:calc(max(10px,env(safe-area-inset-top)) + 14px);left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;direction:ltr;pointer-events:none}
+#brand .logo{font:400 25px/1 Anton,Impact,sans-serif;letter-spacing:1px;color:#D9B27A}
+#brand .def{font:italic 800 12.5px/1.05 "Playfair Display",Georgia,serif;color:#D9B27A;text-align:left}
+#close{display:none;pointer-events:auto;width:38px;height:38px;border-radius:50%;border:0;background:rgba(14,10,8,.6);color:#FFF3E6;font:700 20px/38px Cairo,Tahoma,sans-serif;text-align:center;padding:0;cursor:pointer}
+.embed #close{display:block}.embed #brand .def{display:none}
+#pause{font-size:12px;color:var(--soft);opacity:0;transition:opacity .2s}
+#app.paused #pause{opacity:1}
+.story{position:absolute;inset:0;display:grid;grid-template-areas:"c" "a" "f";grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);padding-top:calc(max(10px,env(safe-area-inset-top)) + 62px);visibility:hidden;background:var(--g)}
+.story::before,.story::after{content:"";position:absolute;inset:0;pointer-events:none}
+.story::before{background-image:linear-gradient(to right,transparent calc(25% - 1px),var(--hl) 0 25%,transparent 0),linear-gradient(to right,transparent calc(50% - 1px),var(--hl) 0 50%,transparent 0),linear-gradient(to right,transparent calc(75% - 1px),var(--hl) 0 75%,transparent 0),linear-gradient(to bottom,transparent calc(33% - 1px),var(--hl) 0 33%,transparent 0),linear-gradient(to bottom,transparent calc(67% - 1px),var(--hl) 0 67%,transparent 0),var(--grain)}
+.story::after{background:radial-gradient(130% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.story>*{position:relative;z-index:1}
+.story.on{visibility:visible;z-index:2}
+.story.out{visibility:visible;z-index:1}
+.story.on.in{animation:swipeIn .45s cubic-bezier(.3,.7,.2,1) both}
+.story.on.inB{animation:swipeInB .45s cubic-bezier(.3,.7,.2,1) both}
+@keyframes swipeIn{from{transform:translateX(-30%);opacity:.2}}
+@keyframes swipeInB{from{transform:translateX(30%);opacity:.2}}
+.story.out{animation:fadeOut .45s ease both}
+@keyframes fadeOut{to{opacity:0;transform:scale(.94)}}
+.art{grid-area:a;position:relative;display:grid;place-items:center;padding:6px 0 4px;overflow:hidden}
+.art svg{position:absolute;left:0;top:6px;width:100%;height:calc(100% - 10px);display:block;overflow:visible}
+.cap{grid-area:c;position:relative;padding:6px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.cap .lead{max-width:32ch}
+.foot{grid-area:f;display:flex;flex-direction:column;align-items:center;gap:8px;padding:2px 16px max(20px,env(safe-area-inset-bottom));min-height:28px;text-align:center}
+.foot .lead{font-size:14px}
+.lead{font-size:clamp(15.5px,4.1vw,17.5px);color:rgba(246,235,217,.82);line-height:1.65}
+.lead b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:440px}
+.chip{background:rgba(20,14,11,.55);border:1px solid rgba(246,235,217,.16);border-radius:999px;padding:3px 11px;font-size:13.5px;white-space:nowrap}
+.chip b{color:var(--gold2)}
+.chip.g b{color:var(--teal2)}
+.chip.lit{animation:lit 6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes lit{0%,100%{border-color:rgba(246,235,217,.16);background:rgba(20,14,11,.55)}8%,22%{border-color:var(--gold);background:rgba(231,174,69,.22)}}
+.gold-t{color:var(--gold2)}.gem-t{color:var(--teal2)}
+.hint{position:absolute;top:50%;inset-inline:0;display:flex;justify-content:space-between;padding:0 6px;font-size:34px;line-height:1;color:rgba(246,235,217,.45);pointer-events:none}
+.hint span{padding:8px}
+.on .hint{animation:hint 4s ease both}
+@keyframes hint{0%{opacity:0}15%,60%{opacity:1}100%{opacity:0}}
+
+.hud{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;background:rgba(14,10,8,.78);border:1px solid rgba(246,235,217,.22);border-radius:18px;padding:7px 14px;font-size:14px;color:#F6EBD9}
+.hud .who{font-weight:800;color:rgba(246,235,217,.8)}
+.hud .cn{display:flex;align-items:center;gap:5px}
+.hud .cn b{font:400 22px/1 Lalezar,Cairo,sans-serif;color:#FFF3E6;min-width:1.4em;text-align:center}
+.hud .delta{font-weight:800;color:#F7CF74;background:rgba(231,174,69,.16);border-radius:999px;padding:1px 10px}
+.ic{display:inline-block;width:16px;height:16px;flex:none}
+.ic.c{border-radius:50%;background:#F7CF74;box-shadow:inset 0 0 0 2px #B07A1E}
+.ic.g{background:#7FE0E8;clip-path:polygon(20% 0,80% 0,100% 32%,50% 100%,0 32%)}
+.on .hud.bump .delta{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;max-width:440px}
+.tbl.one{grid-template-columns:minmax(0,1fr);max-width:360px}
+.tbl .r{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(14,10,8,.78);border:1px solid rgba(246,235,217,.14);border-radius:11px;padding:5px 10px;font-size:13px;line-height:1.35;color:#F6EBD9;text-align:start}
+.tbl .r.free{border-color:rgba(127,224,232,.45)}
+.tbl .k{min-width:0}
+.tbl .v{display:flex;align-items:center;gap:3px;font-weight:800;white-space:nowrap;color:#FFF3E6;flex:none}
+.tbl .v em{font-style:normal;color:#F7CF74;font-size:12px}
+.tbl .ic{width:13px;height:13px}
+.tbl .r.lit{animation:lit2 6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes lit2{0%,100%{border-color:rgba(246,235,217,.14)}8%,22%{border-color:#E7AE45;background:rgba(231,174,69,.2)}}
+.podium{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.podium .ptitle{font-size:13.5px;color:rgba(246,235,217,.85);font-weight:600}
+.podium .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end;width:100%}
+.podium .st{height:var(--h);border-radius:12px 12px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#1B1411;box-shadow:inset 0 3px 0 rgba(255,255,255,.25)}
+.podium .st b{font:400 24px/1 Lalezar,Cairo,sans-serif}
+.podium .st .nm2{font-size:11.5px;font-weight:800}
+.podium .br{background:linear-gradient(#CF9466,#9C6236)}
+.podium .si{background:linear-gradient(#E9ECEF,#AEB4BA)}
+.podium .go{background:linear-gradient(#F7CF74,#C98F2A)}
+.podium .vi{background:#0E0A08;color:#F7CF74;border:2px solid #E7AE45}
+.on .podium .st{animation:grow2 .6s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 100%}
+.on .podium .st:nth-child(1){animation-delay:2.3s}.on .podium .st:nth-child(2){animation-delay:2.45s}.on .podium .st:nth-child(3){animation-delay:2.6s}.on .podium .st:nth-child(4){animation-delay:2.75s}
+@keyframes grow2{from{transform:scaleY(.1);opacity:0}}
+/* text entrance */
+.w{display:inline-block}
+.on .w{animation:wIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0ms) + var(--k,0)*50ms)}
+@keyframes wIn{from{opacity:0;transform:translateY(.45em) scale(.92)}}
+.on .rise{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+
+/* svg motion (plain rules are the finished look) */
+.on .pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms);transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{opacity:0;transform:scale(.2)}}
+.on .bob{animation:bob 2.8s ease-in-out infinite;animation-delay:var(--d,0ms);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-1.5deg)}}
+.on .eye{animation:blink 4.2s infinite;animation-delay:var(--d,0ms);transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.on .wave{animation:wave 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes wave{50%{transform:rotate(-18deg)}}
+.on .flow{stroke-dasharray:4 10;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.on .pulse{animation:pulse 1.8s ease-in-out infinite;animation-delay:var(--d,0ms);transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{opacity:.35;transform:scale(1.18)}}
+.on .spin{animation:spin 14s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.on .tw{animation:tw 1.8s ease-in-out infinite;animation-delay:var(--d,0ms);transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+.on .shake{animation:shake 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes shake{0%,8%,30%,100%{transform:rotate(0)}12%,20%{transform:rotate(-7deg)}16%,24%{transform:rotate(7deg)}}
+.on .lid{animation:lid 3.2s cubic-bezier(.3,1.4,.5,1) infinite;transform-box:fill-box;transform-origin:0% 100%}
+@keyframes lid{0%,30%{transform:none}40%,85%{transform:translate(-8px,-26px) rotate(-30deg)}95%,100%{transform:none}}
+.on .prize{animation:prize 3.2s cubic-bezier(.3,1.5,.5,1) infinite}
+@keyframes prize{0%,32%{opacity:0;transform:translateY(40px) scale(.4)}45%,85%{opacity:1;transform:translateY(0) scale(1)}95%,100%{opacity:0;transform:translateY(-10px)}}
+.on .float{animation:float 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes float{50%{transform:translateY(-6px)}}
+.on .stamp{animation:stamp 4s ease infinite;transform-box:fill-box;transform-origin:center}
+@keyframes stamp{0%,15%{opacity:0;transform:scale(2.2) rotate(-14deg)}25%,90%{opacity:1;transform:scale(1) rotate(-14deg)}100%{opacity:0;transform:scale(1) rotate(-14deg)}}
+.nd .nb,.md .mdb{transform-box:fill-box;transform-origin:center}
+.on .nd.in .nb{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.nd .p5{opacity:0}
+.on .nd.on5 .p5{animation:p5 1.3s ease-out both;transform-box:fill-box}
+@keyframes p5{0%{opacity:0;transform:translateY(4px)}25%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.md .mdc{fill:#2a201a;stroke:#5a4a3e;transition:fill .3s}.md .mdt{fill:#8d7c6f}.md .mdr{opacity:.45;transition:opacity .3s}
+.md.got .mdc{fill:#E7AE45;stroke:#F7CF74}.md.got .mdt{fill:#1B1411}.md.got .mdr{opacity:1}
+.on .md.got .mdb{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.on .bump{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:center}
+svg text{font-family:Cairo,Tahoma,sans-serif}
+.nm{font-size:15px;font-weight:800;fill:var(--ink)}
+@media(max-height:680px){.story{padding-top:calc(max(8px,env(safe-area-inset-top)) + 54px)}#brand .logo{font-size:21px}.cap{gap:4px}.lead{font-size:15px}.chip{font-size:12.5px;padding:2px 9px}}
+@media(min-height:860px){.cap{padding-top:18px}.foot{padding-bottom:max(32px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" aria-roledescription="Stories">
+ <div id="bars" aria-hidden="true"></div>
+ <div id="brand" aria-hidden="true"><button id="close" type="button" aria-label="Close">✕</button><span class="def">Define<br>The Cut</span><span id="pause">Paused</span><span class="logo">-CUT-</span></div>
+ <main id="stories"></main>
+</div>
+<script>
+{
+// ---------- drawing helpers ----------
+let uid=0;
+const id=p=>p+'-'+(++uid);
+const SH=`<g class="bob"><path d="M70 300 Q200 230 330 300 L360 460 L40 460 Z" fill="#E7AE45"/><path d="M150 300 L200 360 L250 300 Z" fill="#FBF2E6"/><circle cx="62" cy="230" r="26" fill="#E2B086"/><circle cx="338" cy="230" r="26" fill="#E2B086"/><circle cx="200" cy="220" r="140" fill="#F1C49B"/><path d="M66 190 Q60 60 190 40 Q300 20 330 90 Q350 60 300 10 Q380 40 340 170 Q300 110 220 120 Q150 125 110 175 Q90 200 66 190 Z" fill="#2A1D16"/><path d="M120 178 Q150 160 178 176" stroke="#2A1D16" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M222 176 Q250 160 280 178" stroke="#2A1D16" stroke-width="12" fill="none" stroke-linecap="round"/><g class="eye"><ellipse cx="152" cy="212" rx="16" ry="20" fill="#2A1D16"/><circle cx="158" cy="205" r="6" fill="#FBF2E6"/></g><g class="eye"><ellipse cx="248" cy="212" rx="16" ry="20" fill="#2A1D16"/><circle cx="254" cy="205" r="6" fill="#FBF2E6"/></g><circle cx="118" cy="262" r="20" fill="#E98E7A" opacity=".55"/><circle cx="282" cy="262" r="20" fill="#E98E7A" opacity=".55"/><path d="M200 262 Q170 246 140 262 Q112 278 92 262 Q100 296 140 290 Q178 284 200 272 Q222 284 260 290 Q300 296 308 262 Q288 278 260 262 Q230 246 200 262 Z" fill="#2A1D16"/><path d="M168 304 Q200 330 232 304" stroke="#2A1D16" stroke-width="10" fill="none" stroke-linecap="round"/></g>`;
+const shanabo=(x,y,s,d=0)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="pop" style="--d:${d}ms"><g transform="translate(-200 -460)">${SH}</g></g></g>`;
+
+const HAIR={
+ quiff:c=>`<path d="M-28 -36 Q-32 -70 -4 -74 Q20 -84 32 -66 Q38 -52 28 -38 Q22 -56 2 -56 Q-18 -56 -28 -36 Z" fill="${c}"/>`,
+ fade:c=>`<path d="M-27 -36 Q-29 -66 0 -66 Q29 -66 27 -36 Q22 -54 0 -55 Q-22 -54 -27 -36 Z" fill="${c}"/><path d="M-27 -36 Q-27 -24 -25 -20 L-23 -36 Z M27 -36 Q27 -24 25 -20 L23 -36 Z" fill="${c}" opacity=".55"/>`,
+ curly:c=>`<g fill="${c}">${[[-22,-50],[-12,-60],[0,-64],[12,-60],[22,-50],[-26,-40],[26,-40],[-6,-56],[6,-56]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10"/>`).join('')}</g>`,
+ buzz:c=>`<path d="M-26 -38 Q-26 -63 0 -63 Q26 -63 26 -38 Q20 -52 0 -53 Q-20 -52 -26 -38 Z" fill="${c}" opacity=".85"/>`,
+ long:c=>`<path d="M-30 -30 Q-34 -70 0 -70 Q34 -70 30 -30 L30 4 Q22 -10 22 -40 Q10 -54 -6 -52 Q-22 -50 -22 -40 Q-22 -10 -30 4 Z" fill="${c}"/>`,
+};
+const BEARD={
+ full:c=>`<path d="M-26 -34 Q-24 0 0 2 Q24 0 26 -34 Q22 -14 0 -14 Q-22 -14 -26 -34 Z" fill="${c}"/><path d="M-10 -22 Q0 -27 10 -22" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ stubble:c=>`<path d="M-24 -30 Q-20 -4 0 -2 Q20 -4 24 -30 Q18 -14 0 -13 Q-18 -14 -24 -30 Z" fill="${c}" opacity=".35"/>`,
+ mus:c=>`<path d="M-12 -21 Q0 -28 12 -21 Q6 -17 0 -20 Q-6 -17 -12 -21 Z" fill="${c}"/>`,
+ none:()=>'',
+};
+function person(o,x,y,s=1,d=0){
+ const skin=o.skin,hair=o.hairC||'#2A1D16';
+ const arm=o.wave?`<g class="wave"><path d="M34 40 Q50 20 54 -6" stroke="${o.shirt}" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="55" cy="-10" r="9" fill="${skin}"/></g>`:'';
+ const phone=o.phone?`<g transform="translate(-44 18) rotate(-12)"><rect x="-10" y="-18" width="22" height="38" rx="4" fill="#0E0A08"/><rect x="-7" y="-14" width="16" height="28" rx="2" fill="${o.phone}"/></g><circle cx="-40" cy="38" r="8" fill="${skin}"/>`:'';
+ return `<g transform="translate(${x} ${y}) scale(${s})"><g class="pop" style="--d:${d}ms"><g class="bob" style="--d:${d%900}ms">
+ <ellipse cx="0" cy="74" rx="44" ry="7" fill="rgba(0,0,0,.35)"/>
+ <path d="M-46 72 Q-48 20 -14 14 L14 14 Q48 20 46 72 Z" fill="${o.shirt}"/>
+ <path d="M-46 72 Q-48 40 -30 26 L-26 72 Z" fill="rgba(0,0,0,.18)"/>
+ <path d="M-13 14 L0 30 L13 14" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="3"/>
+ <rect x="-9" y="-8" width="18" height="24" rx="6" fill="${skin}"/>
+ <path d="M-9 4 L9 4 L9 12 Q0 16 -9 12 Z" fill="rgba(0,0,0,.15)"/>
+ <ellipse cx="-27" cy="-34" rx="6" ry="8" fill="${skin}"/><ellipse cx="27" cy="-34" rx="6" ry="8" fill="${skin}"/>
+ <circle cx="0" cy="-36" r="27" fill="${skin}"/>
+ <path d="M-20 -52 Q0 -64 20 -52" stroke="rgba(255,255,255,.18)" stroke-width="5" fill="none" stroke-linecap="round"/>
+ ${HAIR[o.hair](hair)}
+ ${BEARD[o.beard||'none'](hair)}
+ <g class="eye" style="--d:${d}ms"><ellipse cx="-9.5" cy="-38" rx="3.3" ry="4.2" fill="#1B1411"/><ellipse cx="9.5" cy="-38" rx="3.3" ry="4.2" fill="#1B1411"/></g>
+ <path d="M-15 -47 Q-9 -50 -4 -47 M4 -47 Q9 -50 15 -47" stroke="${hair}" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <path d="M-2 -33 Q0 -28 2 -33" stroke="rgba(0,0,0,.25)" stroke-width="2" fill="none"/>
+ <path d="M-8 -23 Q0 -16 8 -23" stroke="#5a2a1e" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <circle cx="-17" cy="-26" r="5" fill="#E98E7A" opacity=".35"/><circle cx="17" cy="-26" r="5" fill="#E98E7A" opacity=".35"/>
+ ${arm}${phone}
+ </g>${o.name?`<text y="100" text-anchor="middle" class="nm">${o.name}</text>`:''}</g></g>`;
+}
+const P={
+ karim:{skin:'#E0AC7E',hair:'quiff',beard:'full',shirt:'#E7AE45',name:'Karim'},
+ ahmed:{skin:'#C68B5E',hair:'fade',beard:'stubble',shirt:'#4FBFC9',name:'Ahmed',hairC:'#160f0c'},
+ omar:{skin:'#F1C49B',hair:'curly',beard:'none',shirt:'#E98E7A',name:'Omar',hairC:'#3b2516'},
+ mostafa:{skin:'#D9A273',hair:'buzz',beard:'full',shirt:'#8f6bd1',name:'Mostafa',hairC:'#2a1d16'},
+ sara:{skin:'#EBB98F',hair:'long',beard:'none',shirt:'#6fbf73',name:'',hairC:'#4a2a18'},
+};
+const coin=(r=12)=>`<g><circle r="${r}" fill="#B07A1E"/><circle r="${r*.82}" fill="#F7CF74"/><circle r="${r*.82}" fill="none" stroke="#D99A2B" stroke-width="${r*.12}"/><text y="${r*.36}" text-anchor="middle" font-size="${r*1.05}" font-weight="800" fill="#7A4E0E">C</text></g>`;
+const gem=(r=12)=>`<g><path d="M${-r} ${-r*.35} L${-r*.5} ${-r} L${r*.5} ${-r} L${r} ${-r*.35} L0 ${r} Z" fill="#1F7F89"/><path d="M${-r} ${-r*.35} L${r} ${-r*.35} L0 ${r} Z" fill="#7FE0E8"/><path d="M${-r*.5} ${-r} L0 ${-r*.35} L${r*.5} ${-r} Z" fill="#D6FBFD"/></g>`;
+const tag=(t,fill='#FBF2E6',ink='#2A1D16',w=0)=>{const W=w||t.length*9+26;return `<g><rect x="${-W/2}" y="-15" width="${W}" height="30" rx="15" fill="${fill}"/><text y="6" text-anchor="middle" font-size="15" font-weight="800" fill="${ink}">${t}</text></g>`};
+const glowDot=(c,r=22)=>`<circle r="${r}" fill="${c}" opacity=".22"/><circle r="${r*.6}" fill="${c}" opacity=".25"/>`;
+// a glowing curved road with tokens looping along it
+function road(d,color,tokens,dur=2.6){
+ const pid=id('p');
+ let out=`<path id="${pid}" d="${d}" fill="none" stroke="${color}" stroke-width="12" opacity=".14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" class="flow" opacity=".9" stroke-linecap="round"/>`;
+ tokens.forEach((t,i)=>{const b=(i*dur/tokens.length).toFixed(2);
+  out+=`<g opacity="0">${glowDot(t.glow||color)}${t.svg}<animateMotion dur="${dur}s" begin="${b}s" repeatCount="indefinite" rotate="0"><mpath href="#${pid}"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.85;1" dur="${dur}s" begin="${b}s" repeatCount="indefinite"/></g>`});
+ return out;
+}
+const spark=(x,y,s=1,d=0,c='#fff')=>`<g transform="translate(${x} ${y}) scale(${s})"><path class="tw" style="--d:${d}ms" d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" fill="${c}"/></g>`;
+const halo=(x,y,r,c,d=0)=>`<circle class="pulse" style="--d:${d}ms" cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".16"/>`;
+const VB='0 0 360 400';
+const svg=(inner)=>`<svg viewBox="${VB}" preserveAspectRatio="xMidYMid meet" role="img">${inner}</svg>`;
+// ---------- process-scene helpers: one-shot steps timed in seconds from when the story opens ----------
+const svgH=(h,inner)=>`<svg viewBox="0 0 360 ${h}" preserveAspectRatio="xMidYMid meet" role="img">${inner}</svg>`;
+const place=(x,y,inner)=>`<g transform="translate(${x} ${y})">${inner}</g>`;
+function at(t,inner,o={}){const pop=o.pop!==false,dx=o.dx||0,dy=o.dy||0;
+ return `<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="${t}s" dur=".3s" fill="freeze"/>${o.out?`<animate attributeName="opacity" from="1" to="0" begin="${o.out}s" dur=".35s" fill="freeze"/>`:''}${pop?`<animateTransform attributeName="transform" type="scale" values=".25;1.12;1" keyTimes="0;.6;1" begin="${t}s" dur=".5s" fill="freeze"/>`:''}${dx||dy?`<animateTransform attributeName="transform" type="translate" from="${dx} ${dy}" to="0 0" begin="${t}s" dur=".55s" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1" fill="freeze"${pop?' additive="sum"':''}/>`:''}${inner}</g>`}
+const fly=(d,t,dur,inner,keep=false)=>`<g opacity="0"><animate attributeName="opacity" values="${keep?'0;1;1':'0;1;1;0'}" keyTimes="${keep?'0;.15;1':'0;.15;.85;1'}" begin="${t}s" dur="${dur}s" fill="freeze"/><animateMotion path="${d}" begin="${t}s" dur="${dur}s" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".45 0 .25 1" fill="freeze"/>${glowDot('#F7CF74',16)}${inner}</g>`;
+const trail=(d,t,c='#F7CF74')=>at(t,`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="3 7" opacity=".7" stroke-linecap="round"/>`,{pop:false});
+const step=(n,x,y,txt,t,sz=14)=>at(t,`<circle cx="${x}" cy="${y}" r="11" fill="#E7AE45"/><text x="${x}" y="${y+4.8}" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1B1411">${n}</text><text x="${((x-17)-String(txt).length*(sz)*.27).toFixed(1)}" y="${y+5}" text-anchor="middle" font-size="${sz}" font-weight="800" fill="#FFF3E6">${txt}</text>`,{pop:false,dx:14});
+const cnt=(x,y,a,b,t,len,suf,attrs,pre='')=>`<text x="${x}" y="${y}" ${attrs} data-count="${a},${b}" data-at="${t}" data-len="${len}" data-suf="${suf}" data-pre="${pre}">${pre}${a}${suf}</text>`;
+const bubble=(x,y,txt,t,o={})=>{const sz=o.sz||10.5,fill=o.fill||'#FBF2E6',ink=o.ink||'#2A1D16',w=Math.round(txt.length*sz*.56+18);return place(x,y,at(t,`<rect x="${-w/2}" y="-11" width="${w}" height="22" rx="11" fill="${fill}"/><path d="M${o.tl?-10:4} 9 L${o.tl?-14:12} 18 L${o.tl?-2:14} 9 Z" fill="${fill}"/><text y="4" text-anchor="middle" font-size="${sz}" font-weight="800" fill="${ink}">${txt}</text>`))};
+const chip=(x,y,t)=>place(x,y,at(t,`<rect x="-39" y="-11" width="78" height="22" rx="11" fill="#E7AE45"/><text y="4.5" text-anchor="middle" direction="ltr" font-size="12" font-weight="800" fill="#1B1411">CUT-7F3A</text>`));
+function phone(x,y,w,h,screen){const c=id('cl');return `<g transform="translate(${x-w/2} ${y-h/2})"><rect x="-7" y="-7" width="${w+14}" height="${h+14}" rx="24" fill="#0E0A08" stroke="#6b5a4e" stroke-width="2"/><clipPath id="${c}"><rect width="${w}" height="${h}" rx="17"/></clipPath><g clip-path="url(#${c})"><rect width="${w}" height="${h}" fill="#1a120d"/>${screen}</g></g>`}
+const appBar=(W,txt)=>`<rect width="${W}" height="28" fill="#E7AE45"/>${txt?`<text x="${W/2}" y="19" text-anchor="middle" font-size="13" font-weight="800" fill="#1B1411">${txt}</text>`:`<text x="${W/2}" y="19.5" text-anchor="middle" font-size="13.5" fill="#1B1411" font-family="Anton,Impact,sans-serif" letter-spacing="1">CUT CLUB</text>`}`;
+const banner=(W,title,line,t,lsz=11.5)=>place(8,34,at(t,`<rect width="${W-16}" height="46" rx="12" fill="#FBF2E6"/><rect x="${W-46}" y="11" width="24" height="24" rx="7" fill="#E7AE45"/><text x="${W-34}" y="28" text-anchor="middle" font-size="13" fill="#1B1411" font-family="Anton,Impact,sans-serif">C</text><text x="${((W-54)-String(title).length*(9.5)*.27).toFixed(1)}" y="19" text-anchor="middle" font-size="9.5" font-weight="800" fill="#7a6352">${title}</text><text x="${((W-54)-String(line).length*(lsz)*.27).toFixed(1)}" y="37" text-anchor="middle" font-size="${lsz}" font-weight="800" fill="#1B1411">${line}</text>`,{pop:false,dy:-90}));
+// the CUT CLUB app on a phone: a notification slides in, then gold coins drop and stack in the wallet while the number counts
+function walletScreen({W=170,H=204,who,t,title,line,lsz,c:[a,b],g=null,pre=0,plus=false}){
+ const n=Math.min(25,b-a),nc=g?4:5,t1=t+.9;let s=appBar(W)+banner(W,title,line,t,lsz);
+ s+=`<rect x="12" y="90" width="${W-24}" height="68" rx="12" fill="#3e2413"/><rect x="18" y="94" width="${W-36}" height="6" rx="3" fill="#2a170b"/>`;
+ for(let col=0;col<nc;col++)for(let k=0;k<pre;k++){const x=32+col*20,y=124-k*5;s+=`<ellipse cx="${x}" cy="${y+1.6}" rx="9" ry="3.8" fill="#B07A1E"/><ellipse cx="${x}" cy="${y}" rx="9" ry="3.8" fill="#F7CF74"/>`}
+ for(let i=0;i<n;i++){const col=i%nc,k=Math.floor(i/nc)+pre;s+=place(32+col*20,124-k*5,at(t1+i*.06,`<ellipse cy="1.6" rx="9" ry="3.8" fill="#B07A1E"/><ellipse rx="9" ry="3.8" fill="#F7CF74"/>`,{pop:false,dy:-80}))}
+ s+=`<path d="M12 126 L${W-12} 126 L${W-12} 146 Q${W-12} 158 ${W-24} 158 L24 158 Q12 158 12 146 Z" fill="#5e3a20"/><path d="M18 131 L${W-18} 131" stroke="#C99A62" stroke-width="1.2" stroke-dasharray="4 3" opacity=".75"/>`;
+ const tEnd=t1+n*.06;
+ if(g){s+=place(W-32,112,at(tEnd+.15,`${gem(11)}<path class="tw" d="M10 -14 L11.5 -10 L15.5 -8.5 L11.5 -7 L10 -3 L8.5 -7 L4.5 -8.5 L8.5 -10 Z" fill="#fff"/>`,{pop:false,dy:-70}))}
+ s+=`<text x="${W/2}" y="176" text-anchor="middle" font-size="11" font-weight="600" fill="#E2CFBC">Wallet ${who}</text>`;
+ const big='font-size="17" font-weight="800" text-anchor="middle"';
+ if(g){s+=cnt(W*.34,197,a,b,t1,Math.max(.4,n*.06),' coins',`${big} fill="#F7CF74"`)+cnt(W*.76,197,g[0],g[1],tEnd+.3,.2,g[1]===1?' gem':' gems',`${big} fill="#9BE8EE"`)}
+ else s+=cnt(W/2,197,plus?0:a,plus?b-a:b,t1,Math.max(.4,n*.06),' coins',`${big} fill="#F7CF74"`,plus?'+':'');
+ return s}
+// the salon's cashier desk: the customer pays, the invoice closes on the POS screen
+function desk({cust,price,old,t=0}){
+ const staff={skin:'#C68B5E',hair:'buzz',beard:'mus',shirt:'#2E231D',hairC:'#160f0c'};
+ return `<text x="78" y="40" text-anchor="middle" font-size="12.5" font-weight="800" fill="#E2CFBC">Cashier</text>${person(staff,78,92,.62,0)}
+ <rect x="14" y="126" width="222" height="12" rx="5" fill="#8a5a33"/><rect x="22" y="136" width="206" height="66" rx="6" fill="#4a2c17"/><rect x="22" y="136" width="206" height="8" fill="rgba(0,0,0,.25)"/>
+ <text x="125" y="182" text-anchor="middle" font-size="22" fill="#E7AE45" opacity=".85" font-family="Anton,Impact,sans-serif" letter-spacing="1">-CUT-</text>
+ ${place(168,96,`<rect x="-34" y="-36" width="68" height="62" rx="10" fill="#1d1612" stroke="#6b5a4e" stroke-width="2"/><rect x="-27" y="-29" width="54" height="30" rx="5" fill="#0f2b1d"/>${old?`<text y="-18" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9fbfa9">${old}</text><line x1="-13" y1="-21.5" x2="13" y2="-21.5" stroke="#E98E7A" stroke-width="1.6"/><text y="-5" text-anchor="middle" font-size="13" font-weight="800" fill="#e7ffe9">${price}</text>`:`<text y="-9" text-anchor="middle" font-size="14" font-weight="800" fill="#e7ffe9">${price}</text>`}${[-16,0,16].map(x=>[10,19].map(y=>`<rect x="${x-5}" y="${y-3}" width="10" height="6" rx="2" fill="#4a3a30"/>`).join('')).join('')}`)}
+ ${place(168,82,at(t+1.8,`<rect x="-27" y="-15" width="54" height="30" rx="5" fill="#2c8a52"/><text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Done ✓</text>`))}
+ ${person(cust,292,130,.72,0)}
+ ${fly('M262 156 Q236 90 196 96',t+.7,1.0,`<rect x="-13" y="-8.5" width="26" height="17" rx="3" fill="#E7AE45"/><rect x="-13" y="-4" width="26" height="3" fill="#7A4E0E"/>`)}`}
+// a small scene card for «Share it»
+const card=(x,y,title,inner,t)=>place(x,y,at(t,`<rect x="-79" y="-62" width="158" height="124" rx="16" fill="rgba(24,17,13,.94)" stroke="rgba(246,235,217,.2)" stroke-width="1.5"/><text x="${((68)-String(title).length*(13.5)*.27).toFixed(1)}" y="-40" text-anchor="middle" font-size="13.5" font-weight="800" fill="#F7CF74">${title}</text>${inner}`));
+
+// ---------- the stories ----------
+const STORIES=[
+{label:'Welcome',dur:7000,
+ art:()=>svg(`${halo(180,250,150,'#E7AE45')}${[...Array(10)].map((_,i)=>spark(30+i*33,60+(i%3)*40,1,i*180,i%2?'#F7CF74':'#9BE8EE')).join('')}${shanabo(180,370,.62,200)}
+  <g class="pop" style="--d:900ms" transform="translate(84 96)"><rect x="-64" y="-26" width="128" height="52" rx="18" fill="#FBF2E6"/><path d="M30 24 L46 40 L44 22 Z" fill="#FBF2E6"/><text y="7" text-anchor="middle" font-size="16" font-weight="800" fill="#2A1D16">Meet Shanabo!</text></g>`),
+ cap:`<h2 data-words style="--d:300ms;font-size:clamp(38px,11vw,56px)">The secret club for men</h2>`,
+ hint:true},
+
+{label:'Two currencies',dur:8000,
+ art:()=>svg(`${halo(90,170,80,'#E7AE45')}${halo(270,170,80,'#4FBFC9',600)}
+  <g transform="translate(90 170)"><g class="pop" style="--d:200ms"><g class="float">${coin(46)}</g></g></g>
+  <g transform="translate(270 170)"><g class="pop" style="--d:600ms"><g class="float" style="animation-delay:.5s">${gem(48)}</g></g></g>
+  ${spark(318,120,1.3,700)}${spark(232,222,1,1300)}${spark(44,128,1,900,'#F7CF74')}
+  <text x="100" y="270" text-anchor="middle" font-size="26" font-weight="800" fill="#F7CF74" class="pop" style="--d:900ms">Coins</text>
+  <text x="260" y="270" text-anchor="middle" font-size="26" font-weight="800" fill="#9BE8EE" class="pop" style="--d:1100ms">gems</text>
+  <text x="100" y="300" text-anchor="middle" font-size="14" fill="#E2CFBC" class="pop" style="--d:1300ms">Everyday currency</text>
+  <text x="260" y="300" text-anchor="middle" font-size="14" fill="#E2CFBC" class="pop" style="--d:1500ms">Rare currency</text>`),
+ cap:`<h2 data-words style="--d:300ms">Coins and gems: know the difference!</h2><p class="lead" data-words style="--d:900ms">Coins are earned and spent often. Gems come from achievements and help you level up.</p>`},
+
+{label:'Every bill',dur:10000,
+ art:()=>{const R='M196 104 Q262 200 182 282';return svgH(500,`${desk({cust:P.karim,price:'250 EGP',t:0})}
+  ${step(1,346,56,'Karim pays',.2)}${step(2,200,228,'Bill settled',1.9)}${step(3,346,262,'Phone notification',2.9)}
+  ${trail(R,2.4)}${[0,1,2,3,4].map(i=>fly(R,2.5+i*.16,.9,coin(10))).join('')}
+  ${phone(180,388,170,204,walletScreen({who:'Karim',t:3.3,title:'CUT CLUB · Now',line:'25 coins received',c:[0,25]}))}
+  ${spark(292,330,1.2,300,'#F7CF74')}${spark(70,350,1,900)}${spark(300,450,1,1500)}`)},
+ cap:`<h2 data-words style="--d:300ms">Get a cut, earn coins!</h2><p class="lead" data-words style="--d:900ms">Every <b>10 EGP</b> on your bill = <b class="gold-t">1 coin</b>. EGP 250 bill = <b class="gold-t">25 coins</b> straight into your wallet.</p>`},
+
+{label:'Your code',dur:8500,
+ art:()=>svg(`<g transform="translate(180 120)"><g class="spin">${[...Array(12)].map((_,i)=>`<path d="M0 0 L-9 -150 L9 -150 Z" fill="#F7CF74" opacity=".10" transform="rotate(${i*30})"/>`).join('')}</g></g>
+  <g class="pop" style="--d:500ms" transform="translate(180 116)"><g class="float"><rect x="-108" y="-46" width="216" height="92" rx="20" fill="#FBF2E6"/><rect x="-108" y="-46" width="216" height="92" rx="20" fill="none" stroke="#E7AE45" stroke-width="4"/>
+   <text y="-14" text-anchor="middle" font-size="14" font-weight="600" fill="#6b5546">Referral code for Karim</text><text y="22" text-anchor="middle" font-size="25" font-weight="800" fill="#2A1D16" direction="ltr">CUT-7F3A…</text></g></g>
+  ${spark(70,64,1.3,600,'#F7CF74')}${spark(296,80,1,1100)}${spark(300,168,1.2,1500,'#F7CF74')}${spark(58,170,1,1900)}
+  ${person({...P.karim,wave:true},180,290,1.15,200)}`),
+ cap:`<h2 data-words style="--d:300ms">Your code is your treasure!</h2><p class="lead" data-words style="--d:900ms">Every customer has <b>an individual code</b>, shown in CUT CLUB after your first paid bill. It unlocks the rewards.</p>`},
+
+{label:'Share it',dur:11000,
+ art:()=>{
+  const gym=t=>`<line x1="-70" y1="50" x2="70" y2="50" stroke="#5a4a3e" stroke-width="2"/><rect x="-74" y="-16" width="5" height="66" fill="#6b5a4e"/>${[0,18,36].map(yy=>`<rect x="-70" y="${-4+yy}" width="18" height="3" fill="#a3968a"/><rect x="-72" y="${-8+yy}" width="5" height="11" rx="1.5" fill="#2a2420"/><rect x="-55" y="${-8+yy}" width="5" height="11" rx="1.5" fill="#2a2420"/>`).join('')}
+   ${person({...P.omar,name:'',shirt:'#e07b5a'},-30,14,.36,0)}${person({...P.mostafa,name:''},10,14,.36,0)}${person({...P.ahmed,name:''},50,14,.36,0)}
+   ${bubble(36,-20,'What is your code?',t+.7)}${chip(-38,-42,t+1.4)}`;
+  const fam=t=>`<rect x="-70" y="-30" width="140" height="88" rx="9" fill="#0b141a"/><rect x="-70" y="-30" width="140" height="16" rx="8" fill="#1f2c34"/><rect x="-70" y="-22" width="140" height="8" fill="#1f2c34"/><circle cx="60" cy="-22" r="5" fill="#25d366"/><text x="${((51)-11*(9)*.27).toFixed(1)}" y="-18.5" text-anchor="middle" font-size="9" font-weight="800" fill="#e9edef">Family chat</text>
+   ${at(t+.5,`<rect x="-36" y="-10" width="100" height="22" rx="7" fill="#202c33"/><text x="${((58)-4*(7.5)*.27).toFixed(1)}" y="-1.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#f78da7">Uncle</text><text x="${((58)-17*(9.5)*.27).toFixed(1)}" y="8.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e9edef">Know a good barber?</text>`,{pop:false,dy:8})}
+   ${at(t+1.3,`<rect x="-64" y="16" width="86" height="24" rx="7" fill="#005c4b"/><text x="-21" y="25.5" text-anchor="middle" font-size="9" font-weight="600" fill="#e9edef">Try CUT with my code</text><text x="-21" y="36" text-anchor="middle" direction="ltr" font-size="9.5" font-weight="800" fill="#F7CF74">CUT-7F3A</text>`,{pop:false,dy:8})}
+   ${at(t+2.1,`<rect x="-4" y="44" width="68" height="13" rx="6" fill="#202c33"/><text x="${((58)-13*(8.5)*.27).toFixed(1)}" y="53.5" text-anchor="middle" font-size="8.5" font-weight="600" fill="#e9edef">50% off? Coming!!</text>`,{pop:false,dy:8})}`;
+  const nb=t=>`<rect x="-72" y="-26" width="78" height="78" fill="#6b4a36"/><rect x="-74" y="-30" width="82" height="6" fill="#8a5a33"/>${[[-62,-16],[-32,-16],[-62,10]].map(([x,y])=>`<rect x="${x}" y="${y}" width="20" height="16" rx="2" fill="#F7CF74" opacity=".8"/>`).join('')}<rect x="-32" y="10" width="20" height="16" rx="2" fill="#3e2413"/><rect x="-26" y="30" width="18" height="22" fill="#3e2413"/>
+   ${person({...P.mostafa,name:''},-22,6,.28,0)}<rect x="-36" y="-2" width="28" height="4" fill="#2a1d16"/>${[-34,-27,-20,-13].map(x=>`<rect x="${x}" y="-2" width="2" height="12" fill="#2a1d16"/>`).join('')}<rect x="-36" y="8" width="28" height="3" fill="#2a1d16"/>
+   ${person({...P.omar,name:'',wave:true},42,16,.36,0)}<line x1="-70" y1="52" x2="70" y2="52" stroke="#5a4a3e" stroke-width="2"/>
+   ${bubble(30,-20,'Hello, neighbor!',t+.7)}${chip(-38,-42,t+1.4)}`;
+  const work=t=>`${person({...P.ahmed,name:'',shirt:'#5b8def'},-48,10,.34,0)}${person({...P.sara,name:'',shirt:'#8f6bd1'},48,10,.34,0)}
+   <rect x="-74" y="26" width="148" height="7" rx="2" fill="#8a5a33"/><rect x="-68" y="33" width="5" height="22" fill="#5e3a20"/><rect x="63" y="33" width="5" height="22" fill="#5e3a20"/>
+   <rect x="-24" y="-8" width="48" height="30" rx="3" fill="#2a3642"/><rect x="-21" y="-5" width="42" height="24" rx="2" fill="#0f1a22"/><path d="M-30 22 L30 22 L26 26 L-26 26 Z" fill="#9aa3ab"/>
+   ${at(t+1.4,`<text x="0" y="10" text-anchor="middle" direction="ltr" font-size="8.5" font-weight="800" fill="#F7CF74">CUT-7F3A</text>`,{pop:false})}
+   ${bubble(30,-24,'Send me the code',t+.7)}${chip(-38,-42,t+1.4)}`;
+  const C=[[95,205,'Gym',gym],[265,205,'WhatsApp',fam],[95,345,'Neighbors',nb],[265,345,'Work',work]];
+  const roads=['M168 116 Q110 118 95 143','M192 116 Q250 118 265 143','M176 118 C176 200 176 250 150 276','M184 118 C184 200 184 250 210 276'];
+  const row=(y,lab,c,g,t,gold)=>`${at(t,`<text x="${((340)-String(lab).length*(16)*.27).toFixed(1)}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="800" fill="#FFF3E6">${lab}</text><path d="M234 ${y} L210 ${y} M218 ${y-7} L210 ${y} L218 ${y+7}" stroke="#E7AE45" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,{pop:false,dx:16})}
+   ${place(186,y,at(t+.3,coin(11)))}${cnt(152,y+6.5,0,c,t+.3,1,'','text-anchor="middle" font-size="19" font-weight="800" fill="#F7CF74"')}
+   ${place(112,y,at(t+.5,gem(11)))}${cnt(86,y+6.5,0,g,t+.5,1,'','text-anchor="middle" font-size="19" font-weight="800" fill="#9BE8EE"')}
+   ${gold?place(34,y,at(t+1.4,`<rect x="-26" y="-13" width="52" height="26" rx="13" fill="#E7AE45"/><text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#1B1411">Gold</text>`)):''}`;
+  return svgH(520,`${roads.map(d=>road(d,'#F7CF74',[{svg:tag('CUT','#E7AE45','#2A1D16',52)}],2.4)).join('')}
+  ${C.map(([x,y,tl,f],i)=>card(x,y,tl,f(.6+i*.45),.6+i*.45)).join('')}
+  ${halo(180,74,40,'#E7AE45')}${person({...P.karim,name:'',phone:'#E7AE45'},180,74,.55,0)}${place(180,20,at(.3,tag('CUT-7F3A','#FBF2E6','#2A1D16',98)))}
+  ${at(4.2,`<line x1="30" y1="424" x2="330" y2="424" stroke="rgba(246,235,217,.16)"/>`,{pop:false})}
+  ${row(450,'New friend',25,1,4.3,false)}${row(494,'10 Friends',250,10,5.8,true)}`)},
+ cap:`<h2 data-words style="--d:300ms">Share it everywhere!</h2><p class="lead" data-words style="--d:900ms">At the gym, in family chats, with neighbors and at work. <b>The more you share, the more you earn</b>.</p>`},
+
+{label:'Book with a code',dur:9500,
+ art:()=>{const W=180;
+  const scr=`${appBar(W,'Book at CUT')}
+  <rect x="10" y="40" width="160" height="32" rx="9" fill="#2E231D"/><text x="${((160)-8*(13)*.27).toFixed(1)}" y="61" text-anchor="middle" font-size="13" font-weight="800" fill="#FFF3E6">Hair & beard</text><text x="40" y="61" text-anchor="middle" font-size="13" font-weight="800" fill="#F7CF74">250 EGP</text>
+  <rect x="10" y="78" width="160" height="28" rx="9" fill="#2E231D"/><text x="90" y="97" text-anchor="middle" font-size="12" font-weight="600" fill="#E2CFBC">Thursday · 7:00 PM</text>
+  <text x="${((160)-10*(11.5)*.27).toFixed(1)}" y="126" text-anchor="middle" font-size="11.5" font-weight="800" fill="#E2CFBC">Referral code</text>
+  <rect x="10" y="134" width="160" height="34" rx="9" fill="#120c09" stroke="#6b5a4e" stroke-dasharray="4 3"/>
+  ${at(2.2,`<rect x="10" y="134" width="160" height="34" rx="9" fill="#2a2014" stroke="#E7AE45" stroke-width="2"/><text x="100" y="157" text-anchor="middle" direction="ltr" font-size="15" font-weight="800" fill="#F7CF74">CUT-7F3A</text><circle cx="28" cy="151" r="9" fill="#2c8a52"/><path d="M23.5 151 L27 154.5 L33 147.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,{pop:false})}
+  ${at(2.6,`<text x="90" y="186" text-anchor="middle" font-size="11.5" font-weight="800" fill="#57d38c">Karim code applied ✓</text>`,{pop:false})}
+  ${place(90,206,at(3.1,`<rect x="-38" y="-11" width="76" height="22" rx="11" fill="#E7AE45"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#1B1411">50% off</text>`))}
+  ${at(3.3,`<text x="134" y="242" text-anchor="middle" font-size="16" font-weight="800" fill="#a8988a">250 EGP</text>`,{pop:false})}
+  <line x1="114" y1="236.5" x2="114" y2="236.5" stroke="#E98E7A" stroke-width="2.6" stroke-linecap="round" opacity="0"><set attributeName="opacity" to="1" begin="3.6s" fill="freeze"/><animate attributeName="x2" from="114" to="154" begin="3.6s" dur=".35s" fill="freeze"/></line>
+  ${place(56,242,at(3.9,`<text text-anchor="middle" font-size="24" font-weight="800" fill="#57d38c">125 EGP</text>`))}
+  <rect x="10" y="254" width="160" height="28" rx="14" fill="#2c8a52"/><text x="90" y="273" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Book ✓</text>
+  ${at(4.5,`<rect x="8" y="252" width="164" height="32" rx="16" fill="none" stroke="#e7ffe9" stroke-width="2.5"/>`,{pop:false,out:4.9})}
+  ${place(90,92,at(5.0,`<g transform="rotate(-10)"><rect x="-62" y="-24" width="124" height="48" rx="12" fill="rgba(44,138,82,.94)" stroke="#e7ffe9" stroke-width="2.5"/><text y="9" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">Booked!</text></g>`))}`;
+  const R='M262 130 Q250 220 128 251';
+  return svgH(404,`<text x="115" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="#E2CFBC">Ahmed phone</text>
+  ${phone(115,245,W,290,scr)}
+  ${person({...P.karim,phone:'#E7AE45'},292,118,.62,0)}<text x="292" y="198" text-anchor="middle" font-size="12" font-weight="800" fill="#F7CF74">Code owner</text>
+  ${person(P.ahmed,292,300,.62,200)}<text x="292" y="380" text-anchor="middle" font-size="12" font-weight="800" fill="#9BE8EE">First visit</text>
+  ${step(1,346,40,'Karim shares his code',.3)}${step(2,346,232,'Ahmed books with a discount',2.0)}
+  ${trail(R,.9)}${fly(R,1.0,1.1,`<rect x="-38" y="-11" width="76" height="22" rx="11" fill="#E7AE45"/><text y="4.5" text-anchor="middle" direction="ltr" font-size="12" font-weight="800" fill="#1B1411">CUT-7F3A</text>`)}`)},
+ cap:`<h2 data-words style="--d:300ms">Your friend books with your code</h2><p class="lead" data-words style="--d:900ms">and gets <b>50% off</b> on their first visit. The invite link saves your code for <b>30 days</b>, or they can give the code to the cashier.</p>`},
+
+{label:'Discount and reward',dur:10500,
+ art:()=>{const R='M196 104 Q262 200 182 282';return svgH(500,`${desk({cust:P.ahmed,price:'125 EGP',old:'250 EGP',t:0})}
+  ${step(1,346,56,'Ahmed pays with a discount',.2)}${step(2,200,228,'His first bill',1.9)}${step(3,346,262,'Karim earns his reward',2.9)}
+  ${trail(R,2.4,'#9BE8EE')}${[0,1,2,3].map(i=>fly(R,2.5+i*.17,.9,i===3?gem(11):coin(10))).join('')}
+  ${phone(180,388,170,204,walletScreen({who:'Karim',t:3.3,title:'Your friend Ahmed paid',line:'+25 coins and +1 gem',lsz:11,c:[25,50],g:[0,1],pre:2}))}
+  ${spark(292,330,1.2,300,'#9BE8EE')}${spark(70,350,1,900,'#F7CF74')}${spark(300,450,1,1500)}`)},
+ cap:`<h2 data-words style="--d:300ms">They paid? You earn!</h2><p class="lead" data-words style="--d:900ms">As soon as Ahmed pays his bill, Karim gets a notification: <b class="gold-t">25 coins</b> and <b class="gem-t">1 gem</b>.</p>`},
+
+{label:'Who is new?',dur:8500,
+ art:()=>svg(`${person({...P.ahmed,name:''},70,190,.72,100)}${person({...P.mostafa,name:''},180,190,.72,300)}${person({...P.karim,name:''},290,190,.72,500)}
+  <text x="70" y="262" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFF3E6">First visit</text><text x="70" y="280" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFF3E6">Visits</text>
+  <text x="180" y="262" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFF3E6">Away</text><text x="180" y="280" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFF3E6">5 months</text>
+  <text x="290" y="262" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFF3E6">own code</text><text x="290" y="280" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFF3E6">for themselves</text>
+  <g class="pop" style="--d:1100ms" transform="translate(70 320)"><circle r="24" fill="#2c8a52"/><path d="M-10 0 L-3 8 L11 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+  <g class="pop" style="--d:1500ms" transform="translate(180 320)"><circle r="24" fill="#2c8a52"/><path d="M-10 0 L-3 8 L11 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+  <g class="pop" style="--d:1900ms" transform="translate(290 320)"><circle r="24" fill="#b5442f"/><path d="M-8 -8 L8 8 M8 -8 L-8 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+  <g class="pop" style="--d:700ms" transform="translate(180 92)"><rect x="-30" y="-28" width="60" height="56" rx="10" fill="#FBF2E6"/><rect x="-30" y="-28" width="60" height="16" rx="8" fill="#b5442f"/><text y="18" text-anchor="middle" font-size="22" font-weight="800" fill="#2A1D16">5</text></g>`),
+ cap:`<h2 data-words style="--d:300ms">Who can use your code?</h2><p class="lead" data-words style="--d:900ms">Anyone visiting <b>for the first time</b>, or someone who has not visited in <b>5 months</b>. Each person can use a referral code only once.</p>`},
+
+{label:'Second visit',dur:10500,
+ art:()=>svgH(496,`${place(180,62,at(.2,`<rect x="-115" y="-40" width="230" height="80" rx="16" fill="#FBF2E6"/><rect x="-115" y="-40" width="230" height="26" rx="13" fill="#b5442f"/><rect x="-115" y="-27" width="230" height="13" fill="#b5442f"/><text y="-22" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Ahmed returns</text>
+   <line x1="-86" y1="8" x2="86" y2="8" stroke="#57b97c" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="8" r="5" fill="#2c8a52"/><circle cx="-86" cy="8" r="5" fill="#2c8a52"/>
+   <text x="86" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2A1D16">After 3 days</text><text x="-86" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2A1D16">Up to 3 months</text>`,{pop:false,dy:-16}))}
+  ${fly('M266 70 L196 70',.9,1.3,`<circle r="9" fill="#4FBFC9" stroke="#fff" stroke-width="2.5"/>`,true)}
+  ${place(180,160,at(2.3,`<rect x="-80" y="-28" width="160" height="56" rx="12" fill="#FBF2E6"/><text y="-6" text-anchor="middle" font-size="14" font-weight="800" fill="#2A1D16">EGP 250 bill</text><rect x="-62" y="3" width="124" height="20" rx="10" fill="#2c8a52"/><text y="17.5" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">Over EGP 100 ✓</text>`))}
+  ${[[48,62,1,.3],[48,160,2,2.3],[48,236,3,3.4]].map(([x,y,n,t])=>place(x,y,at(t,`<circle r="12" fill="#E7AE45"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#1B1411">${n}</text>`))).join('')}
+  ${trail('M168 190 Q110 210 98 260',3.2)}${trail('M192 190 Q250 210 262 260',3.2)}
+  ${[0,1].map(i=>fly('M168 190 Q110 210 98 260',3.3+i*.25,.9,coin(10))+fly('M192 190 Q250 210 262 260',3.3+i*.25,.9,coin(10))).join('')}
+  ${place(98,250,at(3.4,tag('+15','#E7AE45','#2A1D16',48),{out:4.2}))}${place(262,250,at(3.4,tag('+15','#E7AE45','#2A1D16',48),{out:4.2}))}
+  ${phone(95,368,140,204,walletScreen({W:140,who:'Ahmed',t:4.0,title:'Second visit',line:'+15 bonus coins',c:[0,15],plus:true}))}
+  ${phone(265,368,140,204,walletScreen({W:140,who:'Karim',t:4.0,title:'Ahmed returned',line:'+15 coins for you',c:[50,65],pre:2}))}`),
+ cap:`<h2 data-words style="--d:300ms">They returned? Both win!</h2><p class="lead" data-words style="--d:900ms">Ahmed returns after 3 days and within 3 months with a bill of EGP 100 or more? He earns <b class="gold-t">15 coins</b>, and Karim earns <b class="gold-t">15 coins</b>.</p>`},
+
+{label:'Your network',dur:13500,run:'net',
+ art:()=>{const cx=180,cy=178,SH2=['#4FBFC9','#E98E7A','#8f6bd1','#6fbf73','#5b8def','#e07b5a','#E7AE45'],SK=['#C68B5E','#F1C49B','#D9A273','#EBB98F','#B97A4E'];
+  const L1=[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5;return[cx+80*Math.cos(a),cy+66*Math.sin(a),-1]});
+  const L2=[...Array(40)].map((_,j)=>{const p=j>>2,k=j&3,a=-Math.PI/2+p*Math.PI/5+(k-1.5)*.17,r=k%2?150:124;return[cx+r*1.08*Math.cos(a),cy+r*.9*Math.sin(a),p]});
+  const all=[...L1,...L2],f=v=>v.toFixed(1);
+  const lines=all.map(([x,y,p])=>{const[px,py]=p<0?[cx,cy]:L1[p];return `<line class="nl" opacity="0" x1="${f(px)}" y1="${f(py)}" x2="${f(x)}" y2="${f(y)}" stroke="${p<0?'#E7AE45':'#9BE8EE'}" stroke-width="${p<0?2.2:1.4}" stroke-opacity=".6"/>`}).join('');
+  const nodes=all.map(([x,y,p],i)=>`<g class="nd" opacity="0" transform="translate(${f(x)} ${f(y)})"><g class="nb"><g transform="scale(${p<0?1.25:1})"><path d="M-8 10 Q-8 2 0 2 Q8 2 8 10 Z" fill="${SH2[i%7]}"/><circle cy="-4" r="6" fill="${SK[i%5]}"/></g></g>${p<0?'':`<text class="p5" y="-13" text-anchor="middle" font-size="11" font-weight="800" fill="#F7CF74">+5</text>`}</g>`).join('');
+  const MD=[[5,300,['+25 coins']],[10,220,['+1 gem','Network builder']],[25,140,['+3 gems','Ambassador CUT']],[50,60,['+5 gems','+100 coins','Legend CUT']]];
+  const medals=MD.map(([m,x,r])=>`<g class="md" data-m="${m}" transform="translate(${x} 416)"><g class="mdb"><circle class="mdc" r="24" fill="#2a201a" stroke="#5a4a3e" stroke-width="3"/><text class="mdt" fill="#8d7c6f" y="7" text-anchor="middle" font-size="21" font-family="Lalezar,Cairo,sans-serif">${m}</text></g>${r.map((t,k)=>`<text class="mdr" y="${44+k*15}" text-anchor="middle" font-size="12" font-weight="800" fill="${m>5&&k===r.length-1?'#F7CF74':'#FFF3E6'}">${t}</text>`).join('')}</g>`).join('');
+  return svgH(498,`${lines}${halo(cx,cy,40,'#E7AE45')}${person({...P.karim,name:''},cx,cy+8,.46,0)}${nodes}
+  <text id="netN" x="180" y="350" text-anchor="middle" font-size="18" font-weight="800" fill="#FFF3E6">Karim network: 0</text>
+  <text id="netCall" x="180" y="378" text-anchor="middle" font-size="15" font-weight="800" fill="#F7CF74">Each friend referred by your friend = +5 coins for you</text>${medals}`)},
+ cap:`<h2 data-words style="--d:300ms">A friend of a friend? You earn too!</h2><p class="lead" data-words style="--d:900ms">Ahmed referred Omar? Karim earns <b class="gold-t">5 coins</b> as well. Larger networks unlock bigger rewards.</p>`},
+
+{label:'Tiers',dur:9500,
+ art:()=>svg(`${halo(180,190,96,'#4FBFC9')}
+  ${road('M40 340 Q60 220 150 200','#9BE8EE',[{svg:gem(13)},{svg:gem(13)},{svg:gem(13)}],2.1)}
+  ${road('M320 340 Q300 220 210 200','#9BE8EE',[{svg:gem(13)},{svg:gem(13)}],2.6)}
+  <g transform="translate(180 190)"><g class="pop" style="--d:200ms"><path id="shield" d="M0 -84 L70 -58 L70 10 Q70 60 0 92 Q-70 60 -70 10 L-70 -58 Z" fill="#B87A4B"/><path d="M0 -70 L56 -48 L56 8 Q56 48 0 76 Q-56 48 -56 8 L-56 -48 Z" fill="rgba(255,255,255,.12)"/>
+  <text id="tierName" y="6" text-anchor="middle" font-size="26" font-family="Lalezar,Cairo" fill="#1B1411">Bronze</text><text id="gemCount" y="40" text-anchor="middle" font-size="14" font-weight="800" fill="#1B1411">0 gems</text></g></g>
+  ${spark(120,110,1.2,300)}${spark(250,120,1,900)}${spark(276,262,1.2,1500)}
+  <text id="tierEarn" x="180" y="320" text-anchor="middle" font-size="15" font-weight="800" fill="#F7CF74">EGP 250 bill = 25 coins</text>`),
+ cap:`<h2 data-words style="--d:300ms">Level up!</h2><p class="lead" data-words style="--d:900ms">Every new friend = 1 gem. <b>3 gems = Silver</b>, and <b>10 gems = Gold</b>, or with the coins you collect. Above them <b>Black VIP</b>. Higher tiers earn more coins on each bill. When you spend, your tier <b>does not drop</b>.</p>`,
+ run:'tiers'},
+
+{label:'Store',dur:10500,
+ art:()=>{const W=300;
+  const IT=[['20% off haircut',40,0],['20% off hair & beard',55,0],['25% off hair & beard',0,1],['50% off haircut',95,0],['50% off hair & beard',130,0],['Free hair & beard',150,1,1],['30% off protein',150,1],['50% off protein',250,2],['Free protein',400,5,1],['Mystery box',60,0,2]];
+  const price=(x,y,c,g)=>{let s='',X=x;if(c){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#F7CF74">${c}</text>`;X+=String(c).length*8.2+12;s+=place(X,y,coin(7));X+=13}
+   if(c&&g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="13" font-weight="800" fill="#E2CFBC">+</text>`;X+=13}
+   if(g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#9BE8EE">${g}</text>`;X+=String(g).length*8.2+11;s+=place(X,y,gem(7))}return s};
+  const cards=IT.map(([nm,c,g,k],i)=>{const x0=i%2?10:154,y0=86+Math.floor(i/2)*66,st=k===1?'#4FBFC9':k===2?'#b36ad0':'rgba(246,235,217,.16)';
+   return at(.3+i*.08,`<rect x="${x0}" y="${y0}" width="136" height="58" rx="12" fill="#2a1f19" stroke="${st}" stroke-width="${k?2:1.2}"/><text x="${((x0+126)-String(nm).length*(12.5)*.27).toFixed(1)}" y="${y0+23}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFF3E6">${nm}</text>${price(x0+12,y0+42,c,g)}`,{pop:false,dy:10})}).join('');
+  const scr=`${appBar(W,'CUT CLUB · Store')}
+  <rect x="10" y="38" width="280" height="40" rx="12" fill="#2E231D"/><text x="${((280)-10*(13)*.27).toFixed(1)}" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#E2CFBC">Karim wallet</text>
+  ${place(128,58,coin(9))}${cnt(100,64,70,30,3.1,.9,'','text-anchor="middle" font-size="18" font-weight="800" fill="#F7CF74"')}${place(58,58,gem(9))}<text x="38" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#9BE8EE">1</text>
+  ${cards}
+  <circle cx="222" cy="115" r="6" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="r" values="6;36" begin="1.6s" dur=".6s" fill="freeze"/><animate attributeName="opacity" values="0;.9;0" begin="1.6s" dur=".6s" fill="freeze"/></circle>
+  ${at(1.7,`<rect x="153" y="85" width="138" height="60" rx="13" fill="none" stroke="#E7AE45" stroke-width="3"/>`,{pop:false})}
+  ${at(2.5,`<rect width="${W}" height="470" fill="rgba(0,0,0,.5)"/>`,{pop:false,out:6.4})}
+  ${place(150,350,at(2.5,`<rect x="-130" y="-54" width="260" height="108" rx="16" fill="#FBF2E6"/><circle cx="-130" cy="0" r="10" fill="#1a120d"/><circle cx="130" cy="0" r="10" fill="#1a120d"/><text y="-22" text-anchor="middle" font-size="15" font-weight="800" fill="#2A1D16">20% off haircut voucher</text><text y="4" text-anchor="middle" font-size="12" font-weight="600" fill="#6b5546">Valid 30 days · Cashier applies it</text><rect x="-54" y="18" width="108" height="24" rx="12" fill="#2A1D16"/><text y="35" text-anchor="middle" direction="ltr" font-size="12.5" font-weight="800" fill="#F7CF74">−40 coins</text>`,{pop:false,dy:170,out:6.4}))}
+  <text x="150" y="448" text-anchor="middle" font-size="11.5" font-weight="600" fill="#E2CFBC">Every voucher lasts 30 days; limited stock</text>`;
+  return svgH(510,phone(180,262,W,470,scr))},
+ cap:`<h2 data-words style="--d:300ms">Spend your way!</h2><p class="lead" data-words style="--d:900ms">Karim has <b>70 coins</b> and <b class="gem-t">1 gem</b>. He chooses 20% off a haircut for <b>40 coins</b>, leaving 30.</p>`},
+
+{label:'Box',dur:9600,
+ art:()=>svg(`${halo(180,250,110,'#b36ad0')}
+  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('60','#E7AE45','#2A1D16',44)}],3.2)}
+  <g transform="translate(180 300)"><g class="shake"><rect x="-66" y="-80" width="132" height="92" rx="12" fill="#7a3e8a"/><rect x="-11" y="-80" width="22" height="92" fill="#E7AE45"/>
+   <g class="lid"><rect x="-74" y="-110" width="148" height="34" rx="9" fill="#8f4aa1"/><rect x="-11" y="-110" width="22" height="34" fill="#F7CF74"/></g></g>
+   <g class="prize"><g transform="translate(0 -170)"><rect x="-90" y="-40" width="180" height="80" rx="16" fill="#FBF2E6"/><text id="pzName" y="-6" text-anchor="middle" font-size="16" font-weight="800" fill="#2A1D16">20% off haircut</text><text id="pzRare" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#7a3e8a">Common</text></g></g></g>
+  ${spark(80,140,1.3,300,'#F7CF74')}${spark(290,230,1,900)}${spark(70,280,1,1500)}`),
+ cap:`<h2 data-words style="--d:300ms">Try your luck for 60 coins!</h2><p class="lead" data-words style="--d:900ms"><b>60 coins = box</b>, and each box guarantees a prize valid for 30 days. A new friend and their second visit earn you <b>40 coins</b>, so two friends unlock a box and more.</p>`,
+ run:'box'},
+
+{label:'Expiry',dur:9600,
+ art:()=>svg(`<g transform="translate(290 70)"><circle r="26" fill="#F7CF74"/><circle cx="-12" cy="-6" r="24" fill="#1a2038"/></g>${spark(250,40,.8,200)}${spark(320,120,.7,900)}
+  <text x="60" y="66" text-anchor="middle" font-size="15" font-weight="800" fill="#FFF3E6">Every night</text><text x="60" y="90" text-anchor="middle" font-size="22" font-weight="800" fill="#F7CF74">12:30</text>
+  <text x="180" y="150" text-anchor="middle" font-size="15" fill="#E2CFBC">After</text><text id="dayN" x="180" y="186" text-anchor="middle" font-size="34" font-family="Lalezar,Cairo" fill="#F7CF74">0</text><text x="180" y="206" text-anchor="middle" font-size="14" fill="#E2CFBC"> days</text>
+  ${[75,60,45,30,15,1].map((a,i)=>`<g class="xc" data-age="${a}" transform="translate(${40+i*56} 270)"><g class="cg">${coin(20)}</g><g class="cx" opacity="0"><circle r="20" fill="#5e554e"/><circle r="16" fill="#7a7068"/><text y="6" text-anchor="middle" font-size="18" font-weight="800" fill="#4b433d">C</text></g><text class="ct" y="40" text-anchor="middle" font-size="12" fill="#E2CFBC">${a}  days</text></g>`).join('')}
+  <g transform="translate(180 350)"><rect x="-110" y="-20" width="220" height="40" rx="20" fill="rgba(46,35,29,.9)"/><g transform="translate(-84 0)">${gem(12)}</g><text x="14" y="6" text-anchor="middle" font-size="14" font-weight="800" fill="#9BE8EE">Gems never expire</text></g>`),
+ cap:`<h2 data-words style="--d:300ms">Coins last only 90 days!</h2><p class="lead" data-words style="--d:900ms">Every night at 12:30, coins older than 90 days expire. The 25 coins earned on <b>1 January</b> must be spent before <b>1 April</b>. Gems and tiers are unaffected.</p>`,
+ run:'expiry'},
+
+{label:'Security',dur:8000,
+ art:()=>svg(`<g class="pop" style="--d:100ms" transform="translate(130 210)"><rect x="-70" y="-130" width="140" height="250" rx="26" fill="#0E0A08" stroke="#3a2e27" stroke-width="6"/><rect x="-24" y="-118" width="48" height="7" rx="4" fill="#3a2e27"/>
+   <g class="pop" style="--d:700ms"><rect x="-56" y="-86" width="112" height="62" rx="14" fill="#1f5c3b"/><text y="-62" text-anchor="middle" font-size="12" fill="#e7ffe9">Code CUT CLUB</text><text y="-34" text-anchor="middle" font-size="24" font-weight="800" fill="#e7ffe9" letter-spacing="5">4821</text></g>
+   <g class="pop" style="--d:1300ms" transform="translate(0 40)"><path d="M-16 -10 L-16 -24 Q-16 -40 0 -40 Q16 -40 16 -24 L16 -10" fill="none" stroke="#E7AE45" stroke-width="7"/><rect x="-26" y="-12" width="52" height="42" rx="10" fill="#E7AE45"/><circle cy="6" r="6" fill="#2A1D16"/></g></g>
+  ${halo(270,160,48,'#4FBFC9',300)}<g class="pop" style="--d:1700ms" transform="translate(270 160)"><circle r="46" fill="none" stroke="#43342b" stroke-width="9"/><circle r="46" fill="none" stroke="#4FBFC9" stroke-width="9" stroke-dasharray="289" stroke-dashoffset="0" transform="rotate(-90)"/><text y="-2" text-anchor="middle" font-size="22" font-weight="800" fill="#FFF3E6">6</text><text y="18" text-anchor="middle" font-size="12" fill="#E2CFBC">months</text></g>
+  <text x="270" y="250" text-anchor="middle" font-size="13" fill="#E2CFBC" class="pop" style="--d:2000ms">Renews automatically</text>`),
+ cap:`<h2 data-words style="--d:300ms">Your wallet is safe</h2><p class="lead" data-words style="--d:900ms">Sign in with your mobile number and a WhatsApp code. The site remembers you for 6 months and asks for a fresh code before spending if needed.</p>`},
+
+{label:'Soon',dur:7500,
+ art:()=>svg(`${shanabo(180,260,.4,100)}
+  ${[0,1].map(i=>`<g class="pop" style="--d:${600+i*300}ms" transform="translate(180 ${300+i*56})"><rect x="-150" y="-22" width="300" height="44" rx="16" fill="rgba(46,35,29,.9)" stroke="#5a4a3e" stroke-dasharray="6 5" stroke-width="2"/>
+   <text x="34" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#FFF3E6">${i?'3 services or more in one visit':'4 visits per month'}</text><g transform="translate(124 2)"><path d="M-7 -4 L-7 -10 Q-7 -17 0 -17 Q7 -17 7 -10 L7 -4" fill="none" stroke="#E2CFBC" stroke-width="3.5"/><rect x="-11" y="-5" width="22" height="16" rx="4" fill="#E2CFBC"/></g>
+   <rect x="-136" y="-12" width="48" height="24" rx="12" fill="#E2CFBC"/><text x="-112" y="5" text-anchor="middle" font-size="12" font-weight="800" fill="#2A1D16">Soon</text></g>`).join('')}`),
+ cap:`<h2 data-words style="--d:300ms">Challenges are coming!</h2><p class="lead" data-words style="--d:900ms">Shanabo is preparing challenges to earn coins and gems. When ready, find them in CUT CLUB.</p>`},
+
+{label:'Ready?',dur:9500,
+ art:()=>{const cx=180,cy=210,r=124;
+  const ST=[[cx,cy-r,'Pay',`<rect x="-12" y="-15" width="24" height="30" rx="3" fill="#FBF2E6"/><rect x="-7" y="-8" width="14" height="3" fill="#b9a898"/><rect x="-7" y="-1" width="14" height="3" fill="#b9a898"/><rect x="-7" y="6" width="9" height="3" fill="#b9a898"/>`,0,-50],
+   [cx-r,cy,'Earn coins',coin(15),0,52],[cx,cy+r,'Share your code',`<rect x="-24" y="-11" width="48" height="22" rx="11" fill="#E7AE45"/><text y="5" text-anchor="middle" font-size="12" font-weight="800" fill="#1B1411" font-family="Anton,Impact,sans-serif">CUT</text>`,0,52],
+   [cx+r,cy,'Spend',`<rect x="-14" y="-6" width="28" height="20" rx="3" fill="#b5442f"/><rect x="-16" y="-12" width="32" height="8" rx="2" fill="#d9573e"/><rect x="-3" y="-12" width="6" height="26" fill="#F7CF74"/>`,0,52]];
+  return svgH(400,`${road(`M${cx} ${cy-r} A${r} ${r} 0 1 0 ${cx+.1} ${cy-r}`,'#F7CF74',[{svg:coin(10)},{svg:gem(11),glow:'#9BE8EE'},{svg:coin(10)},{svg:tag('CUT','#E7AE45','#2A1D16',52)}],8)}
+  ${ST.map(([x,y,l,ic,_,dy],i)=>place(x,y,at(.4+i*.4,`<circle r="34" fill="rgba(24,17,13,.95)" stroke="#E7AE45" stroke-width="2.5"/>${ic}<circle cx="26" cy="-26" r="11" fill="#E7AE45"/><text x="26" y="-21" text-anchor="middle" font-size="13" font-weight="800" fill="#1B1411">${i+1}</text><text y="${dy}" text-anchor="middle" font-size="15" font-weight="800" fill="#FFF3E6">${l}</text>`))).join('')}
+  ${halo(cx,cy,56,'#E7AE45')}${person({...P.karim,wave:true,name:''},cx,cy+14,.78,100)}`)},
+ cap:`<h2 data-words style="--d:300ms">Keep sharing your code!</h2><p class="lead" data-words style="--d:900ms">Pay and earn coins, share your code to earn gems, and spend coins before 90 days.</p><p class="lead rise" data-foot style="--d:2200ms">Tap again to replay.</p>`}
+];
+
+// ---------- backgrounds ----------
+const T={brown:'radial-gradient(95% 55% at 50% 56%,#5b3a22 0%,#2a1a10 55%,#110a06 100%)',teal:'radial-gradient(95% 55% at 50% 56%,#245a5e 0%,#0f2729 55%,#060e0f 100%)',maroon:'radial-gradient(95% 55% at 50% 56%,#701f26 0%,#3a0f14 55%,#150506 100%)',warm:'radial-gradient(95% 55% at 50% 56%,#7c5521 0%,#2f1d0b 55%,#110a05 100%)',night:'radial-gradient(95% 55% at 50% 56%,#1f3154 0%,#0e1628 55%,#06080f 100%)'};
+['brown','brown','brown','warm','teal','brown','teal','maroon','brown','warm','teal','brown','maroon','night','teal','maroon','warm'].forEach((k,i)=>{if(STORIES[i])STORIES[i].g=T[k]});
+// ---------- focus rings: a circle around the one thing each scene is about ----------
+const RINGS=[[[180,250,112]],[[90,170,62],[270,170,62]],[[168,82,40]],[[180,116,118]],[[180,74,40]],[[115,325,58]],[[168,82,40]],[[180,92,46]],[[180,160,46]],[[180,178,42]],[[180,190,102]],[[252,143,44]],[[180,250,106]],[[180,172,48]],[[270,160,64]],[[180,200,72]],[[180,224,60]]];
+const focus=(x,y,r,i)=>{const c=2*Math.PI*r;return `<g transform="translate(${x} ${y})" aria-hidden="true"><circle r="${r*1.95}" fill="none" stroke="rgba(246,235,217,.05)"/><circle r="${r*1.45}" fill="none" stroke="rgba(246,235,217,.08)"/><circle r="${r}" fill="none" stroke="rgba(246,235,217,.14)" stroke-width="1.2"/><g transform="rotate(${i*130})"><g><circle r="${r}" fill="none" stroke="#F6EBD9" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${(c*.22).toFixed(1)} ${c.toFixed(1)}"/><circle r="3.2" cx="${r}" fill="#F6EBD9"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="7s" repeatCount="indefinite"/></g></g></g>`};
+// ---------- Karim's wallet: exact counts that move with the story ----------
+const HUD={10:{c:[70,70],g:[1,1],d:'2 more gems until Silver'},12:{c:[30,30],g:[1,1],d:'30 more coins until a box'}};
+// ---------- a real wallet, drawn under the scene: gold coins stack in it, gems shine on top ----------
+const walletSVG=d=>`<g class="wallet" transform="translate(180 434)" aria-hidden="true">
+ <ellipse cx="0" cy="36" rx="118" ry="8" fill="rgba(0,0,0,.35)"/>
+ <rect x="-112" y="-34" width="224" height="66" rx="14" fill="#3e2413"/>
+ <rect x="-104" y="-30" width="208" height="10" rx="5" fill="#2a170b"/>
+ <g class="wcoins"></g><g class="wgems"></g>
+ <path d="M-112 -10 Q-112 -18 -104 -18 L104 -18 Q112 -18 112 -10 L112 20 Q112 32 100 32 L-100 32 Q-112 32 -112 20 Z" fill="#5e3a20"/>
+ <path d="M-112 -10 Q-112 -18 -104 -18 L104 -18 Q112 -18 112 -10 L112 -4 L-112 -4 Z" fill="rgba(255,255,255,.08)"/>
+ <path d="M-103 -9 L103 -9 L103 24 L-103 24 Z" fill="none" stroke="#C99A62" stroke-width="1.4" stroke-dasharray="5 4" opacity=".75"/>
+ <rect x="110" y="-4" width="18" height="18" rx="6" fill="#7a4d2c"/><circle cx="119" cy="5" r="3.4" fill="#E7AE45"/>
+ <line x1="0" y1="-6" x2="0" y2="22" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+ <circle cx="-90" cy="8" r="7" fill="#F7CF74" stroke="#B07A1E" stroke-width="2"/>
+ <text class="wc" x="-78" y="14" direction="ltr" text-anchor="start" font-size="16" font-weight="800" fill="#FFF3E6">0 coins</text>
+ <path d="M10 3 L14 -2 L24 -2 L28 3 L19 14 Z" fill="#7FE0E8"/>
+ <text class="wg" x="34" y="14" direction="ltr" text-anchor="start" font-size="16" font-weight="800" fill="#9BE8EE">0 gem</text>
+ <text class="wd pop" style="--d:1900ms" x="0" y="56" text-anchor="middle" font-size="14" font-weight="800" fill="#F7CF74">Karim wallet · ${d}</text>
+</g>`;
+function setWallet(w,c,g){
+ w.querySelector('.wc').textContent=`${c} coins`;w.querySelector('.wg').textContent=g>=1&&g<=2?`${g} gem`:`${g} gems`;
+ const n=c<=0?0:Math.min(25,Math.max(1,Math.round(c/3)));let h='';
+ for(let i=0;i<n;i++){const col=Math.floor(i/5),k=i%5,x=-94+col*17,y=-21-k*5;h+=`<ellipse cx="${x}" cy="${y+1.5}" rx="8.5" ry="3.6" fill="#B07A1E"/><ellipse cx="${x}" cy="${y}" rx="8.5" ry="3.6" fill="#F7CF74"/>`}
+ w.querySelector('.wcoins').innerHTML=h;
+ let gh='';for(let j=0;j<Math.min(5,g);j++){const x=26+j*17;gh+=`<g transform="translate(${x} -27)"><path d="M-7 -2 L-4 -7 L4 -7 L7 -2 L0 7 Z" fill="#1F7F89"/><path d="M-7 -2 L7 -2 L0 7 Z" fill="#7FE0E8"/><path d="M-4 -7 L0 -2 L4 -7 Z" fill="#D6FBFD"/><path class="tw" style="--d:${j*400}ms" d="M8 -10 L9 -7 L12 -6 L9 -5 L8 -2 L7 -5 L4 -6 L7 -7 Z" fill="#fff"/></g>`}
+ w.querySelector('.wgems').innerHTML=gh;
+}
+// ---------- build ----------
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root=$('#stories');
+root.innerHTML=STORIES.map((s,i)=>`<section class="story" aria-label="${s.label}" style="${s.g?`--g:${s.g}`:''}"><div class="art">${(()=>{let a=s.art().replace(/(<svg[^>]*>)/,m=>m+(RINGS[i]||[]).map((r,j)=>focus(r[0],r[1],r[2],j)).join(''));if(HUD[i])a=a.replace('viewBox="0 0 360 400"','viewBox="0 0 360 496"').replace(/<\/svg>$/,walletSVG(HUD[i].d)+'</svg>');return a})()}</div><div class="cap">${s.cap}</div><div class="foot"></div>${s.hint?'<div class="hint" aria-hidden="true"><span>›</span><span>‹</span></div>':''}</section>`).join('');
+// Safari drops an SVG element's own transform attribute (its position) while a CSS animation runs on it,
+// so every animated element gets its position from a wrapper group instead.
+{const NS='http://www.w3.org/2000/svg',A=/\b(pop|float|stamp|bob|wave|pulse|spin|tw|shake|lid|prize|eye)\b/;
+ root.querySelectorAll('svg [transform]').forEach(el=>{if(!A.test(el.getAttribute('class')||''))return;const w=document.createElementNS(NS,'g');w.setAttribute('transform',el.getAttribute('transform'));el.removeAttribute('transform');el.replaceWith(w);w.appendChild(el)});}
+$$('.story').forEach(st=>{const f=st.querySelector('.foot');st.querySelectorAll('.cap .chips,.cap .tbl,.cap .podium,.cap [data-foot]').forEach(e=>f.append(e))});
+$('#bars').innerHTML=STORIES.map(()=>'<i><b></b></i>').join('');
+$$('[data-words]').forEach(el=>{let k=0;const walk=n=>[...n.childNodes].forEach(c=>{
+ if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p))return f.append(p);const s=document.createElement('span');s.className='w';s.style.setProperty('--k',k++);s.textContent=p;f.append(s)});c.replaceWith(f)}
+ else if(c.nodeType===1){if(c.tagName==='B'){c.classList.add('w');c.style.setProperty('--k',k++)}else walk(c)}});walk(el)});
+
+const S=$$('.story'),fills=$$('#bars b'),svgs=S.map(s=>s.querySelector('svg'));
+S.forEach((st,i)=>{const w=st.querySelector('.wallet');if(w&&HUD[i])setWallet(w,HUD[i].c[1],HUD[i].g[1])});
+svgs.forEach(v=>v.pauseAnimations());
+let cur=-1,t0=0,elapsed=0,paused=false,loops=[],live=null,CNT=[];
+const stopLoops=()=>{loops.forEach(clearInterval);loops.forEach(clearTimeout);loops=[]};
+
+// little loops for some stories
+const PRIZES=[['20% off haircut','Common',60],['20% off hair & beard','Common',20],['50% off haircut','Rare',15],['50% off hair & beard','Very rare',4],['Free protein','Legendary',1]];
+const RUN={
+ net(s){const nodes=[...s.querySelectorAll('.nd')],lines=[...s.querySelectorAll('.nl')],nn=s.querySelector('#netN'),call=s.querySelector('#netCall'),md=[...s.querySelectorAll('.md')];
+  const K=[[1000,0],[2600,5],[3800,5],[5000,10],[6200,10],[8000,25],[9200,25],[11400,50]];
+  const M={5:'Network of 5! +25 coins',10:'Network of 10! A gem and network builder title',25:'Network of 25! 3 gems and ambassador title CUT',50:'Network of 50! Legend CUT'};
+  let shown=0,last=0;
+  nodes.forEach(n=>{n.setAttribute('opacity',0);n.classList.remove('in','on5')});lines.forEach(l=>l.setAttribute('opacity',0));md.forEach(m=>m.classList.remove('got'));
+  nn.textContent='Karim network: 0';call.textContent='Each friend referred by your friend = +5 coins for you';call.classList.remove('bump');
+  return ms=>{let n=K[K.length-1][1];for(let i=1;i<K.length;i++){const[a,x]=K[i-1],[b,y]=K[i];if(ms<b){n=ms<a?x:Math.round(x+(y-x)*(ms-a)/(b-a));break}}
+   if(reduce)n=50;if(n===last)return;
+   while(shown<n){const d=nodes[shown];d.setAttribute('opacity',1);d.classList.add('in');if(shown>=10)d.classList.add('on5');lines[shown].setAttribute('opacity',1);shown++}
+   nn.textContent=`Karim network: ${n} ${n<=10?'people':'person'}`;
+   for(const m of [5,10,25,50])if(last<m&&n>=m){md.find(e=>+e.dataset.m===m)?.classList.add('got');call.textContent=M[m];call.classList.remove('bump');void call.getBoundingClientRect();call.classList.add('bump')}
+   last=n}},
+ tiers(s){const sh=s.querySelector('#shield'),nm=s.querySelector('#tierName'),gc=s.querySelector('#gemCount');let g=0;
+  const draw=()=>{const t=g>=10?['Gold','#E7AE45']:g>=3?['Silver','#C9CED3']:['Bronze','#B87A4B'];sh.setAttribute('fill',t[1]);nm.textContent=t[0];const ea=s.querySelector('#tierEarn');if(ea)ea.textContent=`EGP 250 bill = ${g>=10?30:g>=3?27:25} coins`;gc.textContent=g===1?'1 gem':g===2?'2 gems':`${g} gems`};
+  draw();if(reduce){g=10;draw();return}loops.push(setInterval(()=>{g=g>=12?0:g+1;draw()},650))},
+ box(s){const n=s.querySelector('#pzName'),r=s.querySelector('#pzRare');
+  const pick=()=>{let x=Math.random()*100;for(const p of PRIZES){if(x<p[2])return p;x-=p[2]}return PRIZES[0]};
+  const set=()=>{const p=pick();n.textContent=p[0];r.textContent=p[1]};set();if(!reduce)loops.push(setInterval(set,3200))},
+ expiry(s){const d=s.querySelector('#dayN'),cs=[...s.querySelectorAll('.xc')];let day=0;
+  const draw=()=>{d.textContent=day;cs.forEach(c=>{const a=+c.dataset.age+day,gone=a>90;c.querySelector('.cg').setAttribute('opacity',gone?0:1);c.querySelector('.cx').setAttribute('opacity',gone?1:0);c.querySelector('.ct').textContent=gone?'Finished':`${a}  days`})};
+  draw();if(reduce){day=45;draw();return}loops.push(setInterval(()=>{day=day>=50?0:day+1;draw()},120))},
+};
+
+function show(n,dir=1){
+ if(n<0)n=0;if(n>=S.length)n=0;
+ stopLoops();
+ const prev=S[cur];if(prev&&cur!==n){prev.classList.remove('on','in','inB');prev.classList.add('out');svgs[cur].pauseAnimations();const p=prev;setTimeout(()=>p.classList.remove('out'),460)}
+ const s=S[n];s.classList.remove('out','on','in','inB');void s.offsetWidth;s.classList.add('on',dir>0?'in':'inB');
+ fills.forEach((f,i)=>f.style.width=i<n?'100%':'0%');
+ cur=n;elapsed=0;t0=performance.now();
+ const v=svgs[n];v.setCurrentTime(0);if(!reduce&&!paused)v.unpauseAnimations();
+ const u=RUN[STORIES[n].run]?.(s);live=typeof u==='function'?u:null;
+ CNT=[...s.querySelectorAll('[data-count]')].map(el=>{const[a,b]=el.dataset.count.split(',').map(Number);return{el,a,b,at:+el.dataset.at*1000,len:Math.max(1,+el.dataset.len*1000),suf:el.dataset.suf||'',pre:el.dataset.pre||''}});
+ const W=s.querySelector('.wallet'),H=HUD[n];
+ if(W&&H){const [a,z]=H.c,[ga,gz]=H.g;setWallet(W,a,ga);if(reduce||(a===z&&ga===gz))setWallet(W,z,gz);else loops.push(setTimeout(()=>{const t0=performance.now(),step=t=>{const p=Math.min(1,(t-t0)/1100);setWallet(W,Math.round(a+(z-a)*p),p<1?ga:gz);if(p<1&&cur===n)requestAnimationFrame(step)};requestAnimationFrame(step)},1700))}
+}
+// Inside the CUT CLUB page (?embed=1) the stories open over the page: ✕, Escape or a tap past the last story closes them.
+const EMBED=/[?&]embed=1\b/.test(location.search);
+const closeStories=()=>{try{parent.postMessage({type:'cutclub-story-close'},location.origin)}catch(e){}};
+if(EMBED){$('#app').classList.add('embed');const lastFoot=S[S.length-1].querySelector('[data-foot]');if(lastFoot)lastFoot.textContent='Tap to close, or go back to the previous story.';
+ const cb=$('#close');['pointerdown','pointerup'].forEach(ev=>cb.addEventListener(ev,e=>e.stopPropagation()));cb.addEventListener('click',closeStories);
+ addEventListener('keydown',e=>{if(e.key==='Escape')closeStories()})}
+const next=()=>EMBED&&cur===S.length-1?closeStories():show(cur+1,1),prev=()=>show(cur>0?cur-1:0,-1);
+function tick(t){
+ if(cur>=0){if(!paused)elapsed+=t-t0;t0=t;const dur=STORIES[cur].dur,p=Math.min(1,elapsed/dur);fills.forEach((f,i)=>{const w=i<cur?'100%':i>cur?'0%':(p*100)+'%';if(f.style.width!==w)f.style.width=w});
+  for(const c of CNT){const q=reduce?1:Math.max(0,Math.min(1,(elapsed-c.at)/c.len)),tx=c.pre+Math.round(c.a+(c.b-c.a)*q)+c.suf;if(c.el.textContent!==tx)c.el.textContent=tx}
+  live?.(elapsed);
+  if(p>=1&&cur<S.length-1)next();}
+ requestAnimationFrame(tick);
+}
+const setPause=v=>{paused=v;$('#app').classList.toggle('paused',v);const sv=svgs[cur];if(!sv||reduce)return;v?sv.pauseAnimations():sv.unpauseAnimations()};
+
+// taps: left side = next, right side = previous (RTL stories); hold = pause
+let down=0,held=false,holdT=0,sx=0,sy=0;
+const app=$('#app');
+app.addEventListener('pointerdown',e=>{down=performance.now();held=false;sx=e.clientX;sy=e.clientY;holdT=setTimeout(()=>{held=true;setPause(true)},260)});
+app.addEventListener('pointerup',e=>{clearTimeout(holdT);if(held){setPause(false);return}
+ const dx=e.clientX-sx,dy=e.clientY-sy;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx>0?next():prev();return}
+ const r=app.getBoundingClientRect();(e.clientX-r.left)<r.width/2?next():prev()});
+app.addEventListener('pointercancel',()=>{clearTimeout(holdT);if(held)setPause(false)});
+app.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowRight'){e.preventDefault();prev()}});
+document.addEventListener('visibilitychange',()=>setPause(document.hidden));
+
+const start=d=>{show(Math.min(Math.max(0,d?.i|0),S.length-1));requestAnimationFrame(t=>{t0=t;tick(t)})};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
