@@ -41,7 +41,7 @@ function localDateTime(b:MemberBooking):{date:string;time:string}|null{
 }
 export function sortMemberBookings(items:MemberBooking[]){
   const key=(b:MemberBooking)=>{const local=localDateTime(b);return local ? local.date+"T"+local.time : "~";};
-  return [...items].sort((a,b)=>key(a).localeCompare(key(b))||a.code.localeCompare(b.code));
+  return [...items].sort((a,b)=>{const ka=key(a),kb=key(b);return (ka<kb?-1:ka>kb?1:0)||a.code.localeCompare(b.code);});
 }
 export function bookingCalendarLabel(b:MemberBooking,lang:"ar"|"en"){
   const local=localDateTime(b);

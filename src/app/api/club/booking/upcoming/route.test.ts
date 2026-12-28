@@ -8,7 +8,7 @@ import { GET } from "./route";
 import { UpstreamClubError } from "@/lib/club/serverCasher";
 const token="a".repeat(43);
 const req=(query="",cookie?:string)=>new NextRequest("https://cutsaloon.com/api/club/booking/upcoming"+query,{headers:cookie?{cookie:"cutclub_session="+cookie}:{}});
-beforeEach(()=>upstream.mockReset());
+beforeEach(()=>{upstream.mockReset();});
 describe("member upcoming BFF",()=>{
   it("never calls upstream without a valid session or when query selectors supplied",async()=>{
     for(const r of [req(),req("","bad")])expect((await GET(r)).status).toBe(401);

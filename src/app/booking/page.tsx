@@ -46,7 +46,8 @@ function BookingCard({booking:b,lang}:{booking:MemberBooking;lang:"ar"|"en"}){
 function BookingPageInner(){
   const {lang,dir}=useLanguage();
   const ar=lang==="ar";
-  const code=normalizeBookingCode(useSearchParams().get("code")??"");
+  const searchParams=useSearchParams();
+  const code=normalizeBookingCode(searchParams.get("code")??"");
   const initialCode=isValidBookingCodeShape(code)?code:undefined;
   const [legacy,setLegacy]=useState(Boolean(initialCode));
   const [auth,setAuth]=useState(false);
