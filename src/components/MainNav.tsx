@@ -55,7 +55,7 @@ export default function MainNav() {
   const navLinks = single ? DESKTOP_NAV_LINKS.filter(link => link.label !== "account") : DESKTOP_NAV_LINKS;
 
   // Dedicated booking entry has its own header chrome on desktop.
-  if (pathname?.startsWith("/book")) return null;
+  if (pathname === "/book" || pathname?.startsWith("/book/")) return null;
 
   const LogoMark = () => (
     <a

@@ -26,11 +26,13 @@ import {
 interface BookingLookupPanelProps {
   initialCode?: string;
   surface?: BookingMgmtSurface;
+  readOnly?: boolean;
 }
 
 export default function BookingLookupPanel({
   initialCode,
   surface = "dark",
+  readOnly = false,
 }: BookingLookupPanelProps) {
   const s = bookingMgmtSurface[surface];
   const [codeInput, setCodeInput] = useState(initialCode ?? "");
@@ -77,6 +79,9 @@ export default function BookingLookupPanel({
       const stored = getBookingAccess(code);
       const useToken = Boolean(stored?.bookingAccessToken) && !opts?.forcePhone;
       const phone = normalizeEgyptianPhone(phoneInput);
+      if(readOnly && !useToken){
+        setNeedPhone(false);setError("يلزم رابط الحجز الأصلي على نفس الجهاز. تواصل مع الاستقبال لو محتاج مساعدة.");setLoading(false);return;
+      }
 
       if (!useToken && needPhone && !phone) {
         setLoading(false);
@@ -90,9 +95,9 @@ export default function BookingLookupPanel({
           setOwnershipMode("access-token");
           const res = await lookupBooking(code);
           if (isMinimalOwnership(res.data)) {
-            setNeedPhone(true);
+            setNeedPhone(!readOnly);
             setOwnershipMode(null);
-            setError("يلزم إدخال رقم الهاتف لعرض تفاصيل الحجز الكاملة");
+            setError(readOnly ? "يلزم رابط الحجز الأصلي على نفس الجهاز. تواصل مع الاستقبال." : "يلزم إدخال رقم الهاتف لعرض تفاصيل الحجز الكاملة");
             return;
           }
           setBooking(res.data);
@@ -132,9 +137,9 @@ export default function BookingLookupPanel({
               err.httpStatus === 401 ||
               err.httpStatus === 403)
           ) {
-            setNeedPhone(true);
+            setNeedPhone(!readOnly);
             setOwnershipMode(null);
-            setError("يلزم إدخال رقم الهاتف للتحقق من الحجز");
+            setError(readOnly ? "يلزم رابط الحجز الأصلي على نفس الجهاز. تواصل مع الاستقبال." : "يلزم إدخال رقم الهاتف للتحقق من الحجز");
             return;
           }
           setError(neutralOwnershipMessage());
@@ -145,7 +150,7 @@ export default function BookingLookupPanel({
         setLoading(false);
       }
     },
-    [codeInput, phoneInput, needPhone, rateBlocked],
+    [codeInput, phoneInput, needPhone, rateBlocked, readOnly],
   );
 
   // Auto-lookup when arriving with code + stored token (e.g. after create)
@@ -262,7 +267,7 @@ export default function BookingLookupPanel({
             phone={ownershipMode === "phone" ? normalizeEgyptianPhone(phoneInput) : null}
             onUpdated={setBooking}
             isPrimary
-            allowCancel={!isMinimalOwnership(booking)}
+            allowCancel={!readOnly && !isMinimalOwnership(booking)}
             surface={surface}
           />
         ) : null}

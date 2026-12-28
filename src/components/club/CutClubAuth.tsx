@@ -43,7 +43,7 @@ function MaskedPhone({phone}:{phone:string}) {
   return <span dir="ltr" className="font-bold tabular-nums">{phone}</span>;
 }
 const englishErrors: Record<string,string> = {"راجع رقم الموبايل المصري واكتبه بالشكل الصحيح.": "Enter a valid Egyptian mobile number.", "من فضلك راجع البيانات وحاول مرة تانية.": "Please check your details and try again.", "الكود غير صحيح. جرّب تاني.": "Invalid code. Try again.", "صلاحية الكود انتهت؛ اطلب كود جديد.": "The code expired. Request a new one.", "الكود انتهى أو استخدم قبل كده. اطلب كود جديد.": "The code expired or was already used. Request a new one.", "وصلت للحد المسموح من المحاولات. حاول بعد شوية.": "Too many attempts. Try again later.", "واتساب CUT Salon غير متاح حاليًا. جرّب بعد شوية.": "CUT Salon WhatsApp is unavailable. Try again later.", "تعذر إرسال الكود حاليًا. حاول تاني.": "Could not send the code. Try again.", "تسجيل الدخول غير مفعّل حاليًا.": "Sign-in is unavailable now.", "الخدمة غير متاحة مؤقتًا. جرّب تاني.": "Service temporarily unavailable. Try again.", "انسخ كود التحقق من واتساب، ثم اضغط لصق الكود أو الصقه في الحقل.": "Copy the verification code from WhatsApp, then tap Paste code or paste it into the field.", "سجّل دخولك تاني من صفحة CUT CLUB.": "Sign in again from CUT CLUB.", "تعذر التأكيد. جرّب تاني.": "Could not verify the code. Try again."};
-export default function CutClubAuth({story=false}:{story?:boolean}={}){
+export default function CutClubAuth({story=false,onVerified}:{story?:boolean;onVerified?:()=>void}={}){
   const {lang,dir,t} = useClubLanguage();
   const router=useRouter();
   const [mode,setMode]=useState<Mode>("LOGIN");
@@ -78,7 +78,7 @@ export default function CutClubAuth({story=false}:{story?:boolean}={}){
     pasteRequest.current++;setBusy(true);setError("");
     try {
       await jsonPost("/api/club/auth/verify",{code});
-      router.replace("/club");
+      if(onVerified)onVerified();else router.replace("/club");
       router.refresh();
     }catch(e){
       setCode("");
