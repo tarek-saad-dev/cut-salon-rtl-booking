@@ -1,6 +1,6 @@
 {
-  "action": "REVIEW",
-  "number": 131,
+  "action": "EXECUTE",
+  "number": 206,
   "requested_by": "tarek-saad-dev",
-  "request_id": "growth-03-review-efd8fe3"
+  "request_id": "issue-206-homepage-cleanup-execute-1"
 }
