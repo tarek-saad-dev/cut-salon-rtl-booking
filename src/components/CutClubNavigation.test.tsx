@@ -13,7 +13,7 @@ describe("CUT CLUB navigation", () => {
     language.dir = lang === "ar" ? "rtl" : "ltr";
     render(<MainNav />);
     expect(screen.getByRole("menuitem", { name: lang === "ar" ? "عن CUT CLUB" : "About CUT CLUB" })).toHaveAttribute("href", "/cut-club");
-    expect(screen.getByRole("menuitem", { name: lang === "ar" ? "الخدمات" : "Services" })).toHaveAttribute("href", lang === "ar" ? "/services" : "/en/services");
+    expect(screen.getByRole("menuitem", { name: lang === "ar" ? "الخدمات" : "Services" })).toHaveAttribute("href", lang === "ar" ? "/#services" : "/en#services");
     expect(screen.getByRole("menuitem", { name: "CUT CLUB" })).toHaveAttribute("href", "/club");
   });
 

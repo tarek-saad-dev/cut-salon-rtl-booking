@@ -65,6 +65,11 @@ export default function ArabicServicesSection() {
         )}
         <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {featured.map((category, index) => {
+            const isAdditionalHairServices = [category.name, category.nameAr, category.nameEn].some((name) => {
+              const normalized = name?.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+              return normalized === "خدمات إضافية للشعر" || normalized === "additional hair services";
+            });
+            if (isAdditionalHairServices) return null;
             const active = category.services.filter(
               (service) => service.isActive && (service.nameAr || service.nameEn),
             );
