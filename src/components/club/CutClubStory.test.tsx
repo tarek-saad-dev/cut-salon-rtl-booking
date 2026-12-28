@@ -28,3 +28,10 @@ describe("CUT CLUB story ring", () => {
     expect(screen.queryByTestId("cut-club-story-overlay")).toBeNull();
   });
 });
+
+import { LanguageProvider } from '@/context/LanguageContext';
+it('opens the English animated story when the site language is English', () => {
+  render(<LanguageProvider routeLanguage='en'><CutClubStoryRing/></LanguageProvider>);
+  fireEvent.click(screen.getByTestId('cut-club-story-ring'));
+  expect(screen.getByTestId('cut-club-story-overlay').querySelector('iframe')).toHaveAttribute('src','/cut-club-story-en.html?embed=1');
+});

@@ -96,6 +96,8 @@ function normalizePlanResponse(
       bookingCode: "",
     }));
 
+  const explicitLine=nested?.services?.length===1?nested.services[0]:null;
+  const explicitTotal=nested?.total??nested?.totalPrice;
   return {
     plan: items,
     totalDurationMinutes:
@@ -115,6 +117,9 @@ function normalizePlanResponse(
     planToken: nested?.planToken ?? data.planToken,
     planFingerprint: nested?.planFingerprint ?? data.planFingerprint,
     evaluatedAt: nested?.evaluatedAt ?? data.evaluatedAt,
+    ...(typeof nested?.branch?.branchCode==="string"&&typeof nested.date==="string"&&typeof nested.time==="string"&&(nested.dayOffset===0||nested.dayOffset===1)&&typeof explicitTotal==="number"&&typeof nested.totalDurationMinutes==="number"&&explicitLine&&typeof explicitLine.price==="number"&&typeof explicitLine.durationMinutes==="number"?{
+      appointmentEvidence:{branchCode:nested.branch.branchCode,date:nested.date,time:nested.time,dayOffset:nested.dayOffset,totalPrice:explicitTotal,totalDurationMinutes:nested.totalDurationMinutes,serviceId:explicitLine.serviceId,servicePrice:explicitLine.price,serviceDurationMinutes:explicitLine.durationMinutes},
+    }:{}),
   };
 }
 
@@ -166,7 +171,7 @@ interface CreateApiResponse {
     calendarDate?: string;
     workDate?: string;
     total?: number;
-    barber?: { empId?: number; nameAr?: string; name?: string };
+    barber?: { empId?: number; nameAr?: string; nameEn?: string; name?: string };
     branch?: { branchCode?: string; branchName?: string };
     services?: Array<{ nameAr?: string; nameEn?: string; name?: string } | string>;
   };
@@ -185,7 +190,7 @@ interface CreateApiResponse {
 }
 
 /** Compat: live create may nest fields and use `code` instead of `bookingCode`. */
-function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse {
+export function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse {
   const nested = raw.booking && typeof raw.booking === "object" ? raw.booking : null;
   const src = nested ?? raw;
 
@@ -241,6 +246,9 @@ function normalizeCreateResponse(raw: CreateApiResponse): BookingCreateResponse 
     barberName: String(
       srcRec.barberName ?? barber?.nameAr ?? barber?.name ?? barber?.nameEn ?? "",
     ).trim(),
+    // Retain localized names from the authoritative create response itself.
+    ...(typeof barber?.nameAr === "string" && barber.nameAr.trim() ? { barberNameAr: barber.nameAr.trim() } : typeof srcRec.barberNameAr === "string" && srcRec.barberNameAr.trim() ? { barberNameAr:srcRec.barberNameAr.trim() } : {}),
+    ...(typeof barber?.nameEn === "string" && barber.nameEn.trim() ? { barberNameEn: barber.nameEn.trim() } : typeof srcRec.barberNameEn === "string" && srcRec.barberNameEn.trim() ? { barberNameEn:srcRec.barberNameEn.trim() } : {}),
     empId: assignedEmpId,
     services,
     totalPrice:

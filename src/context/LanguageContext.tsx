@@ -55,3 +55,6 @@ export function useLanguage() {
   }
   return context;
 }
+
+/** Legacy isolated previews can use Arabic when hosted outside the site provider. */
+export function useOptionalLanguage() { return useContext(LanguageContext); }

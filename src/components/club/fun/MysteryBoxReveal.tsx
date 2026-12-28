@@ -1,4 +1,5 @@
 "use client";
+import { useClubLanguage, localizedClubLabel } from "../clubLanguage";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -51,6 +52,7 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
   onAgain: () => void;
 }) {
   const reduced = useReducedMotion();
+  const {lang,dir,t,locale}=useClubLanguage();
   const closeRef = useRef<HTMLButtonElement>(null);
   const rarity = result ? rarityOf(result) : null;
   // Sound: the box rattles while the prize is drawn (at most three times), then the reveal rings by rarity.
@@ -77,7 +79,7 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
       data-testid="club-box-reveal" data-phase={phase}
       className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0b070a]/90 px-5 backdrop-blur-sm"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="relative w-full max-w-sm text-center" dir="rtl">
+      <div className="relative w-full max-w-sm text-center" dir={dir}>
         {phase === "revealed" && !reduced && rarity && <div aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-40 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2">
           <motion.div className="h-full w-full rounded-full"
@@ -90,8 +92,8 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
         {phase === "shaking" && <>
           <div className="relative mx-auto w-fit"><BoxArt shake size={170} /></div>
           <div className="mt-2 flex justify-center"><Shanabo mood="wow" size={86} /></div>
-          <p id="club-box-reveal-title" role="status" className="mt-3 text-xl font-black text-[#fff3e6]">شنبو بيرجّ الصندوق…</p>
-          <p className="mt-1 text-sm text-[#d8c0ad]">الجايزة بتتسحب دلوقتي من الكاشير.</p>
+          <p id="club-box-reveal-title" role="status" className="mt-3 text-xl font-black text-[#fff3e6]">{t("شنبو بيرجّ الصندوق…","Shanabo is shaking the box…")}</p>
+          <p className="mt-1 text-sm text-[#d8c0ad]">{t("الجايزة بتتسحب دلوقتي من الكاشير.","The cashier system is drawing your prize.")}</p>
         </>}
         {phase === "revealed" && result && rarity && <div className="relative">
           <div className="relative mx-auto -mb-6 w-fit"><BoxArt open size={120} /></div>
@@ -101,18 +103,18 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
             className="relative overflow-hidden rounded-[1.8rem] border-4 bg-[#1f141a] p-6"
             style={{ borderColor: rarity.color, boxShadow: `0 8px 0 ${rarity.shade}` }}>
             <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-[#1b0f14]" style={{ background: rarity.color }}
-              data-testid="club-box-rarity" data-rarity={rarity.key}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{rarity.label}</span>
-            <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">يا سلام! طلعلك من {result.boxNameAr}</p>
+              data-testid="club-box-rarity" data-rarity={rarity.key}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{lang === "en" ? ({legendary:"Legendary!",rare:"Rare",common:"Nice"}[rarity.key]) : rarity.label}</span>
+            <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">{t("يا سلام! طلعلك من","Great! You won from")} {localizedClubLabel(lang,result.boxNameAr)}</p>
             <motion.div className="mt-3" initial={reduced ? false : { scale: 0.3, rotate: -12 }} animate={{ scale: [0.3, 1.15, 1], rotate: 0 }}
               transition={{ duration: 0.6, delay: 0.45, ease: "easeOut" }}><Percent3D prize={{ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }} size={68} /></motion.div>
             <p className="mt-2 text-xl font-black leading-[1.5] text-white" data-testid="club-box-prize" aria-label={result.prizeNameAr}>
-              {(prizeEffect(result) === "مجانًا" ? "" : "على ") + prizeParts({ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }).service}</p>
-            <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.</p>
-            <p className="mt-1 text-xs text-[#a99592]">دفعت {coins(result.coinsCharged)} كوين، ورصيدك دلوقتي {coins(result.balanceAfter)} كوين.</p>
+              {(prizeEffect(result) === "مجانًا" ? "" : t("على ","on ")) + localizedClubLabel(lang,prizeParts({ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }).service)}</p>
+            <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">{t("القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.","Your voucher is pinned until used. Show it to the cashier on your next visit.")}</p>
+            <p className="mt-1 text-xs text-[#a99592]">{t(`دفعت ${coins(result.coinsCharged)} كوين، ورصيدك دلوقتي ${coins(result.balanceAfter)} كوين.`,`Paid ${result.coinsCharged.toLocaleString(locale)} coins, remaining ${result.balanceAfter.toLocaleString(locale)} coins.`)}</p>
           </motion.div>
           <div className="mt-3 flex justify-center"><Shanabo mood="happy" size={92} /></div>
           <div className="mt-2 flex flex-col gap-3">
-            <button ref={closeRef} type="button" onClick={onClose} className={btnGold + " w-full"}>حلو! تمام</button>
+            <button ref={closeRef} type="button" onClick={onClose} className={btnGold + " w-full"}>{t("حلو! تمام","Nice! Done")}</button>
             {canOpenAgain && <button type="button" onClick={onAgain} className={btnGhostBig + " w-full"}>{againLabel}</button>}
           </div>
         </div>}

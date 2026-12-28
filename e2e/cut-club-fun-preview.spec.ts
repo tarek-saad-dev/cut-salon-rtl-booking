@@ -174,3 +174,31 @@ test("the preview is the only place the sample data shows", async ({ page }) => 
   expect(await page.content()).not.toContain("KARIM-DEMO");
   expect(await page.content()).not.toContain("كريم تجربة");
 });
+
+test('CUT CLUB follows the actual site language switch without resetting the selected reward tab', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/club/preview?area=rewards');
+  await page.getByRole('tab',{name:'المتجر'}).click();
+  await page.locator('header[data-global-mobile-nav]').getByRole('button',{name:'EN',exact:true}).click();
+  const club=page.getByTestId('cut-club-experience');
+  await expect(club).toHaveAttribute('lang','en');
+  await expect(club).toHaveAttribute('dir','ltr');
+  await expect(page.getByRole('heading',{name:'Rewards'})).toBeVisible();
+  await expect(page.getByRole('tab',{name:'Store'})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByTestId('club-store-list')).toContainText('20% OFF HAIRCUT');
+  await expect(page.getByTestId('club-store-list')).not.toContainText(/[\u0660-\u0669]/);
+  await noOverflow(page);
+  await page.screenshot({path:shots+'english-rewards-store.png'});
+  const nav=page.getByRole('navigation',{name:'CUT CLUB mobile'});
+  await nav.getByRole('button',{name:'Challenges'}).click();
+  await expect(page.getByText('Challenges coming soon')).toBeVisible();
+  await nav.getByRole('button',{name:'Wallet'}).click();
+  await expect(page.getByText('Your balance',{exact:true})).toBeVisible();
+  await nav.getByRole('button',{name:'Account'}).click();
+  await expect(page.getByText('CUT CLUB sounds',{exact:true})).toBeVisible();
+  await nav.getByRole('button',{name:'Home'}).click();
+  await expect(page.getByRole('link',{name:'Send your code on WhatsApp'})).toBeVisible();
+  await page.locator('header[data-global-mobile-nav]').getByRole('button',{name:'AR',exact:true}).click();
+  await expect(club).toHaveAttribute('dir','rtl');
+  await noOverflow(page);
+});

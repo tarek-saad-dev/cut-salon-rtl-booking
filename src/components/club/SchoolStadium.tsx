@@ -112,7 +112,7 @@ export default function SchoolStadium() {
   };
 
   if (data.status === "NONE" || !data.school) {
-    return <section className={box} data-testid="club-school-join" aria-label="مدرستك أو جامعتك">
+    return <section dir="rtl" lang="ar" className={box} data-testid="club-school-join" aria-label="مدرستك أو جامعتك">
       <h3 className="inline-flex items-center gap-2 text-lg font-black"><GraduationCap size={20} />طالب؟ ضيف مدرستك أو جامعتك</h3>
       <p className="mt-2 text-[15px] leading-7 text-[#e6d2c2]">كل ما زمايلك يزيدوا، خصم مدرستك كلها يكبر: المدارس لحد 40% والجامعات لحد 15%. وكوينزك وجواهرك شغالين عادي.</p>
       <div className="mt-4 flex gap-2" role="radiogroup" aria-label="النوع">
@@ -141,7 +141,7 @@ export default function SchoolStadium() {
   const s = data.school;
   const l = s.level;
   const nextAt = l.next?.members ?? null;
-  return <section className={box} data-testid="club-school" aria-label={`${kindName(s.kind)} ${s.name}`}>
+  return <section dir="rtl" lang="ar" className={box} data-testid="club-school" aria-label={`${kindName(s.kind)} ${s.name}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="inline-flex items-center gap-2 text-lg font-black"><GraduationCap size={20} />{s.name}</h3>
       <span data-testid="club-school-percent" className="rounded-full bg-[#f5c451] px-3 py-1 text-[15px] font-black text-[#2a1420]">

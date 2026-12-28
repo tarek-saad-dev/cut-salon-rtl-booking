@@ -14,6 +14,7 @@ describe("phone menu", () => {
     expect(screen.getAllByRole("link", { name: /احجز الآن/ })).toHaveLength(1);
     expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
     expect(screen.getByTestId("menu-club-card")).toHaveAttribute("href", "/club");
+    expect(screen.getByRole("link", { name: "الخدمات" })).toHaveAttribute("href", "/#services");
     expect(screen.getByRole("link", { name: "الأسعار" })).toHaveAttribute("href", "/prices");
   });
 

@@ -4,6 +4,7 @@
  * into place, one after another. Only transform and opacity move, so nothing around them shifts.
  * With reduced motion everything simply appears.
  */
+import { useClubLanguage } from "../clubLanguage";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Coins, Gem } from "lucide-react";
@@ -42,14 +43,16 @@ export function HopCoin({ className = "h-5 w-5 text-[#f5c451]" }: { className?: 
   </motion.span>;
 }
 
-const ar = (n: number) => n.toLocaleString("ar-EG");
+
 /** A price as icons and bold numbers: "🪙 ٤٠ + 💎 ١", never a line of plain words. */
 export function Price({ coins = 0, gems = 0, size = "md" }: { coins?: number; gems?: number; size?: "md" | "lg" }) {
   const n = size === "lg" ? "text-[30px]" : "text-[17px]";
   const i = size === "lg" ? "h-7 w-7" : "h-[18px] w-[18px]";
+  const {t,locale} = useClubLanguage();
+  const ar = (value:number) => value.toLocaleString(locale);
   return <span className="inline-flex items-center gap-2 font-black leading-none" data-testid="club-price">
-    {coins > 0 && <span className="inline-flex items-center gap-1 text-[#ffe3b0]"><Coins className={i + " text-[#f5c451]"} aria-hidden="true" /><span className={n}>{ar(coins)}</span><span className="sr-only">كوين</span></span>}
+    {coins > 0 && <span className="inline-flex items-center gap-1 text-[#ffe3b0]"><Coins className={i + " text-[#f5c451]"} aria-hidden="true" /><span className={n}>{ar(coins)}</span><span className="sr-only">{t("كوين","coins")}</span></span>}
     {coins > 0 && gems > 0 && <span className="text-[#a99592]" aria-hidden="true">+</span>}
-    {gems > 0 && <span className="inline-flex items-center gap-1 text-[#e2ccff]"><Gem className={i + " text-[#d1b3ff]"} aria-hidden="true" /><span className={n}>{ar(gems)}</span><span className="sr-only">{gems === 1 ? "جوهرة" : "جواهر"}</span></span>}
+    {gems > 0 && <span className="inline-flex items-center gap-1 text-[#e2ccff]"><Gem className={i + " text-[#d1b3ff]"} aria-hidden="true" /><span className={n}>{ar(gems)}</span><span className="sr-only">{gems === 1 ? t("جوهرة","gem") : t("جواهر","gems")}</span></span>}
   </span>;
 }

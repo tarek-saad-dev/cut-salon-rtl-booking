@@ -1,3 +1,4 @@
+import { normalizeBookingRecommendationRank } from "@/lib/booking/recommendation-rank";
 import { bookingApiRequest } from "./client";
 import { buildRequestKey, deduplicatedRequest } from "./request-dedup";
 import type {
@@ -136,6 +137,7 @@ function normalizeService(
   // Casher may store relative file names (e.g. "haircolor.png") that resolve to 404s on this
   // site (/services/haircolor.png). Only absolute http(s) images are used; others fall back to icons.
   const imageUrl = rawImage && /^https?:\/\//i.test(rawImage) ? rawImage : null;
+  const bookingRecommendationRank = normalizeBookingRecommendationRank(raw.bookingRecommendationRank);
   const categoryIdRaw = raw.categoryId ?? categoryFallback?.categoryId;
   const categoryId =
     categoryIdRaw != null && String(categoryIdRaw).trim()
@@ -166,6 +168,7 @@ function normalizeService(
       raw.sortOrder != null && Number.isFinite(Number(raw.sortOrder))
         ? Number(raw.sortOrder)
         : null,
+    ...(bookingRecommendationRank !== undefined ? { bookingRecommendationRank } : {}),
     isBookableOnline: raw.isBookableOnline ?? raw.bookable !== false,
     imageUrl,
     photoUrl: imageUrl,

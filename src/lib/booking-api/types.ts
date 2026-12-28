@@ -94,6 +94,8 @@ export interface BookingService {
   /** Optional future admin metadata — ignored when absent. */
   isFeatured?: boolean;
   isMostRequested?: boolean;
+  /** Explicit catalog recommendation (1 = top); independent from sales. */
+  bookingRecommendationRank?: number;
   /** Rank within backend `mostPopular.services` (1 = top). */
   popularityRank?: number | null;
   isPackage?: boolean;
@@ -279,6 +281,8 @@ export interface BookingPlan {
   planToken?: string;
   planFingerprint?: string;
   evaluatedAt?: string;
+  /** Explicit server plan-v1 appointment evidence (no request-derived fallback). */
+  appointmentEvidence?: {branchCode:string;date:string;time:string;dayOffset:0|1;totalPrice:number;totalDurationMinutes:number;serviceId:number;servicePrice:number;serviceDurationMinutes:number};
 }
 
 // ─── Create ──────────────────────────────────────────────────────────────────
@@ -313,6 +317,8 @@ export interface BookingCreateResponse {
   date: string;
   time: string;
   barberName: string;
+  barberNameAr?: string;
+  barberNameEn?: string;
   /**
    * Authoritative assigned employee from create (nearest/any_barber may differ
    * from the empId that generated the locally displayed slot).

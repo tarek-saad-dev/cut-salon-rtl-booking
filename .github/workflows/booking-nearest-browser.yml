@@ -1,0 +1,41 @@
+name: Nearest booking comparison — isolated browser
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/components/book/NearestBranchFinder.tsx'
+      - 'src/hooks/useBookO2Session.ts'
+      - 'src/components/book/BookO2Client.tsx'
+      - 'src/lib/booking/nearest-branch-*.ts'
+      - 'e2e/booking-nearest.spec.ts'
+      - 'playwright.nearest.config.ts'
+      - '.github/workflows/booking-nearest-browser.yml'
+permissions:
+  contents: read
+jobs:
+  nearest-browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'dot/booking-nearest-branch-comparison' || github.event.pull_request.head.ref == 'dot/booking-complementary-services' || github.event.pull_request.head.ref == 'dot/booking-bilingual-barbers')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_BOOKING_API_BASE_URL: https://seo-fixture.invalid
+      - name: Run synthetic nearest booking journey
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps --only-shell chromium
+          export SEO_CATALOG_FIXTURE_MODE_FILE="$(mktemp)"
+          trap 'rm -f "$SEO_CATALOG_FIXTURE_MODE_FILE"' EXIT
+          printf online > "$SEO_CATALOG_FIXTURE_MODE_FILE"
+          npx playwright test -c playwright.nearest.config.ts

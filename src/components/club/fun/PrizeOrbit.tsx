@@ -3,6 +3,7 @@
  * "What can be inside?": tap the box and its prizes fly out and circle around it, each one a glossy
  * token with a big 3D percentage, the service under it and its chance. Tap again and they fly home.
  */
+import { useClubLanguage, localizedClubLabel } from "../clubLanguage";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BoxArt, rarityOf } from "./MysteryBoxReveal";
 import { chanceLabel, type BoxPrize } from "../rewardLabels";
@@ -28,19 +29,22 @@ const tones = {
 /** A number that looks raised: a light face over a stack of darker layers and a soft drop shadow. */
 export function Percent3D({ prize, size = 34, className = "" }: { prize: PrizeLike; size?: number; className?: string }) {
   const t = tones[rarityOf(prize).key];
+  const {lang}=useClubLanguage();
   const { big } = prizeParts(prize);
   const d = Math.max(2, Math.round(size / 11));
   const layers = Array.from({ length: d }, (_, i) => `0 ${i + 1}px 0 ${t.edge[Math.min(2, Math.floor((i / d) * 3))]}`).join(", ");
   return <span dir="ltr" data-testid="club-prize-3d"
     className={"inline-block font-black leading-none tracking-tight " + className}
     style={{ fontSize: big.endsWith("%") ? size : Math.round(size * 0.62), color: t.face,
-      textShadow: `${layers}, 0 ${d + 4}px ${d + 6}px rgba(0,0,0,.55)` }}>{big}</span>;
+      textShadow: `${layers}, 0 ${d + 4}px ${d + 6}px rgba(0,0,0,.55)` }}>{lang === "en" && big === "ببلاش" ? "FREE" : big}</span>;
 }
 
 function Token({ prize, size }: { prize: BoxPrize; size: number }) {
   const t = tones[rarityOf(prize).key];
+  const {lang,locale}=useClubLanguage();
   const { service } = prizeParts(prize);
-  return <div role="listitem" aria-label={`${prize.nameAr}، ${chanceLabel(prize.chancePercent)}`} data-testid="mystery-box-prize"
+  const chance=lang === "en" ? (prize.chancePercent < 1 && prize.chancePercent > 0 ? "Less than 1%" : `${new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(prize.chancePercent)}%`) : chanceLabel(prize.chancePercent);
+  return <div role="listitem" aria-label={`${localizedClubLabel(lang,prize.nameAr)}${lang === "en" ? ", " : "، "}${chance}`} data-testid="mystery-box-prize"
     className="relative grid place-items-center rounded-full text-center"
     style={{ width: size, height: size,
       background: `radial-gradient(circle at 35% 28%, ${t.disc[0]}, ${t.disc[1]} 70%)`,
@@ -48,8 +52,8 @@ function Token({ prize, size }: { prize: BoxPrize; size: number }) {
     <span aria-hidden="true" className="pointer-events-none absolute left-[18%] top-[10%] h-[22%] w-[45%] rounded-full bg-white/15 blur-[1px]" />
     <span aria-hidden="true" className="flex flex-col items-center px-1">
       <Percent3D prize={prize} size={Math.round(size * 0.34)} />
-      <span className="mt-1 line-clamp-2 max-w-[88%] text-[11px] font-black leading-[14px] text-[#fff3e6]">{service}</span>
-      <span className="mt-0.5 rounded-full bg-black/35 px-1.5 text-[10px] font-bold leading-4 tabular-nums" style={{ color: t.ring }}>{chanceLabel(prize.chancePercent)}</span>
+      <span className="mt-1 line-clamp-2 max-w-[88%] text-[11px] font-black leading-[14px] text-[#fff3e6]">{localizedClubLabel(lang,service)}</span>
+      <span className="mt-0.5 rounded-full bg-black/35 px-1.5 text-[10px] font-bold leading-4 tabular-nums" style={{ color: t.ring }}>{chance}</span>
     </span>
   </div>;
 }
@@ -58,6 +62,7 @@ function Token({ prize, size }: { prize: BoxPrize; size: number }) {
 export default function PrizeOrbit({ prizes, open, onToggle, boxSize = 170 }: {
   prizes: readonly BoxPrize[]; open: boolean; onToggle: () => void; boxSize?: number;
 }) {
+  const {t}=useClubLanguage();
   const reduced = useReducedMotion();
   const n = prizes.length;
   const stage = 340, c = stage / 2;
@@ -75,7 +80,7 @@ export default function PrizeOrbit({ prizes, open, onToggle, boxSize = 170 }: {
         initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1, rotate: reduced ? 0 : -360 }} exit={{ opacity: 0, scale: 0.3 }}
         transition={{ opacity: { duration: 0.3 }, scale: { type: "spring", stiffness: 160, damping: 16 }, rotate: { duration: 60, repeat: Infinity, ease: "linear" } }} />}
     </AnimatePresence>
-    <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? "رجّع الجوايز للصندوق" : "إيه اللي ممكن يطلع من الصندوق؟"}
+    <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? t("رجّع الجوايز للصندوق","Hide prizes") : t("إيه اللي ممكن يطلع من الصندوق؟","What can you win?")}
       data-testid="mystery-box-art"
       className="absolute left-1/2 top-1/2 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full [touch-action:manipulation] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#ffe3b0]">
       <motion.span className="block" animate={{ scale: open ? 0.7 : 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}
@@ -88,7 +93,7 @@ export default function PrizeOrbit({ prizes, open, onToggle, boxSize = 170 }: {
       </motion.span>
     </button>
     <AnimatePresence>
-      {open && <motion.div key="ring" role="list" aria-label="الجوايز اللي ممكن تطلع" data-testid="mystery-box-odds"
+      {open && <motion.div key="ring" role="list" aria-label={t("الجوايز اللي ممكن تطلع","Possible prizes")} data-testid="mystery-box-odds"
         className="absolute inset-0" style={{ width: stage, height: stage }}
         initial={{ rotate: 0 }} animate={reduced ? { rotate: 0 } : { rotate: 360 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}
         transition={reduced ? { duration: 0 } : spin}>
