@@ -20,6 +20,10 @@ function timeMinutes(value:unknown):number|null {
   const [h,m]=value.split(":").map(Number);
   return h<24&&m<60?h*60+m:null;
 }
+/** Order validated Cairo wall-clock slots without changing the business-date identity. */
+export function nearestSlotOrder(slot:NearestBranchSlot):number {
+  return Date.parse(slot.businessDate+"T00:00:00Z")+(slot.dayOffset*1440+Number(slot.time.slice(0,2))*60+Number(slot.time.slice(3,5)))*60000;
+}
 /** Compare only proven results returned for requested Cairo branches.
  * BusinessDate remains unchanged for checkout; the ordering key applies dayOffset.
  * Missing/ambiguous or malformed evidence is partial, never a guessed available time.

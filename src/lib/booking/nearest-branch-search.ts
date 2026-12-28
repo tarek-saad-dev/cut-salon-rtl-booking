@@ -1,7 +1,7 @@
 import { getBookingConfig, getServices } from "@/lib/booking-api/services";
 import { getAvailableDays, getAvailableSlots } from "@/lib/booking-api/availability";
 import type { BookingService, BookingServiceCategory, ServicesCatalog, AvailableSlot } from "@/lib/booking-api/types";
-import { summarizeNearestBranchSlots, type BranchSlotEvidence, type NearestBranch, type NearestBranchComparison } from "./nearest-branch-comparison";
+import { summarizeNearestBranchSlots, nearestSlotOrder, type BranchSlotEvidence, type NearestBranch, type NearestBranchComparison } from "./nearest-branch-comparison";
 
 export type NearestCatalogContext=NearestBranch&(
   |{status:"ok";catalog:ServicesCatalog}
@@ -84,10 +84,10 @@ export function buildNearestServiceCatalog(contexts:readonly NearestCatalogConte
     partial:contexts.some(c=>c.status==="failed")};
 }
 
-export async function searchNearestBranchSlots(contexts:readonly NearestCatalogContext[],serviceIds:readonly number[],fromBusinessDate:string):Promise<NearestBranchComparison>{
+export async function searchNearestBranchSlots(contexts:readonly NearestCatalogContext[],serviceIds:readonly number[],fromBusinessDate:string,options?:{notBefore:number}):Promise<NearestBranchComparison>{
   const safe=buildNearestServiceCatalog(contexts);
   const ids=[...new Set(serviceIds)];
-  if(!actualDate(fromBusinessDate)||!ids.length||ids.some(id=>!validId(id)||!safe.serviceBranches[id]?.length)){
+  if((options&&!Number.isFinite(options.notBefore))||!actualDate(fromBusinessDate)||!ids.length||ids.some(id=>!validId(id)||!safe.serviceBranches[id]?.length)){
     return {slots:[],partial:true,failedBranchCodes:contexts.map(c=>c.branchCode)};
   }
   const evidence=await inPairs(contexts,async(context):Promise<BranchSlotEvidence>=>{
@@ -101,18 +101,35 @@ export async function searchNearestBranchSlots(contexts:readonly NearestCatalogC
       const dates=[...new Set(data.filter(d=>d.available&&d.date>=fromBusinessDate).map(d=>d.date))].sort();
       const days:Array<{businessDate:string;slots:AvailableSlot[]}>=[];
       let partial=false;
-      // Inspect at most the first two claimed available dates. If one was stale or malformed,
-      // retain the other proven options but do not label them as globally earliest.
-      for(const businessDate of dates.slice(0,2)){
+      // Ordinary nearest search retains its original two-date behavior.
+      // Quick booking searches the available calendar horizon until no later
+      // business date can precede the best future slot (including overnight overlap).
+      // The hard request bound is above the current 15-day API horizon; if a
+      // larger response cannot be completely checked, report partial evidence.
+      let bestFuture=Number.POSITIVE_INFINITY;
+      const limit=options?32:2;
+      for(const [index,businessDate] of dates.entries()){
+        if(options&&Date.parse(businessDate+"T00:00:00Z")>bestFuture)break;
+        if(index>=limit){if(options)partial=true;break;}
         try{
           const result=await getAvailableSlots({...params,date:businessDate});
           if(!Array.isArray(result.data)){partial=true;continue;}
           if(!result.data.some(s=>s.available===true))partial=true;
-          days.push({businessDate,slots:result.data});
+          const day={businessDate,slots:result.data};
+          days.push(day);
+          if(options){
+            const proven=summarizeNearestBranchSlots([context],[{...context,status:"ok",days:[day]}]);
+            if(proven.partial)partial=true;
+            for(const slot of proven.slots){
+              const order=nearestSlotOrder(slot);
+              if(order>=options.notBefore&&order<bestFuture)bestFuture=order;
+            }
+          }
         }catch{partial=true;}
       }
       return {...context,status:"ok",days,partial};
     }catch{return {...context,status:"failed"};}
   });
-  return summarizeNearestBranchSlots(contexts,evidence);
+  const result=summarizeNearestBranchSlots(contexts,evidence);
+  return options?{...result,slots:result.slots.filter(slot=>nearestSlotOrder(slot)>=options.notBefore)}:result;
 }
