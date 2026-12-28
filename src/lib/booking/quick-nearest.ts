@@ -1,6 +1,6 @@
 import type { AvailableSlot, BookingPlan, BookingService, ServicesCatalog } from "@/lib/booking-api/types";
 import type { searchNearestBranchSlots, NearestCatalogContext } from "./nearest-branch-search";
-import type { NearestBranchSlot } from "./nearest-branch-comparison";
+import { nearestSlotOrder as slotOrder, type NearestBranchSlot } from "./nearest-branch-comparison";
 
 const haircutLabels = new Set(["hair cut", "haircut", "حلاقة شعر"]);
 function normalizeLabel(value:string) {return value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();}
@@ -17,10 +17,7 @@ export function resolveStandardHaircut(services:readonly BookingService[]):Booki
 }
 export type QuickNearestOption={slot:NearestBranchSlot;service:BookingService;catalog:ServicesCatalog};
 const codeOf=(value:string)=>value.trim().toUpperCase();
-function slotOrder(slot:NearestBranchSlot):number {
- const [hours,minutes]=slot.time.split(":").map(Number);
- return Date.parse(slot.businessDate+"T00:00:00Z")+(slot.dayOffset*1440+hours*60+minutes)*60000;
-}
+
 /** Each branch's own proven service, price and duration; no merged cross-branch service fallback. */
 export async function collectQuickNearestOptions(
  contexts:readonly NearestCatalogContext[], from:string,
@@ -32,10 +29,9 @@ export async function collectQuickNearestOptions(
   const service=resolveStandardHaircut(ctx.catalog.services);
   if(!service)return {option:null,partial:true};
   try{
-   const result=await search([ctx],[service.id],from);
+   const result=await search([ctx],[service.id],from,Number.isFinite(notBefore)?{notBefore}:undefined);
    const slot=result.slots.find(s=>s.available&&codeOf(s.branchCode)===codeOf(ctx.branchCode)&&slotOrder(s)>=notBefore);
-   const stale=result.slots.some(s=>slotOrder(s)<notBefore);
-   return {option:slot?{slot,service,catalog:ctx.catalog}:null,partial:result.partial||stale};
+   return {option:slot?{slot,service,catalog:ctx.catalog}:null,partial:result.partial};
   }catch{return {option:null,partial:true};}
  }));
  const options=rows.flatMap(row=>row.option?[row.option]:[]);

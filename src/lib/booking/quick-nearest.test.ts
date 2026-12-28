@@ -43,3 +43,12 @@ describe("quick nearest regular haircut",()=>{
   expect(quickPlanMatchesSelection({...plan,plan:[{...plan.plan[0],serviceId:2}]},"G",slot,1)).toBe(false);
  });
 });
+
+it("excludes past quick options without suppressing a complete future result and passes the cutoff to search",async()=>{
+ const cutoff=Date.parse("2026-12-28T12:00:00Z");
+ const search=vi.fn(async()=>({slots:[candidate("G","2026-12-27","11:00",1),candidate("G","2026-12-28","13:00",0)],partial:false,failedBranchCodes:[]}));
+ const result=await collectQuickNearestOptions([ctx("G",[standard()])],"2026-12-27",search,cutoff);
+ expect(result.partial).toBe(false);
+ expect(result.options.map(o=>o.slot.time)).toEqual(["13:00"]);
+ expect(search).toHaveBeenCalledWith(expect.any(Array),[1],"2026-12-27",{notBefore:cutoff});
+});

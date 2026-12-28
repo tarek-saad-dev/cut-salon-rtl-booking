@@ -15,4 +15,3 @@ export function QuickBranchChoice({branches,value,onChange,disabled=false}:{
   </select>
  </label>;
 }
-

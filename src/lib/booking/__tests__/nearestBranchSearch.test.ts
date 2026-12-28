@@ -57,3 +57,57 @@ describe("nearest search uses proven per-branch catalogs and availability",()=>{
   expect(mocks.getAvailableDays).toHaveBeenCalledTimes(1);
  });
 });
+
+describe("quick nearest future-only search",()=>{
+ const now=Date.parse("2026-12-28T12:00:00Z");
+ const day=(date:string)=>({date,available:true});
+ const slot=(time:string,dayOffset=0)=>({time,dayOffset,available:true});
+ it("looks beyond past-only yesterday and today, and finds tomorrow without marking partial",async()=>{
+  const contexts=await loadNearestCatalogs([gleem]);
+  mocks.getAvailableDays.mockResolvedValue({data:["2026-12-27","2026-12-28","2026-12-29","2026-12-30"].map(day)});
+  mocks.getAvailableSlots.mockResolvedValueOnce({data:[slot("11:00",1)]})
+   .mockResolvedValueOnce({data:[slot("09:00")]})
+   .mockResolvedValueOnce({data:[slot("13:00")]});
+  const result=await searchNearestBranchSlots(contexts,[1],"2026-12-27",{notBefore:now});
+  expect(result.slots.map(s=>[s.businessDate,s.time])).toEqual([["2026-12-29","13:00"]]);
+  expect(result.partial).toBe(false);
+  expect(mocks.getAvailableSlots.mock.calls.map(c=>c[0].date)).toEqual(["2026-12-27","2026-12-28","2026-12-29"]);
+ });
+ it("preserves the ordinary two-date search, and its past-inclusive results",async()=>{
+  const contexts=await loadNearestCatalogs([gleem]);
+  mocks.getAvailableDays.mockResolvedValue({data:["2026-12-27","2026-12-28","2026-12-29"].map(day)});
+  mocks.getAvailableSlots.mockResolvedValue({data:[slot("09:00")]});
+  const result=await searchNearestBranchSlots(contexts,[1],"2026-12-27");
+  expect(result.slots.map(s=>s.businessDate)).toEqual(["2026-12-27","2026-12-28"]);
+  expect(mocks.getAvailableSlots).toHaveBeenCalledTimes(2);
+  expect(result.partial).toBe(false);
+ });
+ it("retains overnight candidates and checks their overlapping calendar date, filtering past slots",async()=>{
+  const contexts=await loadNearestCatalogs([gleem]);
+  mocks.getAvailableDays.mockResolvedValue({data:["2026-12-27","2026-12-28","2026-12-29"].map(day)});
+  mocks.getAvailableSlots.mockResolvedValueOnce({data:[slot("11:00",1),slot("14:00",1)]})
+   .mockResolvedValueOnce({data:[slot("13:00")]});
+  const result=await searchNearestBranchSlots(contexts,[1],"2026-12-27",{notBefore:now});
+  expect(result.slots.map(s=>[s.businessDate,s.time,s.dayOffset])).toEqual([["2026-12-28","13:00",0],["2026-12-27","14:00",1]]);
+  expect(result.partial).toBe(false);
+  expect(mocks.getAvailableSlots).toHaveBeenCalledTimes(2);
+ });
+ it("continues after a failed earlier day and retains genuinely partial evidence",async()=>{
+  const contexts=await loadNearestCatalogs([gleem]);
+  mocks.getAvailableDays.mockResolvedValue({data:["2026-12-27","2026-12-28","2026-12-29"].map(day)});
+  mocks.getAvailableSlots.mockRejectedValueOnce(Error("Unavailable"))
+   .mockResolvedValueOnce({data:[slot("09:00")]})
+   .mockResolvedValueOnce({data:[slot("13:00")]});
+  const result=await searchNearestBranchSlots(contexts,[1],"2026-12-27",{notBefore:now});
+  expect(result.slots.map(s=>s.businessDate)).toEqual(["2026-12-29"]);
+  expect(result.partial).toBe(true);
+  expect(result.failedBranchCodes).toEqual(["GLEEM"]);
+ });
+ it("returns complete empty results when the entire available horizon contains only past slots",async()=>{
+  const contexts=await loadNearestCatalogs([gleem]);
+  mocks.getAvailableDays.mockResolvedValue({data:["2026-12-27","2026-12-28"].map(day)});
+  mocks.getAvailableSlots.mockResolvedValue({data:[slot("09:00")]});
+  const result=await searchNearestBranchSlots(contexts,[1],"2026-12-27",{notBefore:now});
+  expect(result).toEqual({slots:[],partial:false,failedBranchCodes:[]});
+ });
+});
