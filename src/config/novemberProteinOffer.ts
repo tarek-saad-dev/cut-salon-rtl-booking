@@ -1,3 +1,4 @@
+import { publicContact } from "@/lib/branches";
 import { CAMP_CAESAR_OPENING_2026 } from "@/config/campaigns";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { landingCopy } from "@/lib/i18n/landing";
@@ -22,7 +23,7 @@ export function readNovemberPackageIdFromEnv(
 export const NOVEMBER_WHATSAPP_MESSAGE =
   "أهلاً، عايز أحجز عرض بروتين نوفمبر بـ600 جنيه في CUT Salon. ممكن أعرف المواعيد المتاحة؟";
 
-export const NOVEMBER_WHATSAPP_NUMBER = "201012126899";
+export const NOVEMBER_WHATSAPP_NUMBER = publicContact.whatsappNumber;
 
 export const novemberProteinOffer = {
   id: "november-protein-2026",

@@ -1,5 +1,7 @@
 "use client";
 
+import { publicContact } from "@/lib/branches";
+
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +28,7 @@ import { getBranchVisual } from "@/lib/booking/branch-visuals";
 import { navigationLabels } from "@/lib/i18n/navigation";
 import { CLUB_ACCOUNT_HREF, useAccountEntry } from "@/context/AccountEntryContext";
 
-const WHATSAPP_URL = "https://wa.me/201012126899";
+const WHATSAPP_URL = publicContact.whatsapp;
 
 function HeroBranchBadge({
   label,
