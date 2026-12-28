@@ -81,7 +81,12 @@ export function englishMapEmbed(branch: Branch): string {
   return branch.mapEmbed.split("!1sar!2seg").join("!1sen!2seg");
 }
 
-export const publicContact = { telephone: "+201012126899", display: "+20 101 212 6899", localDisplay: "0101 212 6899", whatsapp: "https://wa.me/201012126899" } as const;
+// Voice calls and WhatsApp use separate numbers. Do not redirect telephone links when WhatsApp changes.
+export const publicContact = {
+  telephone: "+201012126899", display: "+20 101 212 6899", localDisplay: "0101 212 6899",
+  whatsappNumber: "201039244023", whatsappDisplay: "+20 10 39244023", whatsappLocalDisplay: "010 39244023",
+  whatsapp: "https://wa.me/201039244023",
+} as const;
 
 export const socialProfiles = [
   "https://www.instagram.com/cut.salon.eg/",

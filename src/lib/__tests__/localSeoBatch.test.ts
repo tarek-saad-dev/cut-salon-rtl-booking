@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { orderCatalogServices } from "@/lib/serviceOrder";
 import { barberRoleLine, barberSpecialty } from "@/lib/barberSpecialties";
-import { branches, englishMapEmbed } from "@/lib/branches";
+import { branches, englishMapEmbed, publicContact } from "@/lib/branches";
 import { buildPublicDiscoveryText } from "@/lib/publicDiscovery";
-import { homeFaq, proteinPage, groomPage } from "@/lib/serviceContent";
+import { homeFaq, proteinPage, groomPage, groomPageEn, branchFaq, branchFaqEn } from "@/lib/serviceContent";
 import { sanitizePriceCategories } from "@/lib/pricesSnapshot";
 import { config as proxyConfig } from "@/proxy";
 import nextConfig from "../../../next.config";
@@ -56,6 +56,18 @@ describe("branch facts and discovery", () => {
     const text = buildPublicDiscoveryText();
     for (const fact of ["شارع ممدوح عبد الرازق", "شارع فرح", "03 5861483", "0101 212 6899", "11:30", "1 م – 12 ص"]) expect(text).toContain(fact);
     expect(text).not.toMatch(/november|offers\//i);
+  });
+  it("uses the new WhatsApp number in both languages without changing voice telephone", () => {
+    expect(publicContact.whatsapp).toBe("https://wa.me/201039244023");
+    expect(publicContact.whatsappNumber).toBe("201039244023");
+    expect(publicContact.whatsappLocalDisplay).toBe("010 39244023");
+    expect(publicContact.telephone).toBe("+201012126899");
+    expect(branches.gleem.phone?.telephone).toBe("+2035861483");
+    const content = JSON.stringify([groomPage.faq, groomPageEn.faq, branchFaq(branches.campCaesar), branchFaqEn(branches.campCaesar)]);
+    expect(content).toContain(publicContact.whatsappLocalDisplay);
+    expect(content).not.toContain("واتساب 0101 212 6899");
+    expect(content).not.toContain("WhatsApp 0101 212 6899");
+    expect(buildPublicDiscoveryText()).toContain(`واتساب للفرعين: ${publicContact.whatsappLocalDisplay}`);
   });
   it("states formalin-free protein and never mentions Brazilian/keratin", () => {
     const copy = JSON.stringify([proteinPage, homeFaq, groomPage]);

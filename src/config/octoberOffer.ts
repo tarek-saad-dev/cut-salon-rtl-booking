@@ -1,3 +1,4 @@
+import { publicContact } from "@/lib/branches";
 import { CAMP_CAESAR_OPENING_2026 } from "@/config/campaigns";
 import { buildBookHref } from "@/lib/book-o2/buildBookHref";
 import { landingCopy } from "@/lib/i18n/landing";
@@ -438,5 +439,5 @@ export const octoberOffer = {
   currency: "جنيه",
   opening: { video: "opening.mp4", poster: "opening-poster.webp" },
   bookHref: buildBookHref({ mode: "nearest", packageId: OCTOBER_PACKAGE_ID }),
-  whatsappHref: `https://wa.me/201012126899?text=${encodeURIComponent("أهلاً، عايز أعرف تفاصيل عرض أكتوبر من CUT")}`,
+  whatsappHref: `${publicContact.whatsapp}?text=${encodeURIComponent("أهلاً، عايز أعرف تفاصيل عرض أكتوبر من CUT")}`,
 } as const;

@@ -75,7 +75,7 @@ export default function BranchPage({ branch, other, language = "ar" }: { branch:
             <div><dt className="font-bold text-cut-warm-beige">{t.hours}</dt><dd>{t.hoursValue}</dd></div>
             <div><dt className="font-bold text-cut-warm-beige">{t.phone}</dt><dd className="flex flex-col">
               {branch.phone && <a href={`tel:${branch.phone.telephone}`} className="underline"><bdi>{branch.phone.display}</bdi></a>}
-              <a href={publicContact.whatsapp} className="underline">{t.whatsapp} <bdi>{publicContact.localDisplay}</bdi></a>
+              <a href={publicContact.whatsapp} className="underline">{t.whatsapp} <bdi>{publicContact.whatsappLocalDisplay}</bdi></a>
             </dd></div>
           </dl>
         </section>
@@ -101,7 +101,7 @@ export default function BranchPage({ branch, other, language = "ar" }: { branch:
           <h2 id="contact" className="text-2xl font-bold text-cut-warm-beige">{t.contactTitle}</h2>
           <p className="my-5 leading-loose">
             {branch.phone ? <>{t.branchPhone} <bdi>{branch.phone.display}</bdi> · </> : null}
-            {t.bothWhatsapp} <bdi>{publicContact.localDisplay}</bdi>
+            {t.bothWhatsapp} <bdi>{publicContact.whatsappLocalDisplay}</bdi>
           </p>
           <div className="flex flex-wrap gap-3">
             <a href={`tel:${branch.phone?.telephone ?? publicContact.telephone}`} className={linkStyle}>{t.call}</a>

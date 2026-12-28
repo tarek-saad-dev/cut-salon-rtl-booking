@@ -1,3 +1,4 @@
+import { publicContact } from "@/lib/branches";
 import { CANONICAL_ORIGIN } from "@/lib/seo";
 
 /**
@@ -212,7 +213,7 @@ export const guideArticles: readonly GuideArticle[] = [
       },
       {
         type: "p",
-        text: "احجز من [صفحة العريس](/groom) أو كلّمنا واتساب 0101 212 6899. الفروع: جليم (أمام نادي التجاريين) وكامب شيزار (شارع فرح، طريق الجيش).",
+        text: `احجز من [صفحة العريس](/groom) أو كلّمنا واتساب ${publicContact.whatsappLocalDisplay}. الفروع: جليم (أمام نادي التجاريين) وكامب شيزار (شارع فرح، طريق الجيش).`,
       },
     ],
     faq: [

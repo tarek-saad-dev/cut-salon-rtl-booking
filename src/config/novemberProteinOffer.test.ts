@@ -44,7 +44,7 @@ describe("novemberProteinOffer config", () => {
   });
 
   it("encodes the official WhatsApp assistance message", () => {
-    expect(novemberProteinOffer.whatsappHref).toContain("wa.me/201012126899");
+    expect(novemberProteinOffer.whatsappHref).toContain("wa.me/201039244023");
     expect(novemberProteinOffer.whatsappHref).toContain(encodeURIComponent(NOVEMBER_WHATSAPP_MESSAGE));
   });
 

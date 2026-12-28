@@ -88,6 +88,6 @@ test("GEO decision answers are visible in both languages without JavaScript", as
     for (const branch of ["/branches/gleem", "/branches/camp-caesar"]) {
       await expect(answers.locator('a[href="' + branchPrefix + branch + '"]')).toBeVisible();
     }
-    await expect(answers.locator('a[href="https://wa.me/201012126899"]')).toBeVisible();
+    await expect(answers.locator('a[href="https://wa.me/201039244023"]')).toBeVisible();
   }
 });

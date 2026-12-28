@@ -61,7 +61,7 @@ const FooterSection = () => {
                     className="text-cut-ivory text-sm font-medium hover:text-cut-warm-beige transition-colors"
                     dir="ltr"
                   >
-                    {publicContact.display}
+                    {publicContact.whatsappDisplay}
                   </a>
                 </div>
               </div>

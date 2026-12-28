@@ -196,7 +196,7 @@ export const landingCopy = {
       en: "A men’s salon specializing in modern haircuts and beard care, with advance booking for a better experience.",
     },
     contactTitle: { ar: "تواصل معنا", en: "Contact us" },
-    phoneLabel: { ar: "الهاتف / واتساب", en: "Phone / WhatsApp" },
+    phoneLabel: { ar: "واتساب", en: "WhatsApp" },
     branchesTitle: { ar: "الفروع", en: "Branches" },
     branchName: { ar: "فرع جليم – سابا باشا", en: "Gleem branch — Saba Pasha" },
     branchAddress: {

@@ -265,7 +265,7 @@ describe("October cinematic experience", () => {
       );
     }
     expect(screen.getByRole("link", { name: "احجز الباكدج" })).toHaveAttribute("href", "/book?mode=nearest&packageId=7");
-    expect(screen.getByRole("link", { name: "اسألنا عن عرض أكتوبر" }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/201012126899/);
+    expect(screen.getByRole("link", { name: "اسألنا عن عرض أكتوبر" }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/201039244023/);
   });
 
   it("does not request missing media files", () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { publicContact } from "@/lib/branches";
+
 import { MessageCircle, Phone } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { landingCopy } from "@/lib/i18n/landing";
@@ -7,7 +9,7 @@ import { tx } from "@/lib/i18n/tx";
 
 const LANDLINE_TEL = "tel:035861483";
 const MOBILE_TEL = "tel:01012126899";
-const WHATSAPP_HREF = "https://wa.me/201012126899";
+const WHATSAPP_HREF = publicContact.whatsapp;
 
 const BookingCTA = () => {
   const { lang, dir } = useLanguage();
@@ -67,7 +69,7 @@ const BookingCTA = () => {
                 {tx(t.whatsappLabel, lang)}
               </span>
               <span className="font-display text-base tracking-[0.06em] text-cut-ivory" dir="ltr">
-                {tx(t.mobileDisplay, lang)}
+                {publicContact.whatsappLocalDisplay}
               </span>
             </a>
           </div>
