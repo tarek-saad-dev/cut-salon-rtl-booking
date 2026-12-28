@@ -40,7 +40,7 @@ export default function StoreHome({ products, branchIds, hrefPattern }: { produc
             <Search className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-cut-ivory/70" />
             <input value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search"
               placeholder={ar ? "اكتب اللي محتاجه… مثلًا: تثبيت قوي من غير لمعة" : "What do you need? e.g. strong hold, no shine"}
-              className="h-14 w-full rounded-2xl border border-cut-ivory/20 bg-cut-espresso pe-4 ps-12 text-base text-cut-ivory placeholder:text-cut-ivory/55 focus:border-cut-gold focus:outline-none" />
+              className="h-14 w-full rounded-2xl border border-cut-ivory/20 bg-cut-espresso pe-4 ps-12 text-base text-cut-ivory placeholder:text-cut-ivory/75 focus:border-cut-gold focus:outline-none" />
           </label>
           {!q ? (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -53,7 +53,7 @@ export default function StoreHome({ products, branchIds, hrefPattern }: { produc
       </section>
 
       <div className="sticky top-0 z-20 border-b border-cut-ivory/10 bg-cut-black/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-5 py-3 md:px-10">
+        <div className="px-5 md:px-10"><div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto py-3">
           <button type="button" onClick={() => setPanel(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cut-ivory/25 px-3.5 py-2 text-sm font-bold text-cut-ivory">
             <SlidersHorizontal className="h-4 w-4" />{ar ? "فلتر" : "Filter"}{active ? <span className="rounded-full bg-cut-gold px-1.5 text-xs font-black text-cut-black">{active}</span> : null}
           </button>
@@ -62,10 +62,10 @@ export default function StoreHome({ products, branchIds, hrefPattern }: { produc
             <button key={c.key} type="button" onClick={() => set({ category: f.category === c.key ? null : c.key })}
               className={`shrink-0 rounded-full px-3.5 py-2 text-sm font-bold ${f.category === c.key ? "bg-cut-ivory text-cut-black" : "border border-cut-ivory/25 text-cut-ivory"}`}>{c[lang]}</button>
           ))}
-        </div>
+        </div></div>
       </div>
 
-      <section className="mx-auto max-w-6xl px-5 pt-6 md:px-10">
+      <section className="px-5 pt-6 md:px-10"><div className="mx-auto max-w-6xl">
         <p className="mb-4 text-sm font-bold text-cut-ivory/80" aria-live="polite">
           {ar ? `${shown.length} منتج` : `${shown.length} products`}
         </p>
@@ -80,7 +80,7 @@ export default function StoreHome({ products, branchIds, hrefPattern }: { produc
             <button type="button" onClick={() => { setQ(""); setF(EMPTY_FILTERS); }} className="mt-4 rounded-full bg-cut-ivory px-4 py-2 text-sm font-black text-cut-black">{ar ? "اعرض الكل" : "Show all"}</button>
           </div>
         )}
-      </section>
+      </div></section>
 
       {panel ? (
         <div className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center" onClick={() => setPanel(false)}>
