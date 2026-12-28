@@ -1,4 +1,5 @@
 import { NextRequest,NextResponse } from 'next/server';
+import { configuredMessageConfirmationPhone,messageConfirmationCookieName } from '@/lib/club/messageConfirmation';
 import { clubCookieNames, casherMemberRequest,UpstreamClubError } from '@/lib/club/serverCasher';
 
 export const runtime='nodejs';
@@ -29,8 +30,13 @@ export async function POST(req:NextRequest){
     try{await casherMemberRequest('/auth/logout',{method:'POST',body:{sessionToken:token}});}
     catch(err){return fail(err);} // Never claim logout complete while upstream token remains valid.
   }
+  const alternate=req.cookies.get(messageConfirmationCookieName())?.value;
+  if(configuredMessageConfirmationPhone()&&alternate&&/^[A-Za-z0-9_-]{43}$/.test(alternate)){
+    try{await casherMemberRequest('/auth/message-confirmation/cancel',{method:'POST',body:{pendingToken:alternate}});}catch{/* clearing own cookie does not authorize this challenge */}
+  }
   const answer=response({ok:true});
   answer.cookies.set(clubCookieNames.session,'',{...cookieOptions,maxAge:0});
   answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
+  if(req.cookies.has(messageConfirmationCookieName()))answer.cookies.set(messageConfirmationCookieName(),'',{...cookieOptions,maxAge:0});
   return answer;
 }

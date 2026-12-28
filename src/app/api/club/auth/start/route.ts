@@ -1,4 +1,5 @@
 import { NextRequest,NextResponse } from 'next/server';
+import { configuredMessageConfirmationPhone,messageConfirmationCookieName } from '@/lib/club/messageConfirmation';
 import { clubCookieNames, casherMemberRequest,UpstreamClubError } from '@/lib/club/serverCasher';
 
 export const runtime='nodejs';
@@ -29,11 +30,14 @@ export async function POST(req:NextRequest){
     if(!body || typeof body.phone!=='string'||body.phone.length>32 ||
       (body.purpose!=='LOGIN'&&body.purpose!=='CUT_CLUB_SIGNUP'))
       return response({ok:false,code:'INVALID_REQUEST'},400);
+    const alternate=req.cookies.get(messageConfirmationCookieName())?.value;
+    if(configuredMessageConfirmationPhone()&&alternate&&/^[A-Za-z0-9_-]{43}$/.test(alternate))await casherMemberRequest('/auth/message-confirmation/cancel',{method:'POST',body:{pendingToken:alternate}});
     const result=await casherMemberRequest('/auth/start',{method:'POST',body:{phone:body.phone,purpose:body.purpose}}) as Record<string,unknown>;
     if(result?.ok!==true ||typeof result.pendingToken!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(result.pendingToken))
       return response({ok:false,code:'CUT_CLUB_UNAVAILABLE'},503);
     const answer=response({ok:true,resendAfterSec:typeof result.resendAfterSec==='number'?result.resendAfterSec:60});
     answer.cookies.set(clubCookieNames.pending,result.pendingToken,{...cookieOptions,maxAge:300});
+    if(req.cookies.has(messageConfirmationCookieName()))answer.cookies.set(messageConfirmationCookieName(),'',{...cookieOptions,maxAge:0});
     return answer;
   }catch(err){return fail(err);}
 }
