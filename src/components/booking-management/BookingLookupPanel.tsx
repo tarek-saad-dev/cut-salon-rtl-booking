@@ -93,7 +93,7 @@ export default function BookingLookupPanel({
       try {
         if (useToken) {
           setOwnershipMode("access-token");
-          const res = await lookupBooking(code, readOnly ? { bookingAccessToken: stored!.bookingAccessToken } : undefined);
+          const res = readOnly ? await lookupBooking(code, { bookingAccessToken: stored!.bookingAccessToken }) : await lookupBooking(code);
           if (isMinimalOwnership(res.data) || (readOnly && (res.data.ownershipLevel !== "full" || normalizeBookingCode(res.data.bookingCode) !== code))) {
             setNeedPhone(!readOnly);
             setOwnershipMode(null);
