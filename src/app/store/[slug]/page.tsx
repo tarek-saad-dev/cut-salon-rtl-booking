@@ -27,6 +27,6 @@ export default async function StoreProductPage({ params }: { params: Promise<{ s
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-    <ProductPage product={product} backHref="/store" cartEnabled={false} />
+    <ProductPage product={product} backHref="/store" cartHref="/store/cart" cartEnabled />
   </>;
 }

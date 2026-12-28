@@ -53,3 +53,23 @@ test("desktop store and product", async ({ page }) => {
   await page.goto("/store/preview?p=matte-clay");
   await page.screenshot({ path: shots + "09-desktop-product.png" });
 });
+
+test("cart, pickup choice and order page on a phone", async ({ page }) => {
+  await page.setViewportSize(phone);
+  await page.goto("/store/preview?p=matte-clay");
+  await page.getByRole("button", { name: /أضف للسلة/ }).click();
+  await page.goto("/store/preview?p=lord-hair-cream");
+  await page.getByRole("button", { name: /أضف للسلة/ }).click();
+  await page.getByLabel(/السلة: 2/).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("السلة");
+  await noSideScroll(page);
+  await page.screenshot({ path: shots + "10-phone-cart.png", fullPage: true });
+  await page.getByRole("radio", { name: /استلام من الفرع/ }).check();
+  await page.getByRole("button", { name: "كامب شيزار" }).click();
+  await page.getByLabel("الاسم").fill("كريم");
+  await page.getByLabel("رقم الموبايل").fill("01000000000");
+  await page.screenshot({ path: shots + "11-phone-checkout.png", fullPage: true });
+  await page.getByRole("button", { name: /أكّد الطلب/ }).click();
+  await expect(page.getByText("CS26-00001")).toBeVisible();
+  await page.screenshot({ path: shots + "12-phone-order.png", fullPage: true });
+});
