@@ -24,6 +24,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMobileNav } from "@/context/MobileNavContext";
 import { getBranchVisual } from "@/lib/booking/branch-visuals";
 import { navigationLabels } from "@/lib/i18n/navigation";
+import { localizeHref } from "@/lib/localizedRoutes";
 import { CLUB_ACCOUNT_HREF, useAccountEntry } from "@/context/AccountEntryContext";
 
 const WHATSAPP_URL = "https://wa.me/201012126899";
@@ -531,7 +532,7 @@ export function BookFlowChrome({
                   >
                     {label("booking")}
                   </button>
-                  <Link href="/#services" onClick={closeMenu} className={navItemClass}>
+                  <Link href={localizeHref("/services", lang)} onClick={closeMenu} className={navItemClass}>
                     {label("services")}
                   </Link>
                   <Link href="/prices" onClick={closeMenu} className={navItemClass}>
