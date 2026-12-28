@@ -81,8 +81,8 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/mode'|'/auth/logout'|'/auth/reauth'|'/me'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|'/booking/quote'|'/booking/reserve'|'/booking/hints'|'/booking/upcoming'|'/booking/cancel'|'/booking/reschedule'|`/wallet/activity?${string}`,
-  options:{method?:'GET'|'POST';body?:unknown;sessionToken?:string}={},
+  path:'/auth/start'|'/auth/verify'|'/auth/mode'|'/auth/logout'|'/auth/reauth'|'/me'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|'/booking/quote'|'/booking/reserve'|'/booking/hints'|'/booking/upcoming'|'/booking/cancel'|'/booking/reschedule'|'/school'|`/schools?${string}`|`/wallet/activity?${string}`,
+  options:{method?:'GET'|'POST'|'DELETE';body?:unknown;sessionToken?:string}={},
 ):Promise<unknown>{
   const {url,key}=config();
   const controller=new AbortController();
