@@ -2,7 +2,9 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, ShoppingBag, X } from "lucide-react";
+import { useAccountEntry } from "@/context/AccountEntryContext";
+import { cartCount, readCart } from "@/lib/store/storeCart";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMobileNavOptional } from "@/context/MobileNavContext";
 import { useMobileNavAppearance } from "@/hooks/useMobileNavAppearance";
@@ -57,12 +59,34 @@ function LangSwitch({ overlayTransparent }: { overlayTransparent: boolean }) {
   );
 }
 
+/** «المتجر» in the phone top bar, with the number of items in the cart. Shown only when the store is on. */
+function StoreButton({ className, active }: { className: string; active: boolean }) {
+  const { lang } = useLanguage();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const sync = () => setN(cartCount(readCart()));
+    sync();
+    window.addEventListener("cut-store-cart", sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener("cut-store-cart", sync); window.removeEventListener("storage", sync); };
+  }, []);
+  const name = navigationLabels.store[lang];
+  return (
+    <a href="/store" data-testid="mobile-nav-store" aria-current={active ? "page" : undefined}
+      aria-label={n ? `${name} (${n})` : name} className={`relative ${className}`}>
+      <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
+      {n > 0 ? <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cut-gold px-1 text-[10px] font-black text-cut-black" aria-hidden>{n}</span> : null}
+    </a>
+  );
+}
+
 export default function GlobalMobileNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, dir } = useLanguage();
   const mobileNav = useMobileNavOptional();
   const { overlayTransparent, hasHeroOverlay } = useMobileNavAppearance();
+  const { store } = useAccountEntry();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuRequested, setMenuRequested] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -142,7 +166,8 @@ export default function GlobalMobileNav() {
             </div>
           </div>
 
-          <div className="ms-auto flex min-w-[2.5rem] justify-end">
+          <div className="ms-auto flex min-w-[2.5rem] items-center justify-end gap-0.5">
+            {store ? <StoreButton className={iconBtn} active={pathname === "/store" || pathname?.startsWith("/store/") === true} /> : null}
             <button
               ref={menuTriggerRef}
               type="button"
