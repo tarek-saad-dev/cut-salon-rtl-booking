@@ -26,7 +26,7 @@ import {
   Trophy, UserRound, Users, Wallet,
 } from "lucide-react";
 
-export type ClubArea = "home" | "wallet" | "rewards" | "memberships" | "challenges" | "referrals" | "profile";
+export type ClubArea = "home" | "wallet" | "rewards" | "memberships" | "challenges" | "referrals" | "profile" | "passes";
 type Area = ClubArea;
 type Voucher = Readonly<{
   id: string;
@@ -361,7 +361,7 @@ function ProfileScreen({member}:{member:VerifiedClubMember|null}) {
   </>;
 }
 
-export default function CutClubExperience({ member = null, initialArea = "wallet", privateMode = false, funUi = false, demo = null, story = false, sinceLastVisit = false }: {
+export default function CutClubExperience({ member = null, initialArea = "wallet", privateMode = false, funUi = false, demo = null, story = false, sinceLastVisit = false, passes = false }: {
   member?: VerifiedClubMember | null;
   initialArea?: ClubArea;
   privateMode?: boolean;
@@ -373,6 +373,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   story?: boolean;
   /** «جالك إيه من آخر زيارة» gift on opening CUT CLUB (CUT_CLUB_SINCE_LAST_VISIT_ENABLED). */
   sinceLastVisit?: boolean;
+  passes?: boolean;
 }) {
   const {lang,dir,t,locale} = useClubLanguage();
   const [area, setArea] = useState<Area>(initialArea);
@@ -395,7 +396,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   const selected = nav.find(item => item.id === area) ?? nav[1];
   let content: ReactNode;
   if (funUi) return <ClubFunProvider enabled demo={demo}>
-    <FunShell member={member} initialArea={initialArea} privateMode={privateMode} tiers={GEM_TIER_LADDER} demo={!!demo} story={story} sinceLastVisit={sinceLastVisit} />
+    <FunShell member={member} initialArea={initialArea} privateMode={privateMode} tiers={GEM_TIER_LADDER} demo={!!demo} story={story} sinceLastVisit={sinceLastVisit} passes={passes} />
   </ClubFunProvider>;
   if (area === "wallet") content = <WalletScreen member={member} go={navigate} />;
   else if (area === "home") content = <HomeScreen member={member} go={setArea} />;

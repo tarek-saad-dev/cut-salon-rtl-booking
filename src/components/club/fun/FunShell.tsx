@@ -13,6 +13,7 @@ import GlobalMobileNav from "@/components/GlobalMobileNav";
 import type { ClubArea, VerifiedClubMember } from "../CutClubExperience";
 import type { PathTier } from "./TierPath";
 import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, type FunTab } from "./FunScreens";
+import { FunPasses } from "./FunPasses";
 import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
 import CutClubStoryRing from "../CutClubStory";
 import { ClubSoundToggle } from "./ClubSound";
@@ -29,14 +30,16 @@ const tabs: readonly { id: FunTab; label: string; en: string; icon: LucideIcon }
 ];
 /** Old links keep working: the referrals page is now the home page, where the code lives. */
 export function tabFor(area: ClubArea): FunTab {
-  return area === "referrals" ? "home" : area === "memberships" ? "memberships" : (tabs.some(t => t.id === area) ? area as FunTab : "home");
+  return area === "referrals" ? "home" : area === "memberships" ? "memberships" : area === "passes" ? "passes" : (tabs.some(t => t.id === area) ? area as FunTab : "home");
 }
-const pathFor = (tab: FunTab) => tab === "home" ? "/club" : tab === "memberships" ? "/club/memberships" : "/club/" + tab;
+const pathFor = (tab: FunTab) => tab === "home" ? "/club" : "/club/" + tab;
 
-export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false, sinceLastVisit = false }: {
+export default function FunShell({ member, initialArea, privateMode, tiers, demo, story = false, sinceLastVisit = false, passes = false }: {
   member: VerifiedClubMember | null; initialArea: ClubArea; privateMode: boolean; tiers: readonly PathTier[]; demo: boolean; story?: boolean;
   /** «جالك إيه من آخر زيارة» gift (CUT_CLUB_SINCE_LAST_VISIT_ENABLED). */
   sinceLastVisit?: boolean;
+  /** CUT PASS inside CUT CLUB (CUT_PASS_CLUB_ENABLED). */
+  passes?: boolean;
 }) {
   const {lang,dir,t} = useClubLanguage();
   const reduced = useReducedMotion();
@@ -76,8 +79,9 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
   else if (tab === "wallet") screen = <FunWallet member={member} go={go} />;
   else if (tab === "memberships") screen = <FunTier member={member} tiers={tiers} />;
   else if (tab === "profile") screen = <FunProfile member={member} demo={demo} />;
-  else screen = <FunHome member={member} go={go} />;
-  const activeTab = tab === "memberships" ? "home" : tab;
+  else if (tab === "passes" && passes) screen = <FunPasses />;
+  else screen = <FunHome member={member} go={go} passes={passes} />;
+  const activeTab = tab === "memberships" || tab === "passes" ? "home" : tab;
   const accountVouchers = member?.ownedVouchers ? member.ownedVouchers.filter(v => v.status === "active") : null;
 
   return <VoucherPinProvider accountCount={accountVouchers?.length ?? 0}><div dir={dir} lang={lang} data-testid="cut-club-experience" data-fun-ui="on"
