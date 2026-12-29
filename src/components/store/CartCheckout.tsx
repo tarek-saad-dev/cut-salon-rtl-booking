@@ -170,6 +170,7 @@ export default function CartCheckout({ products, branchIds, bookings, demo, stor
               <div className="flex justify-between py-1"><span>{ar ? "الاستلام" : "Pickup"}</span><span className="font-bold">{ar ? "مجانًا" : "Free"}</span></div>
               <div className="mt-2 flex justify-between border-t border-cut-ivory/10 pt-3 text-lg"><span className="font-black">{ar ? "الإجمالي" : "Total"}</span><span className="font-black">{formatEgp(subtotal, lang)}</span></div>
               <p className="mt-2 text-sm text-cut-ivory/85">{ar ? "الدفع في الفرع وقت الاستلام، كاش أو كارت." : "Pay at the branch when you collect, cash or card."}</p>
+              <p className="mt-1 text-sm text-cut-ivory/85" data-testid="store-coins-note">{ar ? "لو رقمك مسجّل في CUT CLUB، هتاخد كوينز على الطلب لما تدفع في الفرع." : "If your number is in CUT CLUB, the order earns coins when you pay at the branch."}</p>
             </section>
 
             {error ? <p role="alert" className="rounded-xl bg-cut-burgundy px-4 py-3 font-bold">{error}</p> : null}
