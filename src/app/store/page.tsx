@@ -15,5 +15,5 @@ export default async function StorePage() {
   if (!storeEnabled()) notFound();
   const [products, picks] = await Promise.all([loadStoreProducts(), loadBarberPicks()]);
   if (!products) notFound();
-  return <StoreHome products={products} picks={picks} branchIds={[1, 3]} hrefPattern="/store/{slug}" cartHref="/store/cart" />;
+  return <StoreHome products={products} picks={picks} branchIds={[1, 3]} hrefPattern="/store/{slug}" cartHref="/store/cart" cartEnabled />;
 }
