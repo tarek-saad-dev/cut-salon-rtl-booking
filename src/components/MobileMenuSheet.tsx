@@ -13,6 +13,7 @@ import {
   MapPin,
   MessageCircle,
   Scissors,
+  ShoppingBag,
   Sparkles,
   Tag,
   User,
@@ -85,7 +86,7 @@ export default function MobileMenuSheet({
   const reduced = useReducedMotion();
   const wasOpenRef = useRef(false);
   const label = (key: LabelKey) => navigationLabels[key][lang];
-  const { single, signedIn } = useAccountEntry();
+  const { single, signedIn, store } = useAccountEntry();
   const Forward = dir === "rtl" ? ArrowLeft : ArrowRight;
   const clubButton = single ? label(signedIn ? "clubWallet" : "signIn") : label("menuClubEnter");
 
@@ -237,7 +238,24 @@ export default function MobileMenuSheet({
                 })}
               </ul>
 
-              <motion.div {...pop(TILES.length + 2)} className="mt-3 flex items-center justify-between gap-2">
+              {store && (
+                <motion.div {...pop(TILES.length + 2)}>
+                  <Link
+                    href="/store"
+                    onClick={onClose}
+                    data-testid="menu-store-link"
+                    aria-current={isActivePath(pathname, "/store") ? "page" : undefined}
+                    className="mt-2.5 flex min-h-14 items-center gap-3 rounded-[1.15rem] border border-cut-ivory/10 bg-[#1e1918] px-3 text-cut-ivory transition hover:bg-[#262020] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cut-warm-beige"
+                  >
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3b2a17] text-[#f1cd94]">
+                      <ShoppingBag className="h-5 w-5" strokeWidth={2} />
+                    </span>
+                    <span className="text-[14px] font-black">{label("store")}</span>
+                  </Link>
+                </motion.div>
+              )}
+
+              <motion.div {...pop(TILES.length + 3)} className="mt-3 flex items-center justify-between gap-2">
                 <Link
                   href="/cut-club"
                   onClick={onClose}

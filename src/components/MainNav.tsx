@@ -20,6 +20,7 @@ const DESKTOP_NAV_LINKS: {
   { label: "prices", href: "/prices" },
   { label: "barbers", href: "/#barbers" },
   { label: "branches", href: "/#branches" },
+  { label: "store", href: "/store" },
   { label: "clubAbout", href: "/cut-club" },
   { label: "account", href: "/client" },
   { label: "loyalty", href: "/club", isClub: true },
@@ -50,9 +51,9 @@ export default function MainNav() {
   const label = (key: keyof typeof navigationLabels) => navigationLabels[key][lang];
   const barberHref = "/#barbers";
   const goToBook = () => router.push("/book");
-  const { single } = useAccountEntry();
+  const { single, store } = useAccountEntry();
   // One account: «حسابي» (/client) is gone, CUT CLUB is the account.
-  const navLinks = single ? DESKTOP_NAV_LINKS.filter(link => link.label !== "account") : DESKTOP_NAV_LINKS;
+  const navLinks = DESKTOP_NAV_LINKS.filter(link => !(single && link.label === "account") && (store || link.label !== "store"));
 
   // Dedicated booking entry has its own header chrome on desktop.
   if (pathname === "/book" || pathname?.startsWith("/book/")) return null;

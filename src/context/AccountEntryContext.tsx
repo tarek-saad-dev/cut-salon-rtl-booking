@@ -8,10 +8,11 @@ import { createContext, useContext, type ReactNode } from "react";
  *           sign-in button that opens CUT CLUB, and the old «حسابي» page (/client) is gone.
  * signedIn = this browser holds a CUT CLUB sign-in cookie. Only picks the button's words;
  *           CUT CLUB itself still checks the session with the cashier system.
+ * store    = CUT_STORE_ENABLED is "true" on the server, so the menus show «المتجر» (/store).
  */
-export type AccountEntry = Readonly<{ single: boolean; signedIn: boolean }>;
+export type AccountEntry = Readonly<{ single: boolean; signedIn: boolean; store?: boolean }>;
 
-const AccountEntryContext = createContext<AccountEntry>({ single: false, signedIn: false });
+const AccountEntryContext = createContext<AccountEntry>({ single: false, signedIn: false, store: false });
 
 export function AccountEntryProvider({ value, children }: { value: AccountEntry; children: ReactNode }) {
   return <AccountEntryContext.Provider value={value}>{children}</AccountEntryContext.Provider>;

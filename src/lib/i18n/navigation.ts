@@ -25,6 +25,7 @@ export const navigationLabels = {
   language: { ar: "English", en: "العربية" },
   whatsapp: { ar: "واتساب", en: "WhatsApp" },
   groom: { ar: "العريس", en: "Groom" },
+  store: { ar: "المتجر", en: "Store" },
   appointments: { ar: "مواعيدي", en: "My bookings" },
   menuNav: { ar: "قائمة التنقل", en: "Navigation menu" },
   menuClubGuest: { ar: "اكسب كوينز وجوايز مع كل زيارة", en: "Earn coins and rewards every visit" },
