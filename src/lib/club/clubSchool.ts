@@ -21,7 +21,9 @@ export const clubSchoolResponse = z.object({
     code: z.string().regex(/^[A-Z2-9]{6}$/),
     crewName: z.string().max(60), university: z.string().max(120), isFounder: z.boolean(),
     maxMembers: count.max(30), percentPerMember: count.max(5), minMembersToOpen: count.max(30), milestones: z.array(count).max(10),
-    members: z.array(z.object({ memberId: count.nullable(), name: z.string().max(20), checked: z.boolean(), founder: z.boolean(), me: z.boolean() })).max(30),
+    seatsTaken: count.max(30).optional(),
+    members: z.array(z.object({ memberId: count.nullable(), name: z.string().max(20), checked: z.boolean(),
+      state: z.enum(['COUNTS', 'IDLE', 'WAITING', 'RENEW']).optional(), founder: z.boolean(), me: z.boolean() })).max(30),
   }).nullable().optional(),
 });
 export type ClubSchool = z.infer<typeof clubSchoolResponse>;

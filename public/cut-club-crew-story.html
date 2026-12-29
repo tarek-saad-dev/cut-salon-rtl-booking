@@ -279,22 +279,22 @@ function phoneSearch(t){const W=170;let s=appBar(W);
 
 // ---------- crew-only helpers ----------
 // 20 seats around a gold coin; lit seats pop in one by one while the coin counts up
-function crewRing(cx,cy,r,lit,t,step=.22,pend=0){let s=`<circle cx="${cx}" cy="${cy}" r="${r+26}" fill="none" stroke="#F7CF74" stroke-opacity=".18" stroke-dasharray="3 7"/>`;
+function crewRing(cx,cy,r,lit,t,step=.22,pend=0){let s=`<circle cx="${cx}" cy="${cy}" r="${r+26}" fill="none" stroke="#5EE6D6" stroke-opacity=".18" stroke-dasharray="3 7"/>`;
  for(let i=0;i<20;i++){const a=-Math.PI/2+2*Math.PI*i/20,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
-  if(i<lit)s+=place(x,y,at(t+i*step,`<circle r="17" fill="#F7CF74" opacity=".35"/><circle r="13" fill="#F7CF74" stroke="#B07A1E" stroke-width="2"/>`));
-  else if(i<lit+pend)s+=place(x,y,at(t+lit*step+.2,`<circle r="13" fill="#2b1d16" stroke="#F7CF74" stroke-width="2" stroke-dasharray="4 3"/>`));
+  if(i<lit)s+=place(x,y,at(t+i*step,`<circle r="17" fill="#5EE6D6" opacity=".35"/><circle r="13" fill="#5EE6D6" stroke="#1D8F84" stroke-width="2"/>`));
+  else if(i<lit+pend)s+=place(x,y,at(t+lit*step+.2,`<circle r="13" fill="#2b1d16" stroke="#5EE6D6" stroke-width="2" stroke-dasharray="4 3"/>`));
   else s+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="13" fill="#21171a" stroke="#6b5a4e" stroke-width="1.4" stroke-dasharray="3 3"/><text y="4" text-anchor="middle" direction="ltr" font-size="9.5" font-weight="800" fill="#E2CFBC">+1%</text></g>`}
- return s+`<circle cx="${cx}" cy="${cy}" r="${r*.52}" fill="#F7CF74"/><circle cx="${cx}" cy="${cy}" r="${r*.45}" fill="none" stroke="#B07A1E" stroke-opacity=".5" stroke-width="2"/>`}
+ return s+`<circle cx="${cx}" cy="${cy}" r="${r*.52}" fill="#5EE6D6"/><circle cx="${cx}" cy="${cy}" r="${r*.45}" fill="none" stroke="#1D8F84" stroke-opacity=".5" stroke-width="2"/>`}
 function inviteScreen(t){const W=170;let s=appBar(W);
- s+=place(W/2,74,at(t,`<rect x="-74" y="-34" width="148" height="68" rx="12" fill="#2a1c23" stroke="#F7CF74" stroke-width="1.6"/><text y="-12" text-anchor="middle" font-size="10" font-weight="700" fill="#F7CF74">دعوة لجروب</text><text y="6" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFF3E6">عمر عازمك على</text><text y="23" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFF3E6">«شلة هندسة»</text>`,{pop:false,dy:30}));
+ s+=place(W/2,74,at(t,`<rect x="-74" y="-34" width="148" height="68" rx="12" fill="#2a1c23" stroke="#5EE6D6" stroke-width="1.6"/><text y="-12" text-anchor="middle" font-size="10" font-weight="700" fill="#5EE6D6">دعوة لجروب</text><text y="6" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFF3E6">عمر عازمك على</text><text y="23" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFF3E6">«شلة هندسة»</text>`,{pop:false,dy:30}));
  s+=place(W/2,130,at(t+.6,`<text text-anchor="middle" font-size="11" font-weight="700" fill="#E2CFBC">9 من 20 · خصم 7%</text>`,{pop:false}));
- s+=place(W/2,166,at(t+1.1,`<rect x="-66" y="-17" width="132" height="34" rx="11" fill="#F7CF74"/><text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#2a1420">ادخل الجروب</text>`));
+ s+=place(W/2,166,at(t+1.1,`<rect x="-66" y="-17" width="132" height="34" rx="11" fill="#5EE6D6"/><text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#04221F">ادخل الجروب</text>`));
  return phone(180,226,W,204,s)}
 
 const STORIES=[
 {label:'الجروب',dur:7500,
  art:()=>svg(`${halo(180,200,140,'#E7AE45')}${[...Array(7)].map((_,i)=>spark(40+i*46,60+(i%3)*30,1,i*220,i%2?'#F7CF74':'#9BE8EE')).join('')}
-  ${place(180,150,at(.3,`<circle r="46" fill="#F7CF74"/><circle r="39" fill="none" stroke="#B07A1E" stroke-width="2" opacity=".5"/><text y="9" text-anchor="middle" font-size="28" font-weight="800" fill="#2a1420">%</text>`))}
+  ${place(180,150,at(.3,`<circle r="46" fill="#5EE6D6"/><circle r="39" fill="none" stroke="#1D8F84" stroke-width="2" opacity=".5"/><text y="9" text-anchor="middle" font-size="28" font-weight="800" fill="#04221F">%</text>`))}
   ${[-1,0,1].map(k=>person({...[P.omar,P.ahmed,P.karim][k+1],wave:k===0,name:''},180+k*96,330,.62,700+(k+1)*250)).join('')}
   ${capOn(180,252,.42,1500)}`),
  cap:`<h2 data-words style="--d:300ms">جامعتك = جروب صحابك</h2><p class="lead" data-words style="--d:900ms">إنت تأسس الجروب في <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">CUT CLUB</span>، وصحابك يدخلوا معاك. <b class="gold-t">لحد 20 واحد.</b></p>`,
@@ -302,7 +302,7 @@ const STORIES=[
 
 {label:'اللينك',dur:8000,
  art:()=>svgH(400,`${inviteScreen(.6)}${spark(302,118,1.2,500,'#F7CF74')}${spark(60,300,1,1100)}`),
- cap:`<h2 data-words style="--d:300ms">صاحبك يدخل بلينك</h2><p class="lead" data-words style="--d:900ms">ابعت <b>لينك الجروب</b> أو <b>الكود</b>، وصاحبك يدخل بضغطة واحدة.</p>`},
+ cap:`<h2 data-words style="--d:300ms">صاحبك يدخل بلينك</h2><p class="lead" data-words style="--d:900ms">ابعت <b>لينك الجروب</b> أو <b>الكود</b>، وصاحبك يضغط «ادخل الجروب».</p>`},
 
 {label:'الكارنيه',dur:9000,
  art:()=>svgH(260,`${desk({cust:P.omar,price:'كارنيه',t:0})}
@@ -312,23 +312,23 @@ const STORIES=[
 
 {label:'1%',dur:10000,
  art:()=>svg(`${halo(180,200,150,'#E7AE45')}${crewRing(180,200,118,20,.5,.24)}
-  ${cnt(180,212,0,20,.5,4.8,'%','text-anchor="middle" font-size="36" font-weight="800" fill="#2a1420"')}
-  <text x="180" y="238" text-anchor="middle" font-size="12" font-weight="800" fill="#4a2a10">خصم الجروب</text>
+  ${cnt(180,212,0,20,.5,4.8,'%','text-anchor="middle" font-size="36" font-weight="800" fill="#04221F"')}
+  <text x="180" y="238" text-anchor="middle" font-size="12" font-weight="800" fill="#0B3B36">خصم الجروب</text>
   ${place(180,366,at(5.6,`<rect x="-118" y="-20" width="236" height="40" rx="20" fill="#FBF2E6"/><text y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#1B1411">الجروب كامل = 20% للكل!</text>`))}`),
  cap:`<h2 data-words style="--d:300ms">كل صاحب = 1% للكل</h2><p class="lead" data-words style="--d:900ms">كل واحد بيدخل بيزوّد الخصم <b class="gold-t">1%</b> ليكم كلكم. الخصم يبدأ من اتنين.</p>`},
 
 {label:'يلا',dur:9500,
  art:()=>svg(`<line x1="40" y1="150" x2="320" y2="150" stroke="rgba(246,235,217,.15)" stroke-width="10" stroke-linecap="round"/>
-  ${place(40,150,at(.3,`<rect x="0" y="-5" width="280" height="10" rx="5" fill="#F7CF74"/>`,{pop:false,dx:40}))}
+  ${place(40,150,at(.3,`<rect x="0" y="-5" width="280" height="10" rx="5" fill="#5EE6D6"/>`,{pop:false,dx:40}))}
   ${[5,10,15,20].map((m,i)=>place(320-m*14,150,at(.6+i*.45,`<circle r="20" fill="#123a3e" stroke="#9BE8EE" stroke-width="2"/>${gem(11)}<text y="42" text-anchor="middle" font-size="14" font-weight="800" fill="#FFF3E6">${m}</text>`))).join('')}
   <text x="180" y="230" text-anchor="middle" font-size="13.5" fill="#E2CFBC">عند كل محطة: جوهرة لكل واحد</text>
-  ${place(180,318,at(2.6,`<rect x="-116" y="-24" width="232" height="48" rx="16" fill="#F7CF74"/><text y="7" text-anchor="middle" font-size="16.5" font-weight="800" fill="#2a1420">ابعت لينك الجروب</text>`))}`),
+  ${place(180,318,at(2.6,`<rect x="-116" y="-24" width="232" height="48" rx="16" fill="#5EE6D6"/><text y="7" text-anchor="middle" font-size="16.5" font-weight="800" fill="#04221F">ابعت لينك الجروب</text>`))}`),
  cap:`<h2 data-words style="--d:300ms">جوهرة عند كل محطة</h2><p class="lead" data-words style="--d:900ms">الخصم على <b>حلاقة</b> أو <b>شعر ودقن</b>، مرة في اليوم، لحد <b class="gold-t">50 جنيه</b>. والكوينز على اللي بتدفعه.</p><p class="lead" data-foot>اضغط علشان تكمل.</p>`},
 ];
 
 // ---------- backgrounds ----------
 const T={brown:'radial-gradient(95% 55% at 50% 56%,#5b3a22 0%,#2a1a10 55%,#110a06 100%)',teal:'radial-gradient(95% 55% at 50% 56%,#245a5e 0%,#0f2729 55%,#060e0f 100%)',maroon:'radial-gradient(95% 55% at 50% 56%,#701f26 0%,#3a0f14 55%,#150506 100%)',warm:'radial-gradient(95% 55% at 50% 56%,#7c5521 0%,#2f1d0b 55%,#110a05 100%)',night:'radial-gradient(95% 55% at 50% 56%,#1f3154 0%,#0e1628 55%,#06080f 100%)'};
-['warm','night','brown','maroon','teal'].forEach((k,i)=>{if(STORIES[i])STORIES[i].g=T[k]});
+['night','teal','night','teal','night'].forEach((k,i)=>{if(STORIES[i])STORIES[i].g=T[k]});
 const RINGS=[];
 const focus=(x,y,r,i)=>{const c=2*Math.PI*r;return `<g transform="translate(${x} ${y})" aria-hidden="true"><circle r="${r*1.95}" fill="none" stroke="rgba(246,235,217,.05)"/><circle r="${r*1.45}" fill="none" stroke="rgba(246,235,217,.08)"/><circle r="${r}" fill="none" stroke="rgba(246,235,217,.14)" stroke-width="1.2"/><g transform="rotate(${i*130})"><g><circle r="${r}" fill="none" stroke="#F6EBD9" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${(c*.22).toFixed(1)} ${c.toFixed(1)}"/><circle r="3.2" cx="${r}" fill="#F6EBD9"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="7s" repeatCount="indefinite"/></g></g></g>`};
 // ---------- Karim's wallet: exact counts that move with the story ----------
