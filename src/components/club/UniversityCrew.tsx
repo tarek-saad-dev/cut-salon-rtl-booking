@@ -256,7 +256,7 @@ export function CrewBoard({ crew, percent, open, verified, onRemove, busy, demo 
           <span className="flex items-center gap-1 truncate text-[14px] font-bold text-[#fff6ea]">{m.name}{m.me ? " (إنت)" : ""}
             {m.founder && <Crown size={13} className="shrink-0 text-[#ffe08a]" aria-label="مؤسس الجروب" />}</span>
           <span className={"flex items-center gap-1 text-[12px] " + (m.checked ? "text-[#9be8a8]" : "text-[#ffc9b8]")}>
-            {m.checked ? "متأكد · +1%" : <><Hourglass size={11} aria-hidden="true" />مستني الكارنيه</>}</span>
+            {m.checked ? "متأكد ✓" : <><Hourglass size={11} aria-hidden="true" />مستني الكارنيه</>}</span>
         </span>
         {m.memberId !== null && <button type="button" disabled={busy || demo} onClick={() => onRemove(m.memberId!)} aria-label={`شيل ${m.name} من الجروب`}
           className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-white/15 text-[#e6d2c2]"><UserMinus size={14} aria-hidden="true" /></button>}
