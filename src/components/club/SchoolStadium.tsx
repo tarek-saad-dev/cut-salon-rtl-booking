@@ -174,7 +174,7 @@ export default function SchoolStadium() {
     const none = { ...SAMPLE, status: "NONE" as const, school: null, seats: [], board: [] };
     setData(v === "join" || v === "crew-join" || v === "crew-invite" ? none : v === "pending" ? { ...SAMPLE, status: "PENDING" } : v === "crew" ? SAMPLE_CREW : SAMPLE);
     if (v === "crew-join") setKind("UNIVERSITY");
-    if (v === "crew-invite") setInvite({ code: "TK7H2Q", preview: SAMPLE_INVITE });
+    if (v === "crew-invite") { setInvite({ code: "TK7H2Q", preview: SAMPLE_INVITE }); setKind("UNIVERSITY"); }
     setStatus("ready");
   }, [demo]);
 
@@ -185,7 +185,7 @@ export default function SchoolStadium() {
     if (!code || data?.crew?.code === code) { if (code) clearInvite(); setInvite(null); return; }
     let live = true;
     fetch(`/api/club/crew?code=${code}`, { credentials: "same-origin", cache: "no-store" })
-      .then((r) => r.json()).then((b) => { if (!live) return; if (b?.ok) setInvite({ code, preview: b.crew }); else clearInvite(); })
+      .then((r) => r.json()).then((b) => { if (!live) return; if (b?.ok) { setInvite({ code, preview: b.crew }); setKind("UNIVERSITY"); } else clearInvite(); })
       .catch(() => undefined);
     return () => { live = false; };
   }, [demo, status, data?.crew?.code]);

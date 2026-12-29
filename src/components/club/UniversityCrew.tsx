@@ -64,7 +64,7 @@ export function CrewCircle({ seats, maxMembers, percent, maxPercent, percentPerM
   const firstFresh = seats.length - fresh;
   return <svg viewBox="0 0 320 320" role="img" data-testid="club-crew-circle"
     aria-label={label ?? `${ar(seats.length)} من ${ar(n)} في الجروب، وخصم الجروب ${ar(percent)}%`}
-    className={"mx-auto block " + (size === "lg" ? "w-full max-w-[19rem]" : "w-40")}>
+    className={"mx-auto block " + (size === "lg" ? "w-full max-w-[19rem]" : "w-44")}>
     <defs>
       <radialGradient id="crew-coin" cx="40%" cy="35%" r="75%"><stop offset="0%" stopColor="#ffe9a8" /><stop offset="55%" stopColor="#f5c451" /><stop offset="100%" stopColor="#b8860b" /></radialGradient>
       <filter id="crew-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" /></filter>
@@ -87,7 +87,7 @@ export function CrewCircle({ seats, maxMembers, percent, maxPercent, percentPerM
       const delay = { animationDelay: `${Math.min(i, 24) * 45}ms` };
       if (!s) return <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
         <circle r="16" fill="#1d1218" stroke="#e6d2c2" strokeOpacity=".35" strokeDasharray="3 3" />
-        <text y="4.5" textAnchor="middle" fontSize="11" fontWeight="800" fill="#d8c0ad">+{ar(percentPerMember)}%</text>
+        <text y="4.5" textAnchor="middle" direction="ltr" fontSize="11" fontWeight="800" fill="#d8c0ad">+{percentPerMember}%</text>
       </g>;
       const fill = s.me ? "#7fe0e8" : s.checked ? "#f5c451" : "#2b1d16";
       return <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
@@ -129,9 +129,9 @@ export function CrewJoin({ busy, onCreate, onJoin, error }: {
   const input = "h-12 w-full rounded-2xl border border-white/15 bg-black/30 px-3 text-[16px] text-[#fff6ea] placeholder:text-[#bfa99a] outline-none focus:border-[#f5c451]";
   const cleanCode = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   return <div className="mt-4" data-testid="club-crew-join">
-    <div className="flex items-center gap-3 rounded-2xl bg-black/25 p-3">
+    <div className="rounded-2xl bg-black/25 p-3 text-center">
       <CrewCircle seats={demoSeats} maxMembers={20} percent={2} maxPercent={20} percentPerMember={1} size="sm" label="مثال: جروب فيه 3، والخصم بيكبر مع كل واحد" />
-      <p className="min-w-0 flex-1 text-[14px] leading-6 text-[#e6d2c2]">إنت وصحابك في <b className="text-[#fff6ea]">جروب لحد 20</b>.
+      <p className="mt-2 text-[14.5px] leading-6 text-[#e6d2c2]">إنت وصحابك في <b className="text-[#fff6ea]">جروب لحد 20</b>.
         كل صاحب الكاشير يشوف كارنيهه بيزوّد <b className="text-[#ffe7c4]">1%</b> للجروب كله. الجروب الكامل = <b className="text-[#ffe7c4]">20%</b>.</p>
     </div>
     <div className="mt-3 grid grid-cols-2 gap-2" role="tablist" aria-label="الجروب">
@@ -161,7 +161,7 @@ export function CrewInvite({ code, preview, busy, onJoin, onDismiss, moving }: {
   code: string; preview: ClubCrewPreview | null; busy: boolean; onJoin: () => void; onDismiss: () => void; moving: boolean;
 }) {
   if (!preview) return null;
-  const ghost: Seat[] = Array.from({ length: preview.seatsTaken }, (_, i) => ({ name: i === 0 ? preview.founder || "؟" : "•", checked: true, founder: i === 0, me: false }));
+  const ghost: Seat[] = Array.from({ length: preview.seatsTaken }, (_, i) => ({ name: i === 0 ? preview.founder || "؟" : "✓", checked: true, founder: i === 0, me: false }));
   return <div className="mt-4 rounded-3xl border-2 border-[#f5c451]/70 bg-[radial-gradient(120%_80%_at_50%_0%,rgba(245,196,81,.18),transparent_60%)] p-4" data-testid="club-crew-invite">
     <p className="flex items-center gap-2 text-[13px] font-bold text-[#ffe7c4]"><Sparkles size={15} aria-hidden="true" />دعوة لجروب</p>
     <h3 className="mt-1 text-[19px] font-black leading-7">{preview.founder ? `${preview.founder} عازمك على «${preview.crewName}»` : `دعوة لـ«${preview.crewName}»`}</h3>
@@ -226,13 +226,13 @@ export function CrewBoard({ crew, percent, open, verified, onRemove, busy, demo 
         <div className="h-full rounded-full bg-[linear-gradient(90deg,#f5c451,#ffe08a)] motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${(Math.min(checked, crew.maxMembers) / crew.maxMembers) * 100}%` }} />
         {crew.milestones.map((m) => {
           const reached = checked >= m;
-          return <span key={m} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(m / crew.maxMembers) * 100}%` }}>
+          return <span key={m} className="absolute top-1/2 translate-x-1/2 -translate-y-1/2" style={{ right: `${(m / crew.maxMembers) * 100}%` }}>
             <span className={"grid h-6 w-6 place-items-center rounded-full border-2 " + (reached ? "border-[#7fe0e8] bg-[#123a3e] text-[#7fe0e8]" : "border-white/25 bg-[#1a1117] text-[#d8c0ad]")}><Gem size={12} aria-hidden="true" /></span>
           </span>;
         })}
       </div>
       <div className="relative mt-1 h-4 text-[11px] font-bold text-[#d8c0ad]">
-        {crew.milestones.map((m) => <span key={m} className="absolute -translate-x-1/2" style={{ left: `${(m / crew.maxMembers) * 100}%` }}>{ar(m)}</span>)}
+        {crew.milestones.map((m) => <span key={m} className="absolute translate-x-1/2" style={{ right: `${(m / crew.maxMembers) * 100}%` }}>{ar(m)}</span>)}
       </div>
       <p className="mt-1 text-[13.5px] leading-6 text-[#ffe7c4]">{left > 0
         ? `كل صاحب جديد يزوّد ${ar(crew.percentPerMember)}% لكلكم، وعند كل جوهرة على الخط كل واحد متأكد ياخد جوهرة.`
@@ -249,17 +249,17 @@ export function CrewBoard({ crew, percent, open, verified, onRemove, busy, demo 
         <Copy size={15} aria-hidden="true" /><span className="text-[12.5px]">{copied === "code" ? "اتنسخ" : "انسخ"}</span></button>
     </div>}
 
-    <ul className="mt-4 space-y-1.5" data-testid="club-crew-members" aria-label="أعضاء الجروب">
-      {crew.members.map((m, i) => <li key={i} className={"flex items-center gap-3 rounded-2xl px-3 py-2 " + (m.me ? "border border-[#7fe0e8]/50 bg-[#7fe0e8]/10" : "bg-black/25")}>
-        <span className={"grid h-9 w-9 shrink-0 place-items-center rounded-full text-[15px] font-black " + (m.me ? "bg-[#7fe0e8] text-[#0d2a2d]" : m.checked ? "bg-[#f5c451] text-[#2a1420]" : "border-2 border-dashed border-[#f5c451]/70 text-[#ffe7c4]")}>{initial(m.name)}</span>
+    <ul className="mt-4 grid grid-cols-2 gap-1.5" data-testid="club-crew-members" aria-label="أعضاء الجروب">
+      {crew.members.map((m, i) => <li key={i} className={"flex min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 " + (m.me ? "border border-[#7fe0e8]/50 bg-[#7fe0e8]/10" : "bg-black/25")}>
+        <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-black " + (m.me ? "bg-[#7fe0e8] text-[#0d2a2d]" : m.checked ? "bg-[#f5c451] text-[#2a1420]" : "border-2 border-dashed border-[#f5c451]/70 text-[#ffe7c4]")}>{initial(m.name)}</span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 truncate text-[15px] font-bold text-[#fff6ea]">{m.name}{m.me ? " (إنت)" : ""}
-            {m.founder && <Crown size={14} className="shrink-0 text-[#ffe08a]" aria-label="مؤسس الجروب" />}</span>
-          <span className={"flex items-center gap-1 text-[12.5px] " + (m.checked ? "text-[#9be8a8]" : "text-[#ffc9b8]")}>
-            {m.checked ? "متأكد بالكارنيه · بيزوّد 1%" : <><Hourglass size={12} aria-hidden="true" />مستني الكارنيه عند الكاشير</>}</span>
+          <span className="flex items-center gap-1 truncate text-[14px] font-bold text-[#fff6ea]">{m.name}{m.me ? " (إنت)" : ""}
+            {m.founder && <Crown size={13} className="shrink-0 text-[#ffe08a]" aria-label="مؤسس الجروب" />}</span>
+          <span className={"flex items-center gap-1 text-[12px] " + (m.checked ? "text-[#9be8a8]" : "text-[#ffc9b8]")}>
+            {m.checked ? "متأكد · +1%" : <><Hourglass size={11} aria-hidden="true" />مستني الكارنيه</>}</span>
         </span>
         {m.memberId !== null && <button type="button" disabled={busy || demo} onClick={() => onRemove(m.memberId!)} aria-label={`شيل ${m.name} من الجروب`}
-          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-white/15 px-2.5 text-[12.5px] text-[#e6d2c2]"><UserMinus size={14} aria-hidden="true" />شيل</button>}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-white/15 text-[#e6d2c2]"><UserMinus size={14} aria-hidden="true" /></button>}
       </li>)}
     </ul>
     {!verified && <p className="mt-3 flex items-start gap-2 rounded-2xl border border-[#f5c451]/40 bg-[#f5c451]/10 p-3 text-[14px] leading-6 text-[#ffe7c4]">
