@@ -61,3 +61,56 @@ describe("SchoolStadium stories", () => {
     expect(await screen.findByTestId("club-school-steps")).toHaveTextContent("ورّي الكارنيه للكاشير");
   });
 });
+
+const crewAnswer = {
+  ...verified, capEgp: 50,
+  school: { id: 7, kind: "UNIVERSITY", name: "شلة هندسة · جامعة طنطا", status: "ACTIVE",
+    level: { level: 1, percent: 5, activeMembers: 5, open: true, maxPercent: 20, next: { level: 1, members: 6, percent: 6, membersNeeded: 1 } } },
+  board: [{ id: 7, name: "شلة هندسة · جامعة طنطا", activeMembers: 5, percent: 5, mine: true }, { id: 8, name: "تجارة · طنطا", activeMembers: 3, percent: 3, mine: false }],
+  crew: { code: "TK7H2Q", crewName: "شلة هندسة", university: "جامعة طنطا", isFounder: true, maxMembers: 20, percentPerMember: 1, minMembersToOpen: 2, milestones: [5, 10, 15, 20],
+    members: [
+      { memberId: null, name: "عمر", checked: true, founder: true, me: true },
+      ...["أحمد", "يوسف", "مازن", "كريم"].map((name) => ({ memberId: null, name, checked: true, founder: false, me: false })),
+      { memberId: 31, name: "حسن", checked: false, founder: false, me: false },
+    ] },
+};
+
+describe("University crews", () => {
+  it("accepts the crew answer", () => {
+    expect(clubSchoolResponse.safeParse(crewAnswer).success).toBe(true);
+  });
+  it("shows the crew circle, the free seats and the invite code", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(crewAnswer), { status: 200 })));
+    render(<SchoolStadium />);
+    expect(await screen.findByTestId("club-crew-circle")).toBeInTheDocument();
+    expect(screen.getByTestId("club-crew-next")).toHaveTextContent("فاضل ١٤ مكان");
+    expect(screen.getByTestId("club-crew-code-chip")).toHaveTextContent("TK7H2Q");
+    expect(screen.getByTestId("club-crew-members")).toHaveTextContent("مستني الكارنيه");
+    expect(screen.queryByTestId("club-school-stadium")).toBeNull();
+  });
+  it("lets the founder free a seat that waits for the card", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => { calls.push({ url, init }); return new Response(JSON.stringify(crewAnswer), { status: 200 }); }));
+    render(<SchoolStadium />);
+    fireEvent.click(await screen.findByLabelText("شيل حسن من الجروب"));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/club/crew" && c.init?.method === "DELETE")).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.init?.method === "DELETE")?.init?.body))).toEqual({ memberId: 31 });
+  });
+  it("founds a crew from the university choice", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      if (init?.method === "POST") return new Response(JSON.stringify({ ...crewAnswer, status: "PENDING" }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, status: "NONE", school: null, expiresOn: null, seats: [], board: [], services: [], capEgp: null }), { status: 200 });
+    }));
+    render(<SchoolStadium />);
+    fireEvent.click(await screen.findByTestId("club-school-kind-university"));
+    fireEvent.change(screen.getByTestId("club-crew-name"), { target: { value: "شلة هندسة" } });
+    fireEvent.change(screen.getByTestId("club-crew-university"), { target: { value: "جامعة طنطا" } });
+    fireEvent.click(screen.getByTestId("club-crew-create"));
+    expect(await screen.findByTestId("club-crew")).toBeInTheDocument();
+    const post = calls.find((c) => c.init?.method === "POST");
+    expect(post?.url).toBe("/api/club/crew");
+    expect(JSON.parse(String(post?.init?.body))).toEqual({ action: "create", crewName: "شلة هندسة", university: "جامعة طنطا" });
+  });
+});

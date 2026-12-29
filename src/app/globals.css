@@ -627,3 +627,8 @@ html:has([data-fun-ui="on"]) {
     --cut-mobile-nav-total: 0px;
   }
 }
+
+/* CUT CLUB university crews: a seat pops in, a new seat rings, the coin bumps. */
+@keyframes crew-pop { 0% { opacity: 0; transform: scale(.2); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes crew-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes crew-bump { 0% { transform: scale(.85); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }

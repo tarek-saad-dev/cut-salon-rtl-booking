@@ -5,6 +5,8 @@ on:
     paths:
       - src/components/club/SchoolStadium.tsx
       - public/cut-club-school-story.html
+      - public/cut-club-crew-story.html
+      - src/components/club/UniversityCrew.tsx
       - e2e/school-shots.spec.ts
       - playwright.school.config.ts
       - .github/workflows/school-shots.yml

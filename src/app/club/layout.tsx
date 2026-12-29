@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import CrewInviteKeeper from "@/components/club/CrewInviteKeeper";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function ClubLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <><CrewInviteKeeper />{children}</>;
 }

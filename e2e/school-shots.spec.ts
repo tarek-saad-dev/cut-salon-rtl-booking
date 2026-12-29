@@ -39,3 +39,25 @@ test("school stories", async ({ page }) => {
     await page.keyboard.press("ArrowLeft");
   }
 });
+
+for (const [name, state, id] of [["20-crew", "crew", "club-school"], ["21-crew-join", "crew-join", "club-school-join"], ["22-crew-invite", "crew-invite", "club-school-join"]] as const) {
+  test(`crew card ${state}`, async ({ page }) => {
+    await page.goto(`/club/preview?school=${state}`);
+    const card = page.getByTestId(id);
+    await expect(card).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1600);
+    await card.screenshot({ path: shots + name + ".png" });
+  });
+}
+
+test("crew stories", async ({ page }) => {
+  await page.goto("/cut-club-crew-story.html");
+  const stories = page.locator(".story");
+  await expect(stories).toHaveCount(5);
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(i === 3 ? 6500 : 3600);
+    await page.screenshot({ path: `${shots}${String(i + 30)}-crew-story-${i + 1}.png` });
+    await page.keyboard.press("ArrowLeft");
+  }
+});
