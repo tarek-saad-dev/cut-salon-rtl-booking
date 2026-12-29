@@ -46,3 +46,18 @@ describe("SchoolStadium", () => {
     expect(JSON.parse(String(post?.init?.body))).toEqual({ name: "مدرسة النصر", kind: "SCHOOL" });
   });
 });
+
+describe("SchoolStadium stories", () => {
+  it("opens the school stories over the page from the ring beside the card", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(verified), { status: 200 })));
+    render(<SchoolStadium />);
+    fireEvent.click(await screen.findByTestId("club-school-story"));
+    const frame = (await screen.findByTestId("cut-club-story-overlay")).querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe("/cut-club-school-story.html?embed=1");
+  });
+  it("shows the three steps while the card waits for the cashier", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...verified, status: "PENDING" }), { status: 200 })));
+    render(<SchoolStadium />);
+    expect(await screen.findByTestId("club-school-steps")).toHaveTextContent("ورّي الكارنيه للكاشير");
+  });
+});
