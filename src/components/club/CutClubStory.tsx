@@ -28,8 +28,9 @@ export function useStoryOverlay() {
   return { open, seen, show, close: useCallback(() => setOpen(false), []) };
 }
 
-export function StoryOverlay({ onClose }: { onClose: () => void }) {
+export function StoryOverlay({ onClose, src, title }: { onClose: () => void; src?: string; title?: string }) {
   const {lang,dir,t,locale} = useClubLanguage();
+  const label = title ?? t("إزاي CUT CLUB بيشتغل", "How CUT CLUB works");
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin === window.location.origin && (e.data as { type?: string } | null)?.type === "cutclub-story-close") onClose();
@@ -46,9 +47,9 @@ export function StoryOverlay({ onClose }: { onClose: () => void }) {
     };
   }, [onClose]);
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t("إزاي CUT CLUB بيشتغل", "How CUT CLUB works")} data-testid="cut-club-story-overlay"
+    <div role="dialog" aria-modal="true" aria-label={label} data-testid="cut-club-story-overlay"
       className="fixed inset-0 z-[200] bg-black">
-      <iframe src={lang === "en" ? "/cut-club-story-en.html?embed=1" : STORY_SRC} title={t("إزاي CUT CLUB بيشتغل", "How CUT CLUB works")} className="h-full w-full border-0" allow="autoplay" />
+      <iframe src={src ?? (lang === "en" ? "/cut-club-story-en.html?embed=1" : STORY_SRC)} title={label} className="h-full w-full border-0" allow="autoplay" />
       {/* A second way out for browsers where the frame can't reach the page. */}
       <button type="button" onClick={onClose} aria-label={t("قفل القصة", "Close story")}
         className="absolute bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 hidden h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-[#1a1016]/90 px-5 text-sm font-black text-[#fff6ea] md:inline-flex">

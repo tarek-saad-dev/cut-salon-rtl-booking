@@ -1,0 +1,41 @@
+name: CUT CLUB school card screenshots
+
+on:
+  pull_request:
+    paths:
+      - src/components/club/SchoolStadium.tsx
+      - public/cut-club-school-story.html
+      - e2e/school-shots.spec.ts
+      - playwright.school.config.ts
+      - .github/workflows/school-shots.yml
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          CUT_CLUB_FUN_UI_PREVIEW: 'true'
+      - name: Phone screenshots
+        run: npx playwright test --config playwright.school.config.ts
+      - name: Put the screenshots on a throwaway branch (for review outside GitHub)
+        if: always()
+        run: |
+          set -e
+          [ -d test-results/school/shots ] || exit 0
+          mkdir -p /tmp/shots && cp test-results/school/shots/*.png /tmp/shots/
+          cd /tmp/shots
+          git init -q -b main
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -qm "Screenshots for ${GITHUB_HEAD_REF}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-shots/school
