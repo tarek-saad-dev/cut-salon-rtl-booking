@@ -50,6 +50,7 @@ export default function OrderStatus({ order, token, storeHref, demo }: { order: 
           </ul>
           <div className="mt-3 flex justify-between border-t border-cut-ivory/10 pt-3 text-lg font-black"><span>{ar ? "الإجمالي" : "Total"}</span><span>{formatEgp(order.grandTotal, lang)}</span></div>
           <p className="mt-2 text-sm text-cut-ivory/85">{ar ? "الدفع في الفرع وقت الاستلام." : "Pay at the branch when you collect."}</p>
+          <p className="mt-1 text-sm text-cut-ivory/85">{ar ? "لو رقمك مسجّل في CUT CLUB، هتاخد كوينز على الطلب لما تدفع." : "If your number is in CUT CLUB, the order earns coins when you pay."}</p>
         </section>
         <p className="mt-4 text-sm text-cut-ivory/85">{ar ? "احفظ اللينك ده عشان تتابع طلبك منه." : "Keep this link to follow your order."}</p>
         {err ? <p role="alert" className="mt-3 rounded-xl bg-cut-burgundy px-4 py-3 font-bold">{err}</p> : null}
