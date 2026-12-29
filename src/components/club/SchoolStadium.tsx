@@ -139,7 +139,13 @@ export default function SchoolStadium() {
     .catch(() => setStatus((cur) => (cur === "loading" ? "hidden" : cur)));
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (demo) { setData(SAMPLE); setStatus("ready"); } else void load(); }, [demo]);
+  useEffect(() => {
+    if (!demo) { void load(); return; }
+    // The preview can show each state: ?school=join or ?school=pending.
+    const v = new URLSearchParams(window.location.search).get("school");
+    setData(v === "join" ? { ...SAMPLE, status: "NONE", school: null, seats: [], board: [] } : v === "pending" ? { ...SAMPLE, status: "PENDING" } : SAMPLE);
+    setStatus("ready");
+  }, [demo]);
 
   useEffect(() => {
     if (demo || !data || data.status !== "NONE" || q.trim().length < 2) { setFound([]); return; }

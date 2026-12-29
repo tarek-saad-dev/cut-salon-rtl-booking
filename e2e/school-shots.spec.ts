@@ -18,6 +18,17 @@ test("school card on the CUT CLUB home", async ({ page }) => {
   await card.screenshot({ path: shots + "01-card.png" });
 });
 
+for (const [name, state, id] of [["01b-join", "join", "club-school-join"], ["01c-pending", "pending", "club-school"]] as const) {
+  test(`school card ${state}`, async ({ page }) => {
+    await page.goto(`/club/preview?school=${state}`);
+    const card = page.getByTestId(id);
+    await expect(card).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await card.screenshot({ path: shots + name + ".png" });
+  });
+}
+
 test("school stories", async ({ page }) => {
   await page.goto("/cut-club-school-story.html");
   const stories = page.locator(".story");
