@@ -2,16 +2,17 @@
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useOptionalLanguage } from "@/context/LanguageContext";
-import { STORE_CATEGORIES, STORE_FINISHES, type StoreProduct } from "@/lib/store/storeContract";
+import { STORE_CATEGORIES, STORE_FINISHES, type BarberPicks as Picks, type StoreProduct } from "@/lib/store/storeContract";
 import { EMPTY_FILTERS, filterProducts, type StoreFilters } from "@/lib/store/storeSearch";
 import { branchName, CartBadge, ProductCard, type Lang } from "./storeUi";
+import BarberPicks from "./BarberPicks";
 
 const IDEAS: Record<Lang, string[]> = {
   ar: ["تثبيت من غير لمعة", "كريم للكيرلي", "حاجة للدقن تحت 500", "هدية لعريس"],
   en: ["Hold without shine", "Curly cream", "Beard under 500", "Groom gift"],
 };
 
-export default function StoreHome({ products, branchIds, hrefPattern, cartHref }: { products: StoreProduct[]; branchIds: number[]; hrefPattern: string; cartHref: string }) {
+export default function StoreHome({ products, branchIds, hrefPattern, cartHref, picks = [] }: { products: StoreProduct[]; branchIds: number[]; hrefPattern: string; cartHref: string; picks?: Picks }) {
   const lang: Lang = useOptionalLanguage()?.lang === "en" ? "en" : "ar";
   const ar = lang === "ar";
   const [q, setQ] = useState("");
@@ -65,6 +66,7 @@ export default function StoreHome({ products, branchIds, hrefPattern, cartHref }
         </div></div>
       </div>
 
+      {!q && !active && !f.category ? <BarberPicks barbers={picks} lang={lang} hrefPattern={hrefPattern} /> : null}
       <section className="px-5 pt-6 md:px-10"><div className="mx-auto max-w-6xl">
         <p className="mb-4 text-sm font-bold text-cut-ivory/80" aria-live="polite">
           {ar ? `${shown.length} منتج` : `${shown.length} products`}

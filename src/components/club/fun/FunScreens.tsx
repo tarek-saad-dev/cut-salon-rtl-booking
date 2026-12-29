@@ -15,13 +15,14 @@ import ClubMemberBookings from "../ClubMemberBookings";
 import Shanabo from "./Shanabo";
 import InviteCard from "./InviteCard";
 import SchoolStadium from "../SchoolStadium";
+import LastVisitCard from "../LastVisitCard";
 import TierPath, { type PathTier } from "./TierPath";
 import MysteryBoxReveal, { BoxArt, rarityOf } from "./MysteryBoxReveal";
 import Celebration from "./Celebration";
 import { playCutSound } from "@/lib/sound/cutSounds";
 import { ClubSoundSettings } from "./ClubSound";
 import { BottomSheet, CountUp, MascotSays, More, XpBar } from "./FunBits";
-import { btnGold, btnGoldSm, btnGhostBig, btnShare } from "./ClubFunContext";
+import { btnGold, btnGoldSm, btnGhostBig, btnShare, useClubFun } from "./ClubFunContext";
 import PrizeOrbit, { Percent3D } from "./PrizeOrbit";
 import { HopCoin, Price, Settle, SpinGem } from "./Motion";
 import { useVoucherPin, VoucherTicket } from "./VoucherPin";
@@ -63,6 +64,7 @@ export function FunHome({ member, go }: { member: VerifiedClubMember | null; go:
   const [hello, setHello] = useState<string | null>(null);
   useEffect(() => { if (member) setHello(`${greeting(lang)}${lang === "en" ? ", " : " يا "}${firstName(member.displayName)}`); }, [member,lang]);
   const { catalog } = useCatalog();
+  const { demo } = useClubFun();
   const box = catalog?.boxes?.find(b => b.stockState === "available") ?? catalog?.boxes?.[0] ?? null;
   const balance = member?.coins ?? catalog?.balance ?? null;
   const gems = member?.gems ?? null;
@@ -70,6 +72,7 @@ export function FunHome({ member, go }: { member: VerifiedClubMember | null; go:
   return <div className="space-y-6" data-testid="club-fun-home">
     {hello && <Settle order={0}><p className="text-[18px] font-black text-[#f3dcc6]" suppressHydrationWarning>{hello}</p></Settle>}
     <InviteCard />
+    {member && !demo && <LastVisitCard />}
     <SchoolStadium />
     <Settle order={6}><div className="divide-y divide-white/[.07] overflow-hidden rounded-[24px] bg-[#1d1319]">
       {box

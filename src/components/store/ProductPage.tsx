@@ -6,6 +6,7 @@ import { useOptionalLanguage } from "@/context/LanguageContext";
 import { STORE_FINISHES, type StoreProductDetail } from "@/lib/store/storeContract";
 import { formatEgp } from "@/lib/store/storeSearch";
 import { addToCart } from "@/lib/store/storeCart";
+import TryNextVisit from "./TryNextVisit";
 import { CartBadge, LevelDots, pick, Price, StockLine, type Lang } from "./storeUi";
 
 const HAIR: Record<string, { ar: string; en: string }> = {
@@ -96,6 +97,8 @@ export default function ProductPage({ product: p, backHref, cartHref, cartEnable
             <h2 className="mb-2 text-sm font-black text-cut-warm-beige">{ar ? "متوفر في الفروع" : "At our branches"}</h2>
             <StockLine variant={v} lang={lang} />
           </section>
+
+          {cartEnabled ? <TryNextVisit slug={p.slug} lang={lang} /> : null}
 
           {description ? <section className="mt-6"><h2 className="mb-2 text-lg font-black">{ar ? "عن المنتج" : "About"}</h2><p className="whitespace-pre-line leading-7 text-cut-ivory/90">{description}</p></section> : null}
           {howTo ? <section className="mt-6"><h2 className="mb-2 text-lg font-black">{ar ? "طريقة الاستخدام" : "How to use"}</h2><p className="whitespace-pre-line leading-7 text-cut-ivory/90">{howTo}</p></section> : null}

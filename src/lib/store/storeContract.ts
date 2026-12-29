@@ -61,7 +61,32 @@ export const storeDetailResponse = z.object({
   ok: z.literal(true), branchIds: z.array(z.number().int().positive()).max(10), product: storeProductDetail,
 }).strict();
 
+/** Each barber's recommended store products («ترشيحات الحلاقين»). */
+export const barberPicksResponse = z.object({
+  ok: z.literal(true),
+  barbers: z.array(z.object({
+    empId: z.number().int().positive(), name: z.string().min(1).max(100),
+    picks: z.array(z.object({ product: storeProduct, noteAr: z.string().max(300).nullable() }).strict()).max(12),
+  }).strict()).max(50),
+}).strict();
+
+/** The signed-in member's last visit with the store products the barber used («آخر زيارة»). */
+export const lastVisitResponse = z.object({
+  ok: z.literal(true),
+  visit: z.object({
+    visitDate: z.string().max(10), invId: z.number().int().nonnegative(),
+    branchName: z.string().max(100).nullable(), barberName: z.string().max(100).nullable(),
+    services: z.array(z.string().max(200)).max(6), products: z.array(storeProduct).max(8),
+    usedNotInStore: z.array(z.string().max(200)).max(8), tipAr: z.string().max(400).nullable(),
+    trials: z.array(z.object({ trialId: z.number().int().positive(), product: storeProduct }).strict()).max(20),
+  }).strict().nullable(),
+}).strict();
+
+export const trialResponse = z.object({ ok: z.literal(true), trialId: z.number().int().positive(), created: z.boolean() }).strict();
+
 export type StoreProduct = z.infer<typeof storeProduct>;
+export type BarberPicks = z.infer<typeof barberPicksResponse>["barbers"];
+export type LastVisit = NonNullable<z.infer<typeof lastVisitResponse>["visit"]>;
 export type StoreProductDetail = z.infer<typeof storeProductDetail>;
 export type StoreVariant = z.infer<typeof storeVariant>;
 

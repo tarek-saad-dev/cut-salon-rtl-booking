@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StoreHome from "@/components/store/StoreHome";
-import { loadStoreProducts, storeEnabled } from "@/lib/store/serverStore";
+import { loadBarberPicks, loadStoreProducts, storeEnabled } from "@/lib/store/serverStore";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 /** 404 until CUT_STORE_ENABLED is on. */
 export default async function StorePage() {
   if (!storeEnabled()) notFound();
-  const products = await loadStoreProducts();
+  const [products, picks] = await Promise.all([loadStoreProducts(), loadBarberPicks()]);
   if (!products) notFound();
-  return <StoreHome products={products} branchIds={[1, 3]} hrefPattern="/store/{slug}" cartHref="/store/cart" />;
+  return <StoreHome products={products} picks={picks} branchIds={[1, 3]} hrefPattern="/store/{slug}" cartHref="/store/cart" />;
 }

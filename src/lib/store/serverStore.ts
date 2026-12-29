@@ -1,5 +1,5 @@
 import "server-only";
-import { storeDetailResponse, storeListResponse, type StoreProduct, type StoreProductDetail } from "./storeContract";
+import { barberPicksResponse, storeDetailResponse, storeListResponse, type BarberPicks, type StoreProduct, type StoreProductDetail } from "./storeContract";
 
 /**
  * Server-only reads of the cashier's CUT STORE API. The store exists on the website only while
@@ -26,7 +26,7 @@ function config() {
 }
 
 export async function casherStoreRequest(path: string, init: { method?: "GET" | "POST" | "DELETE"; body?: unknown } = {}): Promise<unknown> {
-  if (!/^\/(products(\/[a-z0-9-]{2,120})?|orders(\/[A-Za-z0-9_-]{43})?)$/.test(path)) throw new StoreUpstreamError(400, "BAD_PATH");
+  if (!/^\/(picks|products(\/[a-z0-9-]{2,120})?|orders(\/[A-Za-z0-9_-]{43})?)$/.test(path)) throw new StoreUpstreamError(400, "BAD_PATH");
   const { origin, key } = config();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12_000);
@@ -60,4 +60,13 @@ export async function loadStoreProduct(slug: string): Promise<StoreProductDetail
     if (e instanceof StoreUpstreamError && e.status === 404) return null;
     throw e;
   }
+}
+
+/** Barbers' picks for the store home. Never fails the page: anything wrong reads as no picks. */
+export async function loadBarberPicks(): Promise<BarberPicks> {
+  if (!storeEnabled()) return [];
+  try {
+    const parsed = barberPicksResponse.safeParse(await casherStoreRequest("/picks"));
+    return parsed.success ? parsed.data.barbers : [];
+  } catch { return []; }
 }
