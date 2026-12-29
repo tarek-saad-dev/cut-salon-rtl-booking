@@ -18,7 +18,7 @@ test("school card on the CUT CLUB home", async ({ page }) => {
   await card.screenshot({ path: shots + "01-card.png" });
 });
 
-for (const [name, state, id] of [["01b-join", "join", "club-school-join"], ["01c-pending", "pending", "club-school"]] as const) {
+for (const [name, state, id] of [["01b-join", "join", "club-school-join"], ["01d-school-join", "school-join", "club-school-join"], ["01c-pending", "pending", "club-school"]] as const) {
   test(`school card ${state}`, async ({ page }) => {
     await page.goto(`/club/preview?school=${state}`);
     const card = page.getByTestId(id);
@@ -40,7 +40,7 @@ test("school stories", async ({ page }) => {
   }
 });
 
-for (const [name, state, id] of [["20-crew", "crew", "club-school"], ["21-crew-join", "crew-join", "club-school-join"], ["22-crew-invite", "crew-invite", "club-school-join"]] as const) {
+for (const [name, state, id] of [["20-crew", "crew", "club-school"], ["20b-crew-solo", "crew-solo", "club-school"], ["21-crew-join", "crew-join", "club-school-join"], ["22-crew-invite", "crew-invite", "club-school-join"]] as const) {
   test(`crew card ${state}`, async ({ page }) => {
     await page.goto(`/club/preview?school=${state}`);
     const card = page.getByTestId(id);
