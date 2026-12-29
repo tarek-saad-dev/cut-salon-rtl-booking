@@ -266,32 +266,32 @@ const building=(x,y,s,d=0)=>`<g transform="translate(${x} ${y}) scale(${s})"><g 
  <rect x="-16" y="22" width="32" height="42" rx="3" fill="#5b3a22"/><rect x="-96" y="64" width="192" height="10" rx="3" fill="#8a5a33"/>
  <text y="-50" text-anchor="middle" font-size="15" font-weight="800" fill="#1B1411">مدرسة</text></g></g>`;
 // The stadium: 40 seats in three rows; lit = active classmates
-function stadium(cx,cy,lit,t){let s='',i=0;[[14,70],[13,96],[13,122]].forEach(([n,r])=>{for(let k=0;k<n;k++){const a=Math.PI+(Math.PI*(k+.5))/n,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);const on=i<lit;
+function stadium(cx,cy,lit,t){let s='',i=0;[[14,70],[13,96],[13,122]].forEach(([n,r])=>{for(let k=0;k<n;k++){const a=2*Math.PI-(Math.PI*(k+.5))/n,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);const on=i<lit;
   s+=on?place(x,y,at(t+i*.07,`<circle r="9" fill="#F7CF74"/><circle r="9" fill="none" stroke="#B07A1E" stroke-width="2"/>`)):`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#3a2a22" stroke="#5a4a3e" stroke-width="1.5"/>`;i++}});
  return s+`<rect x="${cx-46}" y="${cy-12}" width="92" height="26" rx="8" fill="#2a1c23" stroke="#E7AE45" stroke-opacity=".5"/><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="13" fill="#F7CF74" font-family="Anton,Impact,sans-serif" letter-spacing="1">CUT CLUB</text>`}
 const bar=(x,base,h,label,val,t,col='#E7AE45')=>at(t,`<rect x="${x-15}" y="${base-h}" width="30" height="${h}" rx="6" fill="${col}"/><text x="${x}" y="${base-h-8}" text-anchor="middle" font-size="13" font-weight="800" fill="#FFF3E6">${val}</text><text x="${x}" y="${base+18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#E2CFBC">${label}</text>`,{pop:false,dy:30});
 function phoneSearch(t){const W=170;let s=appBar(W);
- s+=`<rect x="10" y="38" width="${W-20}" height="30" rx="10" fill="#2a1c23" stroke="#6b5a4e"/><text x="${W-22}" y="58" text-anchor="end" font-size="12" font-weight="700" fill="#FFF3E6">مدرسة النصر</text>`;
- s+=place(W/2,92,at(t,`<rect x="-75" y="-15" width="150" height="30" rx="9" fill="rgba(255,255,255,.06)"/><text x="62" y="5" text-anchor="end" font-size="11.5" font-weight="700" fill="#FFF3E6">مدرسة النصر الثانوية</text><text x="-62" y="5" font-size="10" fill="#E2CFBC">12 طالب</text>`,{pop:false,dx:30}));
- s+=place(W/2,128,at(t+.4,`<rect x="-75" y="-15" width="150" height="30" rx="9" fill="rgba(255,255,255,.06)"/><text x="62" y="5" text-anchor="end" font-size="11.5" font-weight="700" fill="#FFF3E6">النصر للغات</text><text x="-62" y="5" font-size="10" fill="#E2CFBC">4 طلاب</text>`,{pop:false,dx:30}));
+ s+=`<rect x="10" y="38" width="${W-20}" height="30" rx="10" fill="#2a1c23" stroke="#6b5a4e"/><text x="${W/2}" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#FFF3E6">مدرسة النصر|</text>`;
+ s+=place(W/2,92,at(t,`<rect x="-75" y="-15" width="150" height="30" rx="9" fill="rgba(255,255,255,.06)"/><text y="-1" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFF3E6">مدرسة النصر الثانوية</text><text y="11" text-anchor="middle" font-size="9.5" fill="#E2CFBC">12 طالب · خصم 10%</text>`,{pop:false,dx:30}));
+ s+=place(W/2,128,at(t+.4,`<rect x="-75" y="-15" width="150" height="30" rx="9" fill="rgba(255,255,255,.06)"/><text y="-1" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFF3E6">النصر للغات</text><text y="11" text-anchor="middle" font-size="9.5" fill="#E2CFBC">4 طلاب</text>`,{pop:false,dx:30}));
  s+=place(W/2,168,at(t+1.1,`<rect x="-75" y="-16" width="150" height="32" rx="10" fill="#F7CF74"/><text y="5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#2a1420">انضم لمدرسة النصر</text>`));
  return phone(180,230,W,204,s)}
 
 const STORIES=[
 {label:'مدرستك',dur:7000,
  art:()=>svg(`${halo(180,210,140,'#E7AE45')}${[...Array(8)].map((_,i)=>spark(34+i*42,58+(i%3)*36,1,i*200,i%2?'#F7CF74':'#9BE8EE')).join('')}
-  ${building(180,190,1,200)}${shanabo(110,372,.36,700)}${capOn(110,248,.62,1100)}
+  ${building(180,190,1,200)}${shanabo(100,380,.3,700)}${capOn(100,262,.5,1100)}
   ${person({...P.omar,wave:true,name:''},262,300,.9,900)}${capOn(262,236,.5,1300)}`),
- cap:`<h2 data-words style="--d:300ms">مدرستك بقت في CUT CLUB!</h2><p class="lead" data-words style="--d:900ms">كل ما زمايلك يزيدوا، <b class="gold-t">خصمكم كلكم</b> يكبر.</p>`,
+ cap:`<h2 data-words style="--d:300ms">مدرستك بقت في <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">CUT CLUB</span></h2><p class="lead" data-words style="--d:900ms">كل ما زمايلك يزيدوا، <b class="gold-t">خصمكم كلكم</b> يكبر.</p>`,
  hint:true},
 
 {label:'ضيفها',dur:8000,
  art:()=>svgH(400,`${phoneSearch(.6)}${spark(300,120,1.2,500,'#F7CF74')}${spark(64,300,1,1100)}`),
- cap:`<h2 data-words style="--d:300ms">اختار مدرستك أو جامعتك</h2><p class="lead" data-words style="--d:900ms">من صفحة CUT CLUB دوّر على اسمها وانضم. مش لاقيها؟ <b>ضيفها</b> بنفسك.</p>`},
+ cap:`<h2 data-words style="--d:300ms">اختار مدرستك أو جامعتك</h2><p class="lead" data-words style="--d:900ms">من صفحة <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">CUT CLUB</span> دوّر على اسمها وانضم. مش لاقيها؟ <b>ضيفها</b> بنفسك.</p>`},
 
 {label:'الكارنيه',dur:9000,
- art:()=>svgH(260,`${desk({cust:P.omar,price:'ورّي الكارنيه',t:0})}
-  ${place(250,110,at(.8,`<rect x="-30" y="-20" width="60" height="40" rx="6" fill="#FBF2E6" stroke="#E7AE45" stroke-width="2"/><rect x="-24" y="-13" width="16" height="20" rx="3" fill="#C68B5E"/><rect x="-4" y="-11" width="24" height="4" rx="2" fill="#b9a898"/><rect x="-4" y="-3" width="20" height="4" rx="2" fill="#b9a898"/><rect x="-4" y="5" width="16" height="4" rx="2" fill="#b9a898"/>`))}
+ art:()=>svgH(260,`${desk({cust:P.omar,price:'كارنيه',t:0})}
+  ${place(236,150,at(.8,`<rect x="-30" y="-20" width="60" height="40" rx="6" fill="#FBF2E6" stroke="#E7AE45" stroke-width="2"/><rect x="-24" y="-13" width="16" height="20" rx="3" fill="#C68B5E"/><rect x="-4" y="-11" width="24" height="4" rx="2" fill="#b9a898"/><rect x="-4" y="-3" width="20" height="4" rx="2" fill="#b9a898"/><rect x="-4" y="5" width="16" height="4" rx="2" fill="#b9a898"/>`))}
   ${place(178,226,at(2,`<rect x="-92" y="-17" width="184" height="34" rx="17" fill="#2c8a52"/><text y="6" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">اتأكد إنك طالب ✓</text>`))}`),
  cap:`<h2 data-words style="--d:300ms">الكاشير بيأكد الكارنيه</h2><p class="lead" data-words style="--d:900ms">في زيارتك الجاية ورّيه <b>كارنيه السنة دي</b>. مرة واحدة كل سنة دراسية، وبعدها إنت جوه المدرّج.</p>`},
 
@@ -303,14 +303,14 @@ const STORIES=[
 
 {label:'المستويات',dur:10000,
  art:()=>svg(`<text x="180" y="44" text-anchor="middle" font-size="15" font-weight="800" fill="#F7CF74">المدارس: لحد 40%</text>
-  ${[[5,5],[10,10],[20,15],[30,20],[45,25],[60,30],[80,35],[100,40]].map(([m,p],i)=>bar(40+i*40,270,p*5,m+' طالب',p+'%',.3+i*.25)).join('')}
-  <g class="pop" style="--d:2600ms"><rect x="40" y="318" width="280" height="44" rx="14" fill="rgba(79,191,201,.16)" stroke="#4FBFC9" stroke-opacity=".6"/>
-  <text x="180" y="346" text-anchor="middle" font-size="14.5" font-weight="800" fill="#9BE8EE">الجامعات: لحد 15% من 60 طالب</text></g>`),
+  ${[[5,5],[10,10],[20,15],[30,20],[45,25],[60,30],[80,35],[100,40]].map(([m,p],i)=>bar(320-i*40,270,p*5,String(m),p+'%',.3+i*.25)).join('')}<text x="180" y="306" text-anchor="middle" font-size="12.5" fill="#E2CFBC">عدد الطلاب النشطين</text>
+  <g class="pop" style="--d:2600ms"><rect x="40" y="326" width="280" height="44" rx="14" fill="rgba(79,191,201,.16)" stroke="#4FBFC9" stroke-opacity=".6"/>
+  <text x="180" y="354" text-anchor="middle" font-size="14.5" font-weight="800" fill="#9BE8EE">الجامعات: لحد 15% من 60 طالب</text></g>`),
  cap:`<h2 data-words style="--d:300ms">الخصم بيطلع مع العدد</h2><p class="lead" data-words style="--d:900ms">الخصم بيفتح من <b>5 طلاب</b>، وبيكبر مستوى ورا مستوى.</p>`},
 
 {label:'الفاتورة',dur:10000,
  art:()=>{const R='M196 104 Q262 200 182 282';return svgH(500,`${desk({cust:P.omar,price:'125 ج',old:'200 ج',t:0})}
-  ${step(1,346,56,'خصم المدرسة',.2)}${step(2,200,228,'بيدفع الباقي',1.9)}${step(3,346,262,'كوينز على اللي دفعه',2.9)}
+  ${step(1,346,56,'خصم المدرسة',.2)}${step(2,200,228,'بيدفع الباقي',1.9)}${step(3,346,262,'كوينز ليه',2.9)}
   ${trail(R,2.4)}${[0,1,2,3].map(i=>fly(R,2.5+i*.16,.9,coin(10))).join('')}
   ${phone(180,388,170,204,walletScreen({who:'عمر',t:3.3,title:'CUT CLUB · دلوقتي',line:'اتضاف لك 12 كوين',c:[0,12]}))}`)},
  cap:`<h2 data-words style="--d:300ms">خصم، وكوينز كمان</h2><p class="lead" data-words style="--d:900ms">الخصم على <b>حلاقة</b> أو <b>شعر ودقن</b>، مرة في اليوم، لحد <b class="gold-t">75 جنيه</b> للمدارس و<b class="gem-t">40</b> للجامعات. والكوينز على اللي بتدفعه.</p>`},

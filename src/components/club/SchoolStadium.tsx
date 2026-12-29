@@ -38,7 +38,8 @@ function seatLayout() {
   rows.forEach((count, row) => {
     const radius = 64 + row * 21;
     for (let i = 0; i < count; i++) {
-      const a = Math.PI + (Math.PI * (i + 0.5)) / count;
+      // Seats fill from the right, the way the page reads.
+      const a = 2 * Math.PI - (Math.PI * (i + 0.5)) / count;
       out.push({ x: 180 + radius * Math.cos(a), y: 184 + radius * Math.sin(a), a: (a * 180) / Math.PI + 90 });
     }
   });

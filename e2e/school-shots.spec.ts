@@ -23,7 +23,7 @@ test("school stories", async ({ page }) => {
   const stories = page.locator(".story");
   await expect(stories).toHaveCount(8);
   for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(3400);
+    await page.waitForTimeout(i === 5 ? 6000 : 3400);
     await page.screenshot({ path: `${shots}${String(i + 2).padStart(2, "0")}-story-${i + 1}.png` });
     await page.keyboard.press("ArrowLeft");
   }
