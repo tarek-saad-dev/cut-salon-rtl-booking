@@ -81,7 +81,7 @@ function config() {
   return {url:url.origin,key};
 }
 export async function casherMemberRequest(
-  path:'/auth/start'|'/auth/verify'|'/auth/mode'|'/auth/logout'|'/auth/reauth'|'/me'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|'/booking/quote'|'/booking/reserve'|'/booking/hints'|'/booking/upcoming'|'/booking/cancel'|'/booking/reschedule'|'/school'|'/store/last-visit'|'/store/trials'|'/passes'|'/passes/requests'|`/schools?${string}`|`/wallet/activity?${string}`,
+  path:'/auth/start'|'/auth/verify'|'/auth/mode'|'/auth/logout'|'/auth/reauth'|'/me'|'/wallet'|'/rewards'|'/rewards/purchase'|'/referrals'|'/referrals/tree'|'/booking/quote'|'/booking/reserve'|'/booking/hints'|'/booking/upcoming'|'/booking/cancel'|'/booking/reschedule'|'/school'|'/crew'|`/crew?${string}`|'/store/last-visit'|'/store/trials'|'/passes'|'/passes/requests'|`/schools?${string}`|`/wallet/activity?${string}`,
   options:{method?:'GET'|'POST'|'DELETE';body?:unknown;sessionToken?:string}={},
 ):Promise<unknown>{
   const {url,key}=config();

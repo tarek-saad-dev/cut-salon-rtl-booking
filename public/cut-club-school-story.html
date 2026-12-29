@@ -287,7 +287,7 @@ const STORIES=[
 
 {label:'ضيفها',dur:8000,
  art:()=>svgH(400,`${phoneSearch(.6)}${spark(300,120,1.2,500,'#F7CF74')}${spark(64,300,1,1100)}`),
- cap:`<h2 data-words style="--d:300ms">اختار مدرستك أو جامعتك</h2><p class="lead" data-words style="--d:900ms">من صفحة <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">CUT CLUB</span> دوّر على اسمها وانضم. مش لاقيها؟ <b>ضيفها</b> بنفسك.</p>`},
+ cap:`<h2 data-words style="--d:300ms">اختار مدرستك</h2><p class="lead" data-words style="--d:900ms">من صفحة <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">CUT CLUB</span> دوّر على اسمها وانضم. مش لاقيها؟ <b>ضيفها</b> بنفسك.</p>`},
 
 {label:'الكارنيه',dur:9000,
  art:()=>svgH(260,`${desk({cust:P.omar,price:'كارنيه',t:0})}
@@ -305,7 +305,7 @@ const STORIES=[
  art:()=>svg(`<text x="180" y="44" text-anchor="middle" font-size="15" font-weight="800" fill="#F7CF74">المدارس: لحد 40%</text>
   ${[[5,5],[10,10],[20,15],[30,20],[45,25],[60,30],[80,35],[100,40]].map(([m,p],i)=>bar(320-i*40,270,p*5,String(m),p+'%',.3+i*.25)).join('')}<text x="180" y="306" text-anchor="middle" font-size="12.5" fill="#E2CFBC">عدد الطلاب النشطين</text>
   <g class="pop" style="--d:2600ms"><rect x="40" y="326" width="280" height="44" rx="14" fill="rgba(79,191,201,.16)" stroke="#4FBFC9" stroke-opacity=".6"/>
-  <text x="180" y="354" text-anchor="middle" font-size="14.5" font-weight="800" fill="#9BE8EE">الجامعات: لحد 15% من 60 طالب</text></g>`),
+  <text x="180" y="354" text-anchor="middle" font-size="14.5" font-weight="800" fill="#9BE8EE">الجامعات: جروب صحاب لحد 20%</text></g>`),
  cap:`<h2 data-words style="--d:300ms">الخصم بيطلع مع العدد</h2><p class="lead" data-words style="--d:900ms">الخصم بيفتح من <b>5 طلاب</b>، وبيكبر مستوى ورا مستوى.</p>`},
 
 {label:'الفاتورة',dur:10000,
@@ -313,7 +313,7 @@ const STORIES=[
   ${step(1,346,56,'خصم المدرسة',.2)}${step(2,200,228,'بيدفع الباقي',1.9)}${step(3,346,262,'كوينز ليه',2.9)}
   ${trail(R,2.4)}${[0,1,2,3].map(i=>fly(R,2.5+i*.16,.9,coin(10))).join('')}
   ${phone(180,388,170,204,walletScreen({who:'عمر',t:3.3,title:'CUT CLUB · دلوقتي',line:'اتضاف لك 12 كوين',c:[0,12]}))}`)},
- cap:`<h2 data-words style="--d:300ms">خصم، وكوينز كمان</h2><p class="lead" data-words style="--d:900ms">الخصم على <b>حلاقة</b> أو <b>شعر ودقن</b>، مرة في اليوم، لحد <b class="gold-t">75 جنيه</b> للمدارس و<b class="gem-t">40</b> للجامعات. والكوينز على اللي بتدفعه.</p>`},
+ cap:`<h2 data-words style="--d:300ms">خصم، وكوينز كمان</h2><p class="lead" data-words style="--d:900ms">الخصم على <b>حلاقة</b> أو <b>شعر ودقن</b>، مرة في اليوم، لحد <b class="gold-t">75 جنيه</b> للمدارس و<b class="gem-t">50</b> لجروبات الجامعة. والكوينز على اللي بتدفعه.</p>`},
 
 {label:'جوهرة',dur:8500,
  art:()=>svg(`${halo(180,190,110,'#4FBFC9')}<g transform="translate(180 170)"><g class="pop" style="--d:400ms"><g class="float">${gem(54)}</g></g></g>

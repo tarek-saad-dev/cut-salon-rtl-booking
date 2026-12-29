@@ -16,6 +16,13 @@ export const clubSchoolResponse = z.object({
   board: z.array(z.object({ id: count, name: z.string().min(1).max(120), activeMembers: count, percent: z.number().min(0).max(40), mine: z.boolean() })).max(10),
   services: z.array(z.object({ proId: count, name: z.string().max(120) })).max(20),
   capEgp: z.number().int().nonnegative().max(200).nullable(),
+  /** University crews only (older cashier builds leave it out). */
+  crew: z.object({
+    code: z.string().regex(/^[A-Z2-9]{6}$/),
+    crewName: z.string().max(60), university: z.string().max(120), isFounder: z.boolean(),
+    maxMembers: count.max(30), percentPerMember: count.max(5), minMembersToOpen: count.max(30), milestones: z.array(count).max(10),
+    members: z.array(z.object({ memberId: count.nullable(), name: z.string().max(20), checked: z.boolean(), founder: z.boolean(), me: z.boolean() })).max(30),
+  }).nullable().optional(),
 });
 export type ClubSchool = z.infer<typeof clubSchoolResponse>;
 
@@ -30,3 +37,19 @@ export const clubSchoolJoinRequest = z.union([
   z.object({ schoolId: z.number().int().positive().safe() }).strict(),
   z.object({ name: z.string().trim().min(3).max(120), kind }).strict(),
 ]);
+
+/** University crews: found one, or join a friend's with the invite code. */
+export const crewCode = z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6}$/);
+export const clubCrewRequest = z.union([
+  z.object({ action: z.literal('create'), crewName: z.string().trim().min(2).max(40), university: z.string().trim().min(3).max(70) }).strict(),
+  z.object({ action: z.literal('join'), code: crewCode }).strict(),
+]);
+export const clubCrewRemoveRequest = z.object({ memberId: z.number().int().positive().safe() }).strict();
+export const clubCrewPreviewResponse = z.object({
+  ok: z.literal(true),
+  crew: z.object({
+    crewName: z.string().max(60), university: z.string().max(120), founder: z.string().max(20),
+    seatsTaken: count.max(30), maxMembers: count.max(30), percent: z.number().min(0).max(20), maxPercent: z.number().min(0).max(20), full: z.boolean(),
+  }),
+});
+export type ClubCrewPreview = z.infer<typeof clubCrewPreviewResponse>['crew'];
