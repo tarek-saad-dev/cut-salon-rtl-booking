@@ -1,4 +1,5 @@
 import { ClubText, ClubLocalizedMain, ClubLocalizedSection } from "./ClubLocalized";
+import { cutPassClubEnabled } from "@/lib/club/passesContract";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock3, ShieldCheck } from 'lucide-react';
 import CutClubExperience, {type ClubArea} from "@/components/club/CutClubExperience";
 import CutClubAuth from "@/components/club/CutClubAuth";
@@ -16,6 +17,8 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
   const story=process.env.CUT_CLUB_STORY_ENABLED!=="false";
   // «جالك إيه من آخر زيارة» gift: on unless CUT_CLUB_SINCE_LAST_VISIT_ENABLED is "false".
   const sinceLastVisit=process.env.CUT_CLUB_SINCE_LAST_VISIT_ENABLED!=="false";
+  // CUT PASS inside CUT CLUB: off unless CUT_PASS_CLUB_ENABLED is "true".
+  const passes=cutPassClubEnabled();
   if(process.env.CUT_CLUB_WEBSITE_AUTH_ENABLED!=="true"){
     return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>;
   }
@@ -73,6 +76,6 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
         <CutClubLogout/>
       </div>
     </ClubLocalizedSection>}
-    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story} sinceLastVisit={sinceLastVisit}/>
+    <CutClubExperience member={linked?member:null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story} sinceLastVisit={sinceLastVisit} passes={passes}/>
   </div>;
 }

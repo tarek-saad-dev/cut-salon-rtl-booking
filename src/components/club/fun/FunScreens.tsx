@@ -6,7 +6,8 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, Crown, Gift, Scissors } from "lucide-react";
+import { ChevronLeft, Crown, Gift, Scissors, Ticket } from "lucide-react";
+import { usePasses, usePassesSummary } from "./usePasses";
 import { useClubLanguage, localizedRewardName, localizedClubLabel } from "../clubLanguage";
 import type { VerifiedClubMember } from "../CutClubExperience";
 import MovementHistory from "../MovementHistory";
@@ -29,7 +30,7 @@ import { useVoucherPin, VoucherTicket } from "./VoucherPin";
 import { buyReward, coinsWord as coinWords, gemsWordN as gemWords, newKey, openBox, useCatalog, type Bought } from "./useClubData";
 import { chanceLabel, coins, gemsOf, prizeEffect, type BoxResult, type MysteryBox, type Reward } from "../rewardLabels";
 
-export type FunTab = "home" | "rewards" | "challenges" | "wallet" | "memberships" | "profile";
+export type FunTab = "home" | "rewards" | "challenges" | "wallet" | "memberships" | "profile" | "passes";
 type Go = (tab: FunTab) => void;
 
 const title = "text-[22px] font-black leading-8 text-[#fff6ea]";
@@ -57,7 +58,7 @@ function Row({ icon, label, detail, onClick, children, testId }: {
   </button>;
 }
 
-export function FunHome({ member, go }: { member: VerifiedClubMember | null; go: Go }) {
+export function FunHome({ member, go, passes = false }: { member: VerifiedClubMember | null; go: Go; passes?: boolean }) {
   const {lang, t, locale} = useClubLanguage();
   const coinsWord = (n:number) => coinWords(n,lang);
   const gemsWordN = (n:number) => gemWords(n,lang);
@@ -70,6 +71,7 @@ export function FunHome({ member, go }: { member: VerifiedClubMember | null; go:
   const gems = member?.gems ?? null;
   const need = box && balance !== null ? Math.max(0, box.priceCoins - balance) : null;
   return <div className="space-y-6" data-testid="club-fun-home">
+    {passes && member && !demo && <PassesRow go={go} />}
     {hello && <Settle order={0}><p className="text-[18px] font-black text-[#f3dcc6]" suppressHydrationWarning>{hello}</p></Settle>}
     <InviteCard />
     {member && !demo && <LastVisitCard />}
@@ -87,6 +89,17 @@ export function FunHome({ member, go }: { member: VerifiedClubMember | null; go:
       </Row>}
     </div></Settle>
   </div>;
+}
+
+/** CUT PASS on the home page: the card in use, or what CUT PASS is. Hidden when there's nothing to show. */
+function PassesRow({ go }: { go: Go }) {
+  const { t } = useClubLanguage();
+  const { view } = usePasses();
+  const detail = usePassesSummary(view, t);
+  if (!detail) return null;
+  return <Settle order={5}><div className="overflow-hidden rounded-[24px] bg-[#1d1319]">
+    <Row testId="club-home-passes" onClick={() => go("passes")} icon={<Ticket className="h-8 w-8 text-[#f5c451]" aria-hidden="true" />} label="CUT PASS" detail={detail} />
+  </div></Settle>;
 }
 
 /** Store and mystery box, one at a time. Every purchase is confirmed in a sheet first. */
