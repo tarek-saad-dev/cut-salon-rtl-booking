@@ -106,6 +106,7 @@ jobs:
           fi
 
       - name: Verify the site
+        if: always()
         run: |
           set -euo pipefail
           for path in / /cut-club /club; do
@@ -118,3 +119,7 @@ jobs:
             echo "https://cutsaloon.com$path -> HTTP $code"
             [[ "$code" == "200" ]] || exit 1
           done
+          # CUT PASS page: 404 while the switch is off in the running site, 200 (sign-in for a guest) once it is on.
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://cutsaloon.com/club/passes" || true)"
+          echo "https://cutsaloon.com/club/passes -> HTTP $code"
+          case "$code" in 200) echo "CUT PASS in CUT CLUB: ON in the running site";; 404) echo "CUT PASS in CUT CLUB: OFF in the running site";; *) echo "CUT PASS page answered $code";; esac
