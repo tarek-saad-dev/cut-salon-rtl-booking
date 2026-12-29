@@ -199,7 +199,7 @@ export function CrewInvite({ code, preview, busy, onJoin, onDismiss, lockedElsew
 }
 
 const STATE_TEXT: Record<SeatState, { text: string; cls: string; Icon: typeof Check }> = {
-  COUNTS: { text: "محسوب · +1%", cls: "text-[#a8fff3]", Icon: Check },
+  COUNTS: { text: "محسوب ✓", cls: "text-[#a8fff3]", Icon: Check },
   IDLE: { text: "مش محسوب لحد ما يزور", cls: "text-[#c9c4ff]", Icon: Moon },
   WAITING: { text: "مستني الكارنيه", cls: "text-[#ffcfb5]", Icon: Hourglass },
   RENEW: { text: "محتاج كارنيه السنة دي", cls: "text-[#ffcfb5]", Icon: RefreshCw },
