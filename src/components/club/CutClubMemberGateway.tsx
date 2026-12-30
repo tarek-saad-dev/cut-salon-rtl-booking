@@ -23,7 +23,7 @@ export default async function CutClubMemberGateway({area:requested,privateMode=t
     return <CutClubExperience member={null} privateMode={privateMode} initialArea={area} funUi={funUi} story={story}/>;
   }
   const member=await readCutClubMember();
-  if(!member)return <CutClubAuth story={story}/>;
+  if(!member)return <CutClubAuth story={story} allowMessageConfirmation/>;
   const reviewed=member.linkStatus==="REVIEW_REQUIRED";
   const suspended=member.linkStatus==="SUSPENDED";
 

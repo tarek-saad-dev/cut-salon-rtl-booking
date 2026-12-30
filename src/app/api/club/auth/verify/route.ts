@@ -2,6 +2,8 @@ import { NextRequest,NextResponse } from 'next/server';
 import { clubCookieNames, casherMemberRequest,UpstreamClubError } from '@/lib/club/serverCasher';
 import { CLUB_SESSION_MAX_AGE_SECONDS, CLUB_SESSION_REFRESH_MARKER } from '@/lib/club/clubSession';
 
+import { cancelMessageBeforeOtpOrLogout, clearMessagePending } from '@/lib/club/messageConfirmationBff';
+
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const noCache={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex'};
@@ -30,6 +32,7 @@ export async function POST(req:NextRequest){
   try{
     const body=await req.json();
     if(typeof body?.code!=='string'||!/^\d{6}$/.test(body.code))return response({ok:false,code:'INVALID_OTP'},400);
+    await cancelMessageBeforeOtpOrLogout(req);
     const result=await casherMemberRequest('/auth/verify',{method:'POST',body:{pendingToken:pending,code:body.code}}) as Record<string,unknown>;
     if(result?.ok!==true || typeof result.sessionToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(result.sessionToken) ||
       !['ACTIVE','UNLINKED','REVIEW_REQUIRED','SUSPENDED'].includes(String(result.status)))
@@ -38,6 +41,6 @@ export async function POST(req:NextRequest){
     answer.cookies.set(clubCookieNames.session,result.sessionToken,{...cookieOptions,maxAge:CLUB_SESSION_MAX_AGE_SECONDS});
     answer.cookies.set(CLUB_SESSION_REFRESH_MARKER,'1',{...cookieOptions,maxAge:86400});
     answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
-    return answer;
+    return clearMessagePending(answer,req);
   }catch(err){return fail(err);}
 }
