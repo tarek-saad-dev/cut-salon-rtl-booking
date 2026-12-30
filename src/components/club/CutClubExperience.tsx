@@ -52,7 +52,7 @@ export type VerifiedClubMember = Readonly<{
   completedVisits: number | null;
   /** Present only while CUT CLUB gems are switched on in the cashier system. */
   gems?: ClubGems | null;
-  /** Points that expired after 90 days with no visit; present only while the cashier's switch is on. */
+  /** Points that expired after 90 days; present only while the cashier's switch is on. */
   expiredCoins?: number;
 }>;
 type GemTierCode = "GUEST" | "SILVER" | "GOLD";

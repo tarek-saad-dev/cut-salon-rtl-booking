@@ -28,7 +28,7 @@ export const clubWalletResponse=z.object({
     linkStatus:z.enum(['ACTIVE','UNLINKED','REVIEW_REQUIRED','SUSPENDED']),
     // Sent by casher only while CUT CLUB gems are switched on.
     gems:clubGems.optional(),
-    // Sent by casher only while its expired-points switch is on: points that expired after 90 days with no visit.
+    // Sent by casher only while its expired-points switch is on: points that expired after 90 days.
     expiredCoins:z.number().int().nonnegative().safe().optional(),
   }).strict(),
 }).strict();

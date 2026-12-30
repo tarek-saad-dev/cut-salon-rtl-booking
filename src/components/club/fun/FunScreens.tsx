@@ -277,7 +277,7 @@ export function FunWallet({ member, go }: { member: VerifiedClubMember | null; g
       </div>
       <p className="mt-2 text-[15px] font-bold text-[#d8c0ad]">{t("كوين", "Coins")}</p>
       {!!member?.expiredCoins && member.expiredCoins > 0 && <p data-testid="club-wallet-expired" className="mx-auto mt-3 w-fit rounded-full bg-white/[.05] px-3 py-1 text-[13px] font-bold text-[#8e7f7c]">
-        <span className="tabular-nums">{member.expiredCoins.toLocaleString(locale)}</span> {t("كوين انتهت صلاحيتها، بعد 90 يوم من غير زيارة","coins expired after 90 days with no visit")}</p>}
+        <span className="tabular-nums">{member.expiredCoins.toLocaleString(locale)}</span> {t("كوين انتهت صلاحيتها، لأنها أقدم من 90 يوم","coins expired after 90 days")}</p>}
       {gems && <div className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full bg-[#2c1d3f] px-4 py-2 ring-2 ring-[#b98cff]/40">
         <SpinGem className="h-6 w-6 text-[#d1b3ff]" testId="club-wallet-gem" />
         <span className="text-[22px] font-black leading-none text-[#efe3ff]"><CountUp value={gems.available ?? gems.balance} /></span>
