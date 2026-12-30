@@ -57,7 +57,7 @@ export default function MovementHistory({ initial }: { initial: readonly History
     {items.length === 0
       ? <p className="mt-5 text-sm text-[#bca69a]">{t("مفيش حركات في الفلتر ده.","No activity for this filter.")}</p>
       : <ul className="mt-5 divide-y divide-white/10">{items.map(m => { const expired = isExpiredMovement(m); return <li key={m.id} data-expired={expired || undefined} className={"flex items-center justify-between gap-3 py-4" + (expired ? " opacity-60" : "")}>
-        <div><p className={"text-sm font-semibold" + (expired ? " text-[#8e7f7c]" : "")}>{localizedClubLabel(lang,m.title)}</p><p className="mt-1 text-xs text-[#b9a396]">{expired ? t("أقدم من 90 يوم · ","Over 90 days old · ") : ""}{m.occurredAt ? label(m.occurredAt,locale) : m.occurredAtLabel}</p></div>
+        <div><p className={"text-sm font-semibold" + (expired ? " text-[#8e7f7c]" : "")}>{localizedClubLabel(lang,m.title)}</p><p className="mt-1 text-xs text-[#b9a396]">{expired ? t("90 يوم من غير زيارة · ","90 days with no visit · ") : ""}{m.occurredAt ? label(m.occurredAt,locale) : m.occurredAtLabel}</p></div>
         <span dir="ltr" className={"text-sm font-bold " + (expired ? "text-[#8e7f7c]" : "text-[#e9cbb0]")}>{m.coinsDelta > 0 ? "+" : ""}{m.coinsDelta} CC</span>
       </li>; })}</ul>}
     {error && <p role="alert" className="mt-3 text-xs text-red-300">{t("تعذر تحميل السجل. حاول تاني بعد شوية.","Could not load activity. Try again later.")}</p>}
