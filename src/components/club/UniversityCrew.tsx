@@ -1,10 +1,11 @@
 "use client";
+import {useClubLanguage,pickClubText,type ClubLanguage} from "./clubLanguage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Crown, Gem, GraduationCap, Hourglass, KeyRound, Moon, Plus, RefreshCw, Share2, Sparkles, UserMinus, Users } from "lucide-react";
 import type { ClubCrewPreview, ClubSchool } from "@/lib/club/clubSchool";
 import { NextStep, THEME } from "./studentTheme";
 
-const ar = (n: number) => n.toLocaleString("ar-EG");
+const count = (lang:ClubLanguage,n:number) => n.toLocaleString(lang==="en"?"en-US":"ar-EG");
 const T = THEME.UNIVERSITY;
 type Crew = NonNullable<ClubSchool["crew"]>;
 type Member = Crew["members"][number];
@@ -58,6 +59,8 @@ export function CrewCircle({ seats, maxMembers, percent, maxPercent, percentPerM
   seats: readonly Seat[]; maxMembers: number; percent: number; maxPercent: number; percentPerMember: number;
   fresh?: number; size?: "lg" | "sm"; label?: string;
 }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const n = Math.max(2, maxMembers);
   const pos = useMemo(() => Array.from({ length: n }, (_, i) => {
     const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
@@ -68,7 +71,7 @@ export function CrewCircle({ seats, maxMembers, percent, maxPercent, percentPerM
   const filled = maxPercent > 0 ? Math.min(1, percent / maxPercent) : 0;
   const firstFresh = seats.length - fresh;
   return <svg viewBox="0 0 320 320" role="img" data-testid="club-crew-circle"
-    aria-label={label ?? `${ar(seats.length)} من ${ar(n)} في الجروب، وخصم الجروب ${ar(percent)}%`}
+    aria-label={label ?? tx(`${ar(seats.length)} من ${ar(n)} في الجروب، وخصم الجروب ${ar(percent)}%`,`${ar(seats.length)} of ${ar(n)} in the crew, crew discount ${ar(percent)}%`)}
     className={"mx-auto block " + (size === "lg" ? "w-full max-w-[19rem]" : "w-44")}>
     <defs>
       <radialGradient id="crew-coin" cx="40%" cy="35%" r="75%"><stop offset="0%" stopColor="#d9fffa" /><stop offset="55%" stopColor="#5ee6d6" /><stop offset="100%" stopColor="#1d8f84" /></radialGradient>
@@ -84,7 +87,7 @@ export function CrewCircle({ seats, maxMembers, percent, maxPercent, percentPerM
       <circle cx="160" cy="160" r="64" fill="url(#crew-coin)" />
       <circle cx="160" cy="160" r="56" fill="none" stroke="#04221f" strokeOpacity=".25" strokeWidth="1.5" />
       <text x="160" y="164" textAnchor="middle" fontSize="38" fontWeight="900" fill="#04221f" data-testid="club-crew-coin">{ar(shown)}%</text>
-      <text x="160" y="188" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#0b3b36">خصم الجروب</text>
+      <text x="160" y="188" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#0b3b36">{tx("خصم الجروب","Crew discount")}</text>
     </g>
     {pos.map((p, i) => {
       const s = seats[i];
@@ -119,7 +122,12 @@ const MESSAGE: Record<string, string> = {
   CHANGE_AT_CASHIER: "كارنيهك متأكد على جروب أو مدرسة تانية. عشان تنقل، قول للكاشير في زيارتك الجاية.",
   SESSION_REQUIRED: "سجّل دخول الأول.",
 };
-export const crewMessage = (code?: string) => MESSAGE[code ?? ""] ?? "مقدرناش نكمل دلوقتي. جرّب تاني.";
+const MESSAGE_EN:Record<string,string>={"CREW_NAME_INVALID":"Enter a crew name (2–40 characters) and university.","TOO_MANY_CREWS":"You've created two crews this month. Join a friend's crew using their code.","CREW_CODE_INVALID":"The code has 6 letters or numbers, as shown in the link.","CREW_NOT_FOUND":"No crew found for this code. Check it with your friend.","CREW_FULL":"This crew is full. Create a new crew for friends.","CHANGE_AT_CASHIER":"Your student ID is verified for another crew or school. Ask the cashier on your next visit to switch.","SESSION_REQUIRED":"Sign in first."};
+export const crewMessage = (code?: string, lang: ClubLanguage = "ar") => {
+  const messages = lang === "en" ? MESSAGE_EN : MESSAGE;
+  const message = typeof code === "string" && Object.prototype.hasOwnProperty.call(messages, code) ? messages[code] : undefined;
+  return typeof message === "string" ? message : lang === "en" ? "Could not complete this right now. Try again." : "مقدرناش نكمل دلوقتي. جرّب تاني.";
+};
 
 const field = "h-14 w-full rounded-2xl border-2 border-[#9fb3d9]/25 bg-[#0a1226] px-4 text-[16px] text-[#eef6ff] placeholder:text-[#93a3c4] outline-none focus:border-[#5ee6d6]";
 const big = "inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[17px] font-black disabled:opacity-45 active:translate-y-[4px] " + T.primary;
@@ -129,46 +137,48 @@ export function CrewJoin({ busy, onCreate, onJoin, error }: {
   busy: boolean; error: string;
   onCreate: (crewName: string, university: string) => void; onJoin: (code: string) => void;
 }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const [mode, setMode] = useState<"pick" | "create" | "code">("pick");
   const [crewName, setCrewName] = useState("");
   const [uni, setUni] = useState("");
   const [code, setCode] = useState("");
   const cleanCode = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-  const demo: Seat[] = [{ name: "إنت", state: "COUNTS", founder: true, me: true }, { name: "عمر", state: "COUNTS", founder: false, me: false }, { name: "يوسف", state: "WAITING", founder: false, me: false }];
+  const demo: Seat[] = [{ name: tx("إنت","You"), state: "COUNTS", founder: true, me: true }, { name: "عمر", state: "COUNTS", founder: false, me: false }, { name: "يوسف", state: "WAITING", founder: false, me: false }];
   return <div className="mt-4" data-testid="club-crew-join">
     {mode === "pick" && <>
       <div className={"rounded-3xl p-4 text-center " + T.panel}>
-        <CrewCircle seats={demo} maxMembers={20} percent={2} maxPercent={20} percentPerMember={1} size="sm" label="مثال: جروب فيه 3، والخصم بيكبر مع كل واحد" />
+        <CrewCircle seats={demo} maxMembers={20} percent={2} maxPercent={20} percentPerMember={1} size="sm" label={tx("مثال: جروب فيه 3، والخصم بيكبر مع كل واحد","Example: a crew of 3, with the discount growing for every member")} />
         <ol className={"mt-3 space-y-1.5 text-start text-[14.5px] leading-6 " + T.soft}>
-          <li className="flex gap-2"><b className={T.accentText}>١</b>إنت تأسس الجروب أو تدخل بكود صاحبك.</li>
-          <li className="flex gap-2"><b className={T.accentText}>٢</b>كل واحد يوري كارنيه الجامعة للكاشير مرة واحدة.</li>
-          <li className="flex gap-2"><b className={T.accentText}>٣</b><span>كل واحد اتأكد بيزوّد <b className="text-[#eef6ff]">1%</b> للجروب كله، لحد <b className="text-[#eef6ff]">20%</b>.</span></li>
+          <li className="flex gap-2"><b className={T.accentText}>{tx("١","1")}</b>{tx("إنت تأسس الجروب أو تدخل بكود صاحبك.","Create a crew or join with a friend's code.")}</li>
+          <li className="flex gap-2"><b className={T.accentText}>{tx("٢","2")}</b>{tx("كل واحد يوري كارنيه الجامعة للكاشير مرة واحدة.","Each member shows their university ID to the cashier once.")}</li>
+          <li className="flex gap-2"><b className={T.accentText}>{tx("٣","3")}</b><span>{tx("كل واحد اتأكد بيزوّد","Each verified member adds")} <b className="text-[#eef6ff]">1%</b> {tx("للجروب كله، لحد","for the whole crew, up to")} <b className="text-[#eef6ff]">20%</b>.</span></li>
         </ol>
       </div>
-      <p className="mt-4 text-[15px] font-black">عايز تعمل إيه؟</p>
+      <p className="mt-4 text-[15px] font-black">{tx("عايز تعمل إيه؟","What would you like to do?")}</p>
       <div className="mt-2 space-y-2">
-        <button type="button" onClick={() => setMode("create")} data-testid="club-crew-mode-create" className={big}><Plus size={19} aria-hidden="true" />أسس جروب لصحابي</button>
+        <button type="button" onClick={() => setMode("create")} data-testid="club-crew-mode-create" className={big}><Plus size={19} aria-hidden="true" />{tx("أسس جروب لصحابي","Create a crew for friends")}</button>
         <button type="button" onClick={() => setMode("code")} data-testid="club-crew-mode-code"
           className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#5ee6d6]/70 text-[17px] font-black text-[#a8fff3]">
-          <KeyRound size={19} aria-hidden="true" />صاحبي بعتلي كود</button>
+          <KeyRound size={19} aria-hidden="true" />{tx("صاحبي بعتلي كود","My friend sent me a code")}</button>
       </div>
     </>}
     {mode === "create" && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onCreate(crewName.trim(), uni.trim()); }}>
-      <p className="text-[15px] font-black">أسس جروبك</p>
-      <label className="block"><span className={"mb-1 block text-[13.5px] font-bold " + T.soft}>اسم الجروب</span>
-        <input className={field} value={crewName} onChange={(e) => setCrewName(e.target.value)} maxLength={40} placeholder="مثلًا: شلة هندسة" data-testid="club-crew-name" /></label>
-      <label className="block"><span className={"mb-1 block text-[13.5px] font-bold " + T.soft}>جامعتك أو كليتك</span>
-        <input className={field} value={uni} onChange={(e) => setUni(e.target.value)} maxLength={70} placeholder="مثلًا: هندسة طنطا" data-testid="club-crew-university" /></label>
-      <button type="submit" disabled={busy || crewName.trim().length < 2 || uni.trim().length < 3} data-testid="club-crew-create" className={big}>أسس الجروب وخد اللينك</button>
-      <button type="button" onClick={() => setMode("pick")} className={"h-10 w-full text-[14px] font-bold underline underline-offset-4 " + T.soft}>رجوع</button>
+      <p className="text-[15px] font-black">{tx("أسس جروبك","Create your crew")}</p>
+      <label className="block"><span className={"mb-1 block text-[13.5px] font-bold " + T.soft}>{tx("اسم الجروب","Crew name")}</span>
+        <input className={field} value={crewName} onChange={(e) => setCrewName(e.target.value)} maxLength={40} placeholder={tx("مثلًا: شلة هندسة","For example: Engineering crew")} data-testid="club-crew-name" /></label>
+      <label className="block"><span className={"mb-1 block text-[13.5px] font-bold " + T.soft}>{tx("جامعتك أو كليتك","Your university or faculty")}</span>
+        <input className={field} value={uni} onChange={(e) => setUni(e.target.value)} maxLength={70} placeholder={tx("مثلًا: هندسة طنطا","For example: Tanta Engineering")} data-testid="club-crew-university" /></label>
+      <button type="submit" disabled={busy || crewName.trim().length < 2 || uni.trim().length < 3} data-testid="club-crew-create" className={big}>{tx("أسس الجروب وخد اللينك","Create crew and get the link")}</button>
+      <button type="button" onClick={() => setMode("pick")} className={"h-10 w-full text-[14px] font-bold underline underline-offset-4 " + T.soft}>{tx("رجوع","Back")}</button>
     </form>}
     {mode === "code" && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onJoin(cleanCode); }}>
-      <p className="text-[15px] font-black">اكتب كود الجروب اللي صاحبك بعته</p>
+      <p className="text-[15px] font-black">{tx("اكتب كود الجروب اللي صاحبك بعته","Enter the crew code your friend sent")}</p>
       <input className={field + " text-center text-[22px] font-black tracking-[.4em] [direction:ltr]"} value={cleanCode} onChange={(e) => setCode(e.target.value)}
-        inputMode="text" autoCapitalize="characters" autoComplete="off" placeholder="ABC234" aria-label="كود الجروب" data-testid="club-crew-code" />
-      <p className={"text-[13px] " + T.soft}>{cleanCode.length}/6 · الكود موجود في آخر اللينك اللي صاحبك بعته</p>
-      <button type="submit" disabled={busy || cleanCode.length !== 6} data-testid="club-crew-enter" className={big}>ادخل الجروب</button>
-      <button type="button" onClick={() => setMode("pick")} className={"h-10 w-full text-[14px] font-bold underline underline-offset-4 " + T.soft}>رجوع</button>
+        inputMode="text" autoCapitalize="characters" autoComplete="off" placeholder="ABC234" aria-label={tx("كود الجروب","Crew code")} data-testid="club-crew-code" />
+      <p className={"text-[13px] " + T.soft}>{cleanCode.length}/6 · {tx("الكود موجود في آخر اللينك اللي صاحبك بعته","The code is at the end of your friend’s invite link")}</p>
+      <button type="submit" disabled={busy || cleanCode.length !== 6} data-testid="club-crew-enter" className={big}>{tx("ادخل الجروب","Join crew")}</button>
+      <button type="button" onClick={() => setMode("pick")} className={"h-10 w-full text-[14px] font-bold underline underline-offset-4 " + T.soft}>{tx("رجوع","Back")}</button>
     </form>}
     {error && <p role="alert" className="mt-3 rounded-2xl bg-[#3a1420] p-3 text-[14px] text-[#ffd9d4]">{error}</p>}
   </div>;
@@ -180,21 +190,23 @@ export function CrewInvite({ code, preview, busy, onJoin, onDismiss, lockedElsew
   /** The member's card is checked on another school or crew: only the cashier can move them. */
   lockedElsewhere: boolean; moving: boolean;
 }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   if (!preview) return null;
   const ghost: Seat[] = Array.from({ length: preview.seatsTaken }, (_, i) => ({ name: i === 0 ? preview.founder || "؟" : "✓", state: "COUNTS", founder: i === 0, me: false }));
   return <div className={"mt-4 rounded-3xl border-2 border-[#5ee6d6]/70 p-4 " + T.box} data-testid="club-crew-invite">
-    <p className={"flex items-center gap-2 text-[13px] font-black " + T.accentText}><Sparkles size={15} aria-hidden="true" />دعوة لجروب جامعة</p>
-    <h3 className="mt-1 text-[20px] font-black leading-8">{preview.founder ? `${preview.founder} عازمك على «${preview.crewName}»` : `دعوة لـ«${preview.crewName}»`}</h3>
+    <p className={"flex items-center gap-2 text-[13px] font-black " + T.accentText}><Sparkles size={15} aria-hidden="true" />{tx("دعوة لجروب جامعة","University crew invite")}</p>
+    <h3 className="mt-1 text-[20px] font-black leading-8">{preview.founder ? tx(`${preview.founder} عازمك على «${preview.crewName}»`,`${preview.founder} invited you to “${preview.crewName}”`) : tx(`دعوة لـ«${preview.crewName}»`,`Invite to “${preview.crewName}”`)}</h3>
     {preview.university && <p className={"flex items-center gap-1 text-[14px] " + T.soft}><GraduationCap size={14} aria-hidden="true" />{preview.university}</p>}
     <CrewCircle seats={ghost} maxMembers={preview.maxMembers} percent={preview.percent} maxPercent={preview.maxPercent} percentPerMember={1} size="sm" />
-    <p className={"text-center text-[14.5px] " + T.soft}><b className="text-[#eef6ff]">{ar(preview.seatsTaken)} من {ar(preview.maxMembers)}</b> في الجروب · لما تدخل وتوري كارنيهك، الخصم يزيد 1%</p>
+    <p className={"text-center text-[14.5px] " + T.soft}><b className="text-[#eef6ff]">{tx(`${ar(preview.seatsTaken)} من ${ar(preview.maxMembers)}`,`${ar(preview.seatsTaken)} of ${ar(preview.maxMembers)}`)}</b> {tx("في الجروب · لما تدخل وتوري كارنيهك، الخصم يزيد 1%","in the crew · Join and verify your ID to add 1%")}</p>
     {preview.full
-      ? <p className="mt-3 rounded-2xl bg-black/30 p-3 text-center text-[14.5px] text-[#ffd9d4]">الجروب ده كامل. تقدر تأسس جروب لصحابك من تحت.</p>
+      ? <p className="mt-3 rounded-2xl bg-black/30 p-3 text-center text-[14.5px] text-[#ffd9d4]">{tx("الجروب ده كامل. تقدر تأسس جروب لصحابك من تحت.","This crew is full. You can create your own crew below.")}</p>
       : lockedElsewhere
-        ? <p className="mt-3 rounded-2xl bg-black/30 p-3 text-center text-[14.5px] text-[#ffe7c4]" data-testid="club-crew-invite-locked">كارنيهك متأكد على مدرسة أو جروب تاني. عشان تنقل للجروب ده، قول للكاشير في زيارتك الجاية.</p>
-        : <button type="button" disabled={busy} onClick={onJoin} data-testid="club-crew-accept" className={"mt-3 " + big}>{moving ? "سيب جروبك وادخل ده" : "ادخل الجروب"}</button>}
-    <button type="button" onClick={onDismiss} className={"mt-1 h-10 w-full text-[14px] font-bold underline underline-offset-4 " + T.soft}>مش دلوقتي</button>
-    <span className="sr-only">الكود {code}</span>
+        ? <p className="mt-3 rounded-2xl bg-black/30 p-3 text-center text-[14.5px] text-[#ffe7c4]" data-testid="club-crew-invite-locked">{tx("كارنيهك متأكد على مدرسة أو جروب تاني. عشان تنقل للجروب ده، قول للكاشير في زيارتك الجاية.","Your ID is verified for another school or crew. Ask the cashier on your next visit to switch to this crew.")}</p>
+        : <button type="button" disabled={busy} onClick={onJoin} data-testid="club-crew-accept" className={"mt-3 " + big}>{moving ? tx("سيب جروبك وادخل ده","Leave your crew and join this one") : tx("ادخل الجروب","Join crew")}</button>}
+    <button type="button" onClick={onDismiss} className={"mt-1 h-10 w-full text-[14px] font-bold underline underline-offset-4 " + T.soft}>{tx("مش دلوقتي","Not now")}</button>
+    <span className="sr-only">{tx("الكود","Code")} {code}</span>
   </div>;
 }
 
@@ -206,31 +218,35 @@ const STATE_TEXT: Record<SeatState, { text: string; cls: string; Icon: typeof Ch
 };
 
 /** What the member should do now, from their own seat and the crew's state. */
-export function crewNextStep(crew: Crew, percent: number, open: boolean, share: () => void) {
+export function crewNextStep(crew: Crew, percent: number, open: boolean, share: () => void,lang:ClubLanguage="ar") {
+  const tx=(a:string,b:string)=>pickClubText(lang,a,b);
+  const ar=(n:number)=>count(lang,n);
   const me = crew.members.find((m) => m.me);
   const mine = me ? seatState(me) : "WAITING";
   const counted = crew.members.filter((m) => seatState(m) === "COUNTS").length;
   const taken = crew.seatsTaken ?? crew.members.filter((m) => seatState(m) !== "RENEW").length;
   const full = taken >= crew.maxMembers;
-  const book = { label: "احجز زيارتك", href: "/book", testId: "club-crew-book" };
-  const invite = { label: "ابعت اللينك لصحابك", onClick: share, testId: "club-crew-share" };
+  const book = { label: tx("احجز زيارتك","Book your visit"), href: "/book", testId: "club-crew-book" };
+  const invite = { label: tx("ابعت اللينك لصحابك","Send the link to your friends"), onClick: share, testId: "club-crew-share" };
   const needFriends = Math.max(0, crew.minMembersToOpen - taken);
   if (mine === "WAITING" && taken < crew.minMembersToOpen)
-    return { title: "ابعت اللينك لصاحب واحد على الأقل", body: `الخصم بيبدأ من ${ar(crew.minMembersToOpen)} في الجروب. وبعدها في زيارتك وري كارنيه الجامعة للكاشير.`, action: invite };
-  if (mine === "WAITING") return { title: "وري كارنيه الجامعة للكاشير", body: "في زيارتك الجاية. ساعتها كرسيك ينوّر ويزوّد الجروب كله 1%.", action: book, secondary: full ? undefined : { label: "أو ابعت اللينك لصحاب تانيين", onClick: share } };
-  if (mine === "RENEW") return { title: "وري كارنيه السنة دي للكاشير", body: "تأكيد السنة اللي فاتت خلص. أول ما الكاشير يشوف الجديد، ترجع تتحسب.", action: book };
-  if (mine === "IDLE") return { title: "زورنا عشان ترجع تتحسب", body: "إنت متأكد، بس مفيش زيارة من فترة. أول زيارة ترجّعك تزوّد الجروب.", action: book };
+    return { title: tx("ابعت اللينك لصاحب واحد على الأقل","Send the link to at least one friend"), body: tx(`الخصم بيبدأ من ${ar(crew.minMembersToOpen)} في الجروب. وبعدها في زيارتك وري كارنيه الجامعة للكاشير.`,`Discount starts at ${ar(crew.minMembersToOpen)} crew members. On your visit, show your university ID to the cashier.`), action: invite };
+  if (mine === "WAITING") return { title: tx("وري كارنيه الجامعة للكاشير","Show your university ID to the cashier"), body: tx("في زيارتك الجاية. ساعتها كرسيك ينوّر ويزوّد الجروب كله 1%.","On your next visit. Your seat will light up and add 1% for the whole crew."), action: book, secondary: full ? undefined : { label: tx("أو ابعت اللينك لصحاب تانيين","Or send the link to more friends"), onClick: share } };
+  if (mine === "RENEW") return { title: tx("وري كارنيه السنة دي للكاشير","Show this year's ID to the cashier"), body: tx("تأكيد السنة اللي فاتت خلص. أول ما الكاشير يشوف الجديد، ترجع تتحسب.","Last year's verification expired. Once the cashier sees your new ID, you'll count again."), action: book };
+  if (mine === "IDLE") return { title: tx("زورنا عشان ترجع تتحسب","Visit to count again"), body: tx("إنت متأكد، بس مفيش زيارة من فترة. أول زيارة ترجّعك تزوّد الجروب.","You're verified but haven't visited in a while. Your next visit counts again."), action: book };
   if (!open) return needFriends > 0
-    ? { title: `فاضل ${ar(needFriends)} صاحب ويبدأ الخصم`, body: "ابعتلهم اللينك، وأول ما الكاشير يشوف كارنيه واحد منهم الخصم يشتغل.", action: invite }
-    : { title: "صحابك لسه ما ورّوش الكارنيه", body: "أول ما واحد منهم يوري كارنيهه للكاشير، الخصم يشتغل لكلكم.", action: { ...invite, label: "فكّرهم باللينك" } };
-  if (full) return { title: `خصمك ${ar(percent)}% جاهز`, body: "الجروب كامل. احجز واستخدم خصمك على الحلاقة أو الشعر والدقن.", action: book };
-  return { title: `خصمك ${ar(percent)}% جاهز`, body: "استخدمه في زيارتك الجاية. وكل صاحب جديد يزوّد 1% لكلكم.", action: book, secondary: { label: "ابعت اللينك لصاحب جديد", onClick: share } };
+    ? { title: tx(`فاضل ${ar(needFriends)} صاحب ويبدأ الخصم`,`${ar(needFriends)} more friends to activate the discount`), body: tx("ابعتلهم اللينك، وأول ما الكاشير يشوف كارنيه واحد منهم الخصم يشتغل.","Send them the link. Once the cashier verifies one of their IDs, the discount activates."), action: invite }
+    : { title: tx("صحابك لسه ما ورّوش الكارنيه","Your friends haven't shown their ID yet"), body: tx("أول ما واحد منهم يوري كارنيهه للكاشير، الخصم يشتغل لكلكم.","Once one friend shows their ID to the cashier, the discount activates for everyone."), action: { ...invite, label: tx("فكّرهم باللينك","Remind them with the link") } };
+  if (full) return { title: tx(`خصمك ${ar(percent)}% جاهز`,`Your ${ar(percent)}% discount is ready`), body: tx("الجروب كامل. احجز واستخدم خصمك على الحلاقة أو الشعر والدقن.","The crew is full. Book and use your discount on haircut or hair and beard."), action: book };
+  return { title: tx(`خصمك ${ar(percent)}% جاهز`,`Your ${ar(percent)}% discount is ready`), body: tx("استخدمه في زيارتك الجاية. وكل صاحب جديد يزوّد 1% لكلكم.","Use it on your next visit. Each new friend adds 1% for everyone."), action: book, secondary: { label: tx("ابعت اللينك لصاحب جديد","Send the link to a new friend"), onClick: share } };
 }
 
 /** The member's crew: next step, circle, milestones, invite, and every friend with their state. */
 export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
   crew: Crew; percent: number; open: boolean; busy: boolean; demo: boolean; onRemove: (memberId: number) => void;
 }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const [copied, setCopied] = useState<"" | "code" | "link">("");
   const seen = useRef<number | null>(null);
   const [fresh, setFresh] = useState(0);
@@ -251,33 +267,33 @@ export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
   }, [crew.code, total]);
 
   const share = async () => {
-    const text = `انضم لجروبي «${crew.crewName}» على CUT CLUB. كل واحد فينا بيزوّد خصم الجروب 1% لحد ${ar(crew.maxMembers * crew.percentPerMember)}%: ${crewLink(crew.code)}`;
+    const text = tx(`انضم لجروبي «${crew.crewName}» على CUT CLUB. كل واحد فينا بيزوّد خصم الجروب 1% لحد ${ar(crew.maxMembers * crew.percentPerMember)}%: ${crewLink(crew.code)}`,`Join my crew “${crew.crewName}” on CUT CLUB. Each member adds 1% to the crew discount, up to ${ar(crew.maxMembers * crew.percentPerMember)}%: ${crewLink(crew.code)}`);
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setCopied("link"); }
     } catch { /* closed */ }
   };
   const copyCode = async () => { try { await navigator.clipboard.writeText(crew.code); setCopied("code"); } catch { /* blocked */ } };
-  const step = crewNextStep(crew, percent, open, () => void share());
+  const step = crewNextStep(crew, percent, open, () => void share(),lang);
 
   return <div data-testid="club-crew">
     <NextStep kind="UNIVERSITY" title={step.title} body={step.body} action={step.action} secondary={step.secondary} />
-    {copied === "link" && <p className="mt-2 text-center text-[13.5px] font-bold text-[#a8fff3]">اتنسخ اللينك، ابعته لصحابك</p>}
+    {copied === "link" && <p className="mt-2 text-center text-[13.5px] font-bold text-[#a8fff3]">{tx("اتنسخ اللينك، ابعته لصحابك","Link copied. Send it to your friends")}</p>}
 
     <div className="mt-4"><CrewCircle seats={seats} maxMembers={crew.maxMembers} percent={open ? percent : 0} maxPercent={crew.maxMembers * crew.percentPerMember}
       percentPerMember={crew.percentPerMember} fresh={fresh} /></div>
     <p className={"-mt-1 text-center text-[14px] " + T.soft}>
-      <span className="text-[30px] font-black leading-9 text-[#eef6ff]">{ar(counted)}</span> محسوبين من {ar(crew.maxMembers)}
-      {taken > counted && <span className="block text-[12.5px]">و{ar(taken - counted)} مستنيين الكارنيه أو زيارة</span>}</p>
+      <span className="text-[30px] font-black leading-9 text-[#eef6ff]">{ar(counted)}</span> {tx(`محسوبين من ${ar(crew.maxMembers)}`,`counting of ${ar(crew.maxMembers)}`)}
+      {taken > counted && <span className="block text-[12.5px]">{tx(`و${ar(taken - counted)} مستنيين الكارنيه أو زيارة`,`And ${ar(taken - counted)} waiting for ID or a visit`)}</span>}</p>
     {fresh > 0 && <p className="mt-2 rounded-full bg-[#5ee6d6]/15 px-3 py-1.5 text-center text-[13.5px] font-bold text-[#a8fff3] motion-safe:animate-[crew-pop_520ms_ease-out_both]" data-testid="club-crew-fresh">
-      {fresh === 1 ? "صاحب جديد دخل من آخر مرة!" : `${ar(fresh)} صحاب جداد دخلوا من آخر مرة!`}</p>}
+      {fresh === 1 ? tx("صاحب جديد دخل من آخر مرة!","A new friend joined since your last visit!") : tx(`${ar(fresh)} صحاب جداد دخلوا من آخر مرة!`,`${ar(fresh)} new friends joined since your last visit!`)}</p>}
 
     <div className={"mt-3 rounded-2xl border p-3 " + T.line + " " + T.panel} data-testid="club-crew-next">
       <div className="flex items-center justify-between text-[13px] font-bold">
-        <span className="text-[#eef6ff]">{open ? `${ar(percent)}% دلوقتي` : "لسه ما بدأش"}</span>
-        <span className={T.accentText}>{left > 0 ? `فاضل ${ar(left)} مكان` : "الجروب كامل"}</span>
+        <span className="text-[#eef6ff]">{open ? tx(`${ar(percent)}% دلوقتي`,`${ar(percent)}% now`) : tx("لسه ما بدأش","Not started yet")}</span>
+        <span className={T.accentText}>{left > 0 ? tx(`فاضل ${ar(left)} مكان`,`${ar(left)} seats left`) : tx("الجروب كامل","Crew full")}</span>
       </div>
-      <div className="relative mt-3 h-3 rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={crew.maxMembers} aria-valuenow={counted} aria-label="الأعضاء المحسوبين">
+      <div className="relative mt-3 h-3 rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={crew.maxMembers} aria-valuenow={counted} aria-label={tx("الأعضاء المحسوبين","Counting members")}>
         <div className="h-full rounded-full bg-[linear-gradient(270deg,#5ee6d6,#8b8cff)] motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${(Math.min(counted, crew.maxMembers) / crew.maxMembers) * 100}%` }} />
         {crew.milestones.map((m) => <span key={m} className="absolute top-1/2 translate-x-1/2 -translate-y-1/2" style={{ right: `${(m / crew.maxMembers) * 100}%` }}>
           <span className={"grid h-6 w-6 place-items-center rounded-full border-2 " + (counted >= m ? "border-[#5ee6d6] bg-[#0f3a3c] text-[#a8fff3]" : "border-white/25 bg-[#0a1124] text-[#c2d0ea]")}><Gem size={12} aria-hidden="true" /></span>
@@ -286,33 +302,33 @@ export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
       <div className={"relative mt-1 h-4 text-[11px] font-bold " + T.soft}>
         {crew.milestones.map((m) => <span key={m} className="absolute translate-x-1/2" style={{ right: `${(m / crew.maxMembers) * 100}%` }}>{ar(m)}</span>)}
       </div>
-      <p className={"mt-1 text-[13.5px] leading-6 " + T.soft}>عند كل جوهرة على الخط، كل واحد محسوب في الجروب ياخد جوهرة.</p>
+      <p className={"mt-1 text-[13.5px] leading-6 " + T.soft}>{tx("عند كل جوهرة على الخط، كل واحد محسوب في الجروب ياخد جوهرة.","At each gem milestone, every counting member gets a gem.")}</p>
     </div>
 
     {left > 0 && <button type="button" onClick={() => void copyCode()} data-testid="club-crew-code-chip"
       className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#5ee6d6]/50 text-[14px] text-[#c2d0ea]">
-      <span>كود الجروب</span><b className="font-black tracking-[.3em] text-[#eef6ff] [direction:ltr]">{crew.code}</b>
-      <Copy size={15} aria-hidden="true" /><span className="text-[12.5px]">{copied === "code" ? "اتنسخ" : "انسخ"}</span></button>}
+      <span>{tx("كود الجروب","Crew code")}</span><b className="font-black tracking-[.3em] text-[#eef6ff] [direction:ltr]">{crew.code}</b>
+      <Copy size={15} aria-hidden="true" /><span className="text-[12.5px]">{copied === "code" ? tx("اتنسخ","Copied") : tx("انسخ","Copy")}</span></button>}
     {left > 0 && <button type="button" onClick={() => void share()} data-testid="club-crew-share-link"
-      className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-[14px] font-bold text-[#a8fff3]"><Share2 size={15} aria-hidden="true" />ابعت لينك الجروب</button>}
+      className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-[14px] font-bold text-[#a8fff3]"><Share2 size={15} aria-hidden="true" />{tx("ابعت لينك الجروب","Share crew link")}</button>}
 
-    <p className="mt-4 flex items-center gap-1.5 text-[14px] font-black"><Users size={15} className={T.accentIcon} aria-hidden="true" />اللي في الجروب</p>
-    <ul className="mt-2 grid grid-cols-2 gap-1.5" data-testid="club-crew-members" aria-label="أعضاء الجروب">
+    <p className="mt-4 flex items-center gap-1.5 text-[14px] font-black"><Users size={15} className={T.accentIcon} aria-hidden="true" />{tx("اللي في الجروب","Crew members")}</p>
+    <ul className="mt-2 grid grid-cols-2 gap-1.5" data-testid="club-crew-members" aria-label={tx("أعضاء الجروب","Crew members")}>
       {crew.members.map((m, i) => {
         const st = STATE_TEXT[seatState(m)];
         const lit = seatState(m) === "COUNTS";
         return <li key={i} className={"flex min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 " + (m.me ? "border border-[#b3a8ff]/60 bg-[#b3a8ff]/10" : T.panel)}>
           <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-black " + (m.me && lit ? "bg-[#b3a8ff] text-[#1c1450]" : lit ? "bg-[#5ee6d6] text-[#04221f]" : "border-2 border-dashed border-[#5ee6d6]/70 text-[#eef6ff]")}>{initial(m.name)}</span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 truncate text-[14px] font-bold text-[#eef6ff]">{m.name}{m.me ? " (إنت)" : ""}
-              {m.founder && <Crown size={13} className="shrink-0 text-[#ffe08a]" aria-label="مؤسس الجروب" />}</span>
-            <span className={"flex items-center gap-1 text-[12px] " + st.cls}><st.Icon size={11} aria-hidden="true" />{st.text}</span>
+            <span className="flex items-center gap-1 truncate text-[14px] font-bold text-[#eef6ff]">{m.name}{m.me ? tx(" (إنت)"," (You)") : ""}
+              {m.founder && <Crown size={13} className="shrink-0 text-[#ffe08a]" aria-label={tx("مؤسس الجروب","Crew founder")} />}</span>
+            <span className={"flex items-center gap-1 text-[12px] " + st.cls}><st.Icon size={11} aria-hidden="true" />{tx(st.text, ({COUNTS:"Counting ✓",IDLE:"Not counting until next visit",WAITING:"Waiting for student ID",RENEW:"Needs this year’s student ID"})[seatState(m)])}</span>
           </span>
-          {m.memberId !== null && <button type="button" disabled={busy || demo} onClick={() => onRemove(m.memberId!)} aria-label={`شيل ${m.name} من الجروب`}
+          {m.memberId !== null && <button type="button" disabled={busy || demo} onClick={() => onRemove(m.memberId!)} aria-label={tx(`شيل ${m.name} من الجروب`,`Remove ${m.name} from the crew`)}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-white/15 text-[#c2d0ea]"><UserMinus size={14} aria-hidden="true" /></button>}
         </li>;
       })}
     </ul>
-    {crew.isFounder && crew.members.some((m) => m.memberId !== null) && <p className={"mt-2 text-[12.5px] " + T.soft}>إنت مؤسس الجروب: تقدر تشيل اللي دخل وما ورّاش كارنيهه، عشان مكانه يفضى لحد تاني.</p>}
+    {crew.isFounder && crew.members.some((m) => m.memberId !== null) && <p className={"mt-2 text-[12.5px] " + T.soft}>{tx("إنت مؤسس الجروب: تقدر تشيل اللي دخل وما ورّاش كارنيهه، عشان مكانه يفضى لحد تاني.","As founder, you can remove members who joined but haven't verified their ID to free a seat.")}</p>}
   </div>;
 }

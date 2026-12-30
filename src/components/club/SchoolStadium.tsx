@@ -1,4 +1,5 @@
 "use client";
+import { useClubLanguage, type ClubLanguage, pickClubText } from "./clubLanguage";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CalendarCheck, Check, Coins, GraduationCap, School, Scissors, Search, Trophy, Users, Wallet } from "lucide-react";
 import type { ClubCrewPreview, ClubSchool, ClubSchoolSearch } from "@/lib/club/clubSchool";
@@ -9,21 +10,25 @@ import { NextStep, StoryRing, StudentDoors, THEME, cardBox, type Action, type St
 
 type Kind = StudentKind;
 type Status = "loading" | "hidden" | "ready";
-const ar = (n: number) => n.toLocaleString("ar-EG");
+const count = (lang:ClubLanguage,n:number) => n.toLocaleString(lang==="en"?"en-US":"ar-EG");
 const STORY = "/cut-club-school-story.html?embed=1";
 const SEEN = "cutclub-school-story-seen-v1";
 const CREW_STORY = "/cut-club-crew-story.html?embed=1";
 const CREW_SEEN = "cutclub-crew-story-seen-v1";
 const BOOK = "/book";
 
-const MESSAGES: Record<string, string> = {
-  SCHOOL_DISABLED: "المدرسة دي مش متاحة في CUT CLUB.",
-  SCHOOL_NAME_INVALID: "اكتب اسم المدرسة كامل.",
-  TOO_MANY_NEW_SCHOOLS: "ضفت مدارس جديدة كتير الشهر ده. اختار من القايمة.",
-  CHANGE_AT_CASHIER: "كارنيهك متأكد على مدرسة أو جروب تاني. عشان تغيّر، قول للكاشير في زيارتك الجاية.",
-  USE_CREW: "الجامعات بقت جروبات: أسس جروب أو ادخل بكود صاحبك.",
+const MESSAGES: Record<string, [string,string]> = {
+  SCHOOL_DISABLED: ["المدرسة دي مش متاحة في CUT CLUB.","This school is not available in CUT CLUB."],
+  SCHOOL_NAME_INVALID: ["اكتب اسم المدرسة كامل.","Enter the full school name."],
+  TOO_MANY_NEW_SCHOOLS: ["ضفت مدارس جديدة كتير الشهر ده. اختار من القايمة.","You've added too many new schools this month. Choose from the list."],
+  CHANGE_AT_CASHIER: ["كارنيهك متأكد على مدرسة أو جروب تاني. عشان تغيّر، قول للكاشير في زيارتك الجاية.","Your student ID is verified for another school or crew. Ask the cashier on your next visit to change it."],
+  USE_CREW: ["الجامعات بقت جروبات: أسس جروب أو ادخل بكود صاحبك.","Universities use crews: create a crew or join with a friend's code."],
 };
-const say = (code?: string) => MESSAGES[code ?? ""] ?? crewMessage(code);
+const say = (lang: ClubLanguage, code?: string) => {
+  const pair = typeof code === "string" && Object.prototype.hasOwnProperty.call(MESSAGES, code) ? MESSAGES[code] : undefined;
+  return Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string"
+    ? pickClubText(lang, pair[0], pair[1]) : crewMessage(code, lang);
+};
 
 /** The preview page plays with these samples and makes no calls. */
 const SAMPLE: ClubSchool = {
@@ -74,10 +79,12 @@ function seatLayout() {
 }
 
 export function Stadium({ active, nextAt, me }: { active: number; nextAt: number | null; me: boolean }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const seats = useMemo(() => seatLayout(), []);
   const lit = Math.min(active, seats.length);
   const goal = nextAt ? Math.min(nextAt, seats.length) : null;
-  return <svg viewBox="0 0 360 200" role="img" aria-label={`${ar(active)} طالب نشط في المدرّج`} className="mx-auto mt-2 w-full max-w-[25rem]" data-testid="club-school-stadium">
+  return <svg viewBox="0 0 360 200" role="img" aria-label={tx(`${ar(active)} طالب نشط في المدرّج`,`${ar(active)} active students in the stadium`)} className="mx-auto mt-2 w-full max-w-[25rem]" data-testid="club-school-stadium">
     <defs>
       <radialGradient id="cc-pitch" cx="50%" cy="100%" r="80%"><stop offset="0%" stopColor="#2f5a3a" /><stop offset="100%" stopColor="#163020" /></radialGradient>
       <filter id="cc-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" /></filter>
@@ -102,8 +109,10 @@ export function Stadium({ active, nextAt, me }: { active: number; nextAt: number
 
 
 function Steps({ at, kind }: { at: 1 | 2 | 3; kind: Kind }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const t = THEME[kind];
-  const items = [kind === "UNIVERSITY" ? "دخلت الجروب" : "اخترت المدرسة", "ورّي الكارنيه للكاشير", "خصمك يشتغل"];
+  const items = [kind === "UNIVERSITY" ? tx("دخلت الجروب","Joined the crew") : tx("اخترت المدرسة","Chose your school"), tx("ورّي الكارنيه للكاشير","Show your student ID to the cashier"), tx("خصمك يشتغل","Your discount activates")];
   return <ol className="mt-4 grid grid-cols-3 gap-2" data-testid="club-school-steps">
     {items.map((label, i) => {
       const n = i + 1, done = n < at, now = n === at;
@@ -117,44 +126,50 @@ function Steps({ at, kind }: { at: 1 | 2 | 3; kind: Kind }) {
 }
 
 function Perks({ kind, data }: { kind: Kind; data: ClubSchool }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const t = THEME[kind];
   const tile = "rounded-2xl p-2.5 text-center " + t.panel;
   return <ul className="mt-4 grid grid-cols-3 gap-2" data-testid="club-school-perks">
     <li className={tile}><Scissors size={18} className={"mx-auto " + t.accentIcon} aria-hidden="true" />
-      <span className="mt-1 block text-[12.5px] font-bold leading-5">{data.services.length ? data.services.map((x) => x.name).join(" أو ") : "الخدمات المختارة"}</span></li>
+      <span className="mt-1 block text-[12.5px] font-bold leading-5">{data.services.length ? data.services.map((x) => x.name).join(tx(" أو "," or ")) : tx("الخدمات المختارة","Selected services")}</span></li>
     <li className={tile}><CalendarCheck size={18} className={"mx-auto " + t.accentIcon} aria-hidden="true" />
-      <span className="mt-1 block text-[12.5px] font-bold leading-5">مرة في اليوم</span></li>
+      <span className="mt-1 block text-[12.5px] font-bold leading-5">{tx("مرة في اليوم","Once a day")}</span></li>
     <li className={tile}><Wallet size={18} className={"mx-auto " + t.accentIcon} aria-hidden="true" />
-      <span className="mt-1 block text-[12.5px] font-bold leading-5">{data.capEgp ? `لحد ${ar(data.capEgp)} ج في الزيارة` : "على الفاتورة"}</span></li>
+      <span className="mt-1 block text-[12.5px] font-bold leading-5">{data.capEgp ? tx(`لحد ${ar(data.capEgp)} ج في الزيارة`,`Up to EGP ${ar(data.capEgp)} per visit`) : tx("على الفاتورة","On the bill")}</span></li>
     <li className={"col-span-3 flex items-center justify-center gap-2 rounded-2xl p-2 text-[13px] font-bold " + t.panel + " " + t.accentText}>
-      <Coins size={15} aria-hidden="true" /> وبتكسب كوينز على اللي بتدفعه زي أي زيارة</li>
+      <Coins size={15} aria-hidden="true" />{tx("وبتكسب كوينز على اللي بتدفعه زي أي زيارة","Earn coins on what you pay, like any visit")}</li>
   </ul>;
 }
 
 function Board({ kind, board }: { kind: Kind; board: ClubSchool["board"] }) {
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const t = THEME[kind];
   if (board.length < 2) return null;
   return <div className="mt-5">
-    <p className="inline-flex items-center gap-2 text-[15px] font-black"><Trophy size={16} className={t.accentIcon} aria-hidden="true" />{kind === "UNIVERSITY" ? "ترتيب الجروبات" : "ترتيب المدارس"}</p>
+    <p className="inline-flex items-center gap-2 text-[15px] font-black"><Trophy size={16} className={t.accentIcon} aria-hidden="true" />{kind === "UNIVERSITY" ? tx("ترتيب الجروبات","Crew rankings") : tx("ترتيب المدارس","School rankings")}</p>
     <ol className="mt-2 space-y-1.5" data-testid="club-school-board">{board.map((b, i) => {
       const medal = ["bg-[#f5c451] text-[#2a1420]", "bg-[#d9dde1] text-[#1b1411]", "bg-[#cf9466] text-[#1b1411]"][i] ?? "bg-white/10";
       return <li key={b.id} className={"flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] " + (b.mine ? "border font-black " + t.step : t.panel + " " + t.soft)}>
         <span className={"grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-black " + medal}>{ar(i + 1)}</span>
-        <span className="min-w-0 flex-1 truncate">{b.name}{b.mine ? " · إنت هنا" : ""}</span>
+        <span className="min-w-0 flex-1 truncate">{b.name}{b.mine ? tx(" · إنت هنا"," · You are here") : ""}</span>
         <span className="shrink-0 tabular-nums">{ar(b.activeMembers)} · {ar(b.percent)}%</span></li>;
     })}</ol>
   </div>;
 }
 
 /** The one thing a school member should do now. */
-function schoolNextStep(data: ClubSchool, share: () => void): { title: string; body: string; action: Action; secondary?: Action } {
+function schoolNextStep(data: ClubSchool, share: () => void, lang:ClubLanguage): { title: string; body: string; action: Action; secondary?: Action } {
+  const tx=(a:string,b:string)=>pickClubText(lang,a,b);
+  const ar=(n:number)=>count(lang,n);
   const l = data.school!.level;
-  const book: Action = { label: "احجز زيارتك", href: BOOK, testId: "club-school-book" };
-  const invite: Action = { label: "ادعي زمايلك", onClick: share, testId: "club-school-share" };
-  if (data.status === "PENDING") return { title: "ورّي كارنيه المدرسة للكاشير", body: "في زيارتك الجاية. ساعتها تتحسب في المدرّج، وتاخد خصم المدرسة لو فتح.", action: book, secondary: { label: "وادعي زمايلك يزوّدوا الخصم", onClick: share } };
-  if (data.status === "EXPIRED") return { title: "ورّي كارنيه السنة دي للكاشير", body: "تأكيد السنة اللي فاتت خلص. أول ما الكاشير يشوف الجديد، ترجع تتحسب.", action: book };
-  if (!l.open) return { title: `فاضل ${ar(l.next?.membersNeeded ?? 0)} طالب ويفتح الخصم`, body: `الخصم بيفتح عند ${ar(l.next?.members ?? 5)} طلاب متأكدين. ابعت لزمايلك.`, action: invite };
-  return { title: `خصمك ${ar(l.percent)}% جاهز`, body: l.next ? `استخدمه في زيارتك الجاية. ولو زاد ${ar(l.next.membersNeeded)} طالب، يبقى ${ar(l.next.percent)}%.` : "استخدمه في زيارتك الجاية.", action: book, secondary: l.next ? { label: "ادعي زمايلك", onClick: share } : undefined };
+  const book: Action = { label: tx("احجز زيارتك","Book your visit"), href: BOOK, testId: "club-school-book" };
+  const invite: Action = { label: tx("ادعي زمايلك","Invite classmates"), onClick: share, testId: "club-school-share" };
+  if (data.status === "PENDING") return { title: tx("ورّي كارنيه المدرسة للكاشير","Show your school ID to the cashier"), body: tx("في زيارتك الجاية. ساعتها تتحسب في المدرّج، وتاخد خصم المدرسة لو فتح.","On your next visit. You'll count toward the stadium and receive the school discount if unlocked."), action: book, secondary: { label: tx("وادعي زمايلك يزوّدوا الخصم","Invite classmates to increase the discount"), onClick: share } };
+  if (data.status === "EXPIRED") return { title: tx("ورّي كارنيه السنة دي للكاشير","Show this year's student ID to the cashier"), body: tx("تأكيد السنة اللي فاتت خلص. أول ما الكاشير يشوف الجديد، ترجع تتحسب.","Last year's verification expired. Once the cashier checks your new ID, you'll count again."), action: book };
+  if (!l.open) return { title: tx(`فاضل ${ar(l.next?.membersNeeded ?? 0)} طالب ويفتح الخصم`,`${ar(l.next?.membersNeeded ?? 0)} more students to unlock the discount`), body: tx(`الخصم بيفتح عند ${ar(l.next?.members ?? 5)} طلاب متأكدين. ابعت لزمايلك.`,`The discount unlocks at ${ar(l.next?.members ?? 5)} verified students. Invite classmates.`), action: invite };
+  return { title: tx(`خصمك ${ar(l.percent)}% جاهز`,`Your ${ar(l.percent)}% discount is ready`), body: l.next ? tx(`استخدمه في زيارتك الجاية. ولو زاد ${ar(l.next.membersNeeded)} طالب، يبقى ${ar(l.next.percent)}%.`,`Use it next visit. With ${ar(l.next.membersNeeded)} more students, it becomes ${ar(l.next.percent)}%.`) : tx("استخدمه في زيارتك الجاية.","Use it on your next visit."), action: book, secondary: l.next ? { label: tx("ادعي زمايلك","Invite classmates"), onClick: share } : undefined };
 }
 
 /**
@@ -163,6 +178,8 @@ function schoolNextStep(data: ClubSchool, share: () => void): { title: string; b
  * circle of friends. Hidden while schools are off.
  */
 export default function SchoolStadium() {
+  const {lang,dir,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const { demo } = useClubFun();
   const [data, setData] = useState<ClubSchool | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -192,7 +209,7 @@ export default function SchoolStadium() {
       if (!r.ok || !body || body.ok !== true) {
         // A first load that fails (signed out, schools off, cashier down) hides the card: the rest of CUT CLUB
         // stays as it is. A later failure (a wrong code, a full crew) keeps the card and says why.
-        setStatus((cur) => { if (cur !== "loading") setError(say((body as { code?: string } | null)?.code)); return cur === "loading" ? "hidden" : cur; });
+        setStatus((cur) => { if (cur !== "loading") setError((body as { code?: string } | null)?.code ?? "UNKNOWN"); return cur === "loading" ? "hidden" : cur; });
         return;
       }
       setData(body); setStatus("ready"); setError("");
@@ -236,11 +253,11 @@ export default function SchoolStadium() {
   }, [q, path, data, demo]);
 
   if (status === "hidden") return null;
-  if (status === "loading" || !data) return <div role="status" className={cardBox("SCHOOL") + " text-sm"}>جاري التحميل…</div>;
+  if (status === "loading" || !data) return <div role="status" className={cardBox("SCHOOL") + " text-sm"}>{tx("جاري التحميل…","Loading…")}</div>;
 
   const overlay = story && (storyKind === "UNIVERSITY"
-    ? <StoryOverlay onClose={() => setStory(false)} src={CREW_STORY} title="إزاي جروب الجامعة بيشتغل في CUT CLUB" />
-    : <StoryOverlay onClose={() => setStory(false)} src={STORY} title="إزاي المدارس بتشتغل في CUT CLUB" />);
+    ? <StoryOverlay onClose={() => setStory(false)} src={CREW_STORY} title={tx("إزاي جروب الجامعة بيشتغل في CUT CLUB","How university crews work in CUT CLUB (Arabic story)")} />
+    : <StoryOverlay onClose={() => setStory(false)} src={STORY} title={tx("إزاي المدارس بتشتغل في CUT CLUB","How schools work in CUT CLUB (Arabic story)")} />);
   const call = async (method: "POST" | "DELETE", body: unknown, url: string) => {
     if (demo) return;
     setBusy(true); setError("");
@@ -250,40 +267,40 @@ export default function SchoolStadium() {
   const acceptInvite = async () => { if (!invite) return; await call("POST", { action: "join", code: invite.code }, "/api/club/crew"); clearInvite(); setInvite(null); };
   const dropInvite = () => { clearInvite(); setInvite(null); };
   const leave = async () => { if (demo) return; setBusy(true); await load({ method: "DELETE" }); setBusy(false); setPath(null); };
-  const errorLine = error && <p role="alert" className="mt-3 rounded-2xl bg-[#3a1420] p-3 text-[14px] text-[#ffd9d4]">{error}</p>;
+  const errorLine = error && <p role="alert" className="mt-3 rounded-2xl bg-[#3a1420] p-3 text-[14px] text-[#ffd9d4]">{say(lang,error)}</p>;
   const lockedElsewhere = data.status === "VERIFIED" && !!data.school && data.crew?.code !== invite?.code;
   const inviteCard = invite && <CrewInvite code={invite.code} preview={invite.preview} busy={busy} lockedElsewhere={lockedElsewhere} moving={!!data.school}
     onJoin={() => void acceptInvite()} onDismiss={dropInvite} />;
 
   // ---------- no school or crew yet ----------
   if (data.status === "NONE" || !data.school) {
-    if (invite) return <section dir="rtl" lang="ar" className={cardBox("UNIVERSITY")} data-testid="club-school-join" aria-label="دعوة لجروب جامعة">
+    if (invite) return <section dir={dir} lang={lang} className={cardBox("UNIVERSITY")} data-testid="club-school-join" aria-label={tx("دعوة لجروب جامعة","University crew invite")}>
       <StoryRing kind="UNIVERSITY" seen={seen.UNIVERSITY} onOpen={openStory} />
       {inviteCard}
       {errorLine}
-      <button type="button" onClick={dropInvite} className={"mt-2 h-10 w-full text-[13.5px] underline underline-offset-4 " + THEME.UNIVERSITY.soft}>مش في الجروب ده؟ اختار مدرستك أو جروب تاني</button>
+      <button type="button" onClick={dropInvite} className={"mt-2 h-10 w-full text-[13.5px] underline underline-offset-4 " + THEME.UNIVERSITY.soft}>{tx("مش في الجروب ده؟ اختار مدرستك أو جروب تاني","Not in this crew? Choose your school or another crew")}</button>
       {overlay}
     </section>;
 
-    if (!path) return <section dir="rtl" lang="ar" className={"mt-6 rounded-[28px] border border-white/10 bg-[#140e13] p-4 text-[#fff6ea] sm:p-5"} data-testid="club-school-join" aria-label="طالب؟">
+    if (!path) return <section dir={dir} lang={lang} className={"mt-6 rounded-[28px] border border-white/10 bg-[#140e13] p-4 text-[#fff6ea] sm:p-5"} data-testid="club-school-join" aria-label={tx("طالب؟","Student?")}>
       <div className="flex items-start gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-[#fff6ea]"><GraduationCap size={24} aria-hidden="true" /></span>
         <div className="min-w-0">
-          <h3 className="text-[19px] font-black leading-7">طالب؟ خد خصم مع زمايلك</h3>
-          <p className="mt-1 text-[14.5px] leading-6 text-[#e6d2c2]">اختار إنت فين. الخصم بيكبر كل ما زمايلك يزيدوا، وكوينزك شغالة زي ما هي.</p>
+          <h3 className="text-[19px] font-black leading-7">{tx("طالب؟ خد خصم مع زمايلك","Student? Earn a discount with classmates")}</h3>
+          <p className="mt-1 text-[14.5px] leading-6 text-[#e6d2c2]">{tx("اختار إنت فين. الخصم بيكبر كل ما زمايلك يزيدوا، وكوينزك شغالة زي ما هي.","Choose where you study. Your discount grows as classmates join, and your coins work as usual.")}</p>
         </div>
       </div>
       <StudentDoors onPick={(k) => { setPath(k); setError(""); }} />
     </section>;
 
     const back = <button type="button" onClick={() => { setPath(null); setError(""); setQ(""); }} data-testid="club-school-back"
-      className={"mb-3 inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold " + THEME[path].panel}><ArrowRight size={16} aria-hidden="true" />رجوع</button>;
+      className={"mb-3 inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold " + THEME[path].panel}><ArrowRight size={16} aria-hidden="true" />{tx("رجوع","Back")}</button>;
 
-    if (path === "UNIVERSITY") return <section dir="rtl" lang="ar" className={cardBox("UNIVERSITY")} data-testid="club-school-join" aria-label="جروب الجامعة">
+    if (path === "UNIVERSITY") return <section dir={dir} lang={lang} className={cardBox("UNIVERSITY")} data-testid="club-school-join" aria-label={tx("جروب الجامعة","University crew")}>
       {back}
       <StoryRing kind="UNIVERSITY" seen={seen.UNIVERSITY} onOpen={openStory} />
-      <h3 className="mt-4 flex items-center gap-2 text-[20px] font-black"><Users size={20} className={THEME.UNIVERSITY.accentIcon} aria-hidden="true" />جروب الجامعة</h3>
-      <CrewJoin busy={busy} error={error}
+      <h3 className="mt-4 flex items-center gap-2 text-[20px] font-black"><Users size={20} className={THEME.UNIVERSITY.accentIcon} aria-hidden="true" />{tx("جروب الجامعة","University crew")}</h3>
+      <CrewJoin busy={busy} error={error?say(lang,error):""}
         onCreate={(crewName, university) => void call("POST", { action: "create", crewName, university }, "/api/club/crew")}
         onJoin={(code) => void call("POST", { action: "join", code }, "/api/club/crew")} />
       {overlay}
@@ -291,28 +308,28 @@ export default function SchoolStadium() {
 
     const exact = found.some((f) => f.name.trim() === q.trim());
     const t = THEME.SCHOOL;
-    return <section dir="rtl" lang="ar" className={cardBox("SCHOOL")} data-testid="club-school-join" aria-label="مدرستك">
+    return <section dir={dir} lang={lang} className={cardBox("SCHOOL")} data-testid="club-school-join" aria-label={tx("مدرستك","Your school")}>
       {back}
       <StoryRing kind="SCHOOL" seen={seen.SCHOOL} onOpen={openStory} />
-      <h3 className="mt-4 flex items-center gap-2 text-[20px] font-black"><School size={20} className={t.accentIcon} aria-hidden="true" />اكتب اسم مدرستك</h3>
-      <p className={"mt-1 text-[14px] leading-6 " + t.soft}>دوّر عليها واضغط «انضم». مش لاقيها؟ ضيفها في ثانية.</p>
+      <h3 className="mt-4 flex items-center gap-2 text-[20px] font-black"><School size={20} className={t.accentIcon} aria-hidden="true" />{tx("اكتب اسم مدرستك","Enter your school name")}</h3>
+      <p className={"mt-1 text-[14px] leading-6 " + t.soft}>{tx("دوّر عليها واضغط «انضم». مش لاقيها؟ ضيفها في ثانية.","Find it and tap Join. Can't find it? Add it in seconds.")}</p>
       <label className="mt-3 flex h-14 items-center gap-2 rounded-2xl border-2 border-white/15 bg-black/30 px-3 focus-within:border-[#f5c451]">
         <Search size={18} className={t.soft} aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} placeholder="مثلًا: مدرسة النصر"
+        <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} placeholder={tx("مثلًا: مدرسة النصر","For example: El Nasr School")}
           className="h-full flex-1 bg-transparent text-[16px] text-[#fff6ea] placeholder:text-[#bfa99a] outline-none" data-testid="club-school-search" />
       </label>
       {found.length > 0 && <ul className="mt-2 space-y-2">{found.map((f) => <li key={f.id}>
         <button type="button" disabled={busy} onClick={() => void call("POST", { schoolId: f.id }, "/api/club/school")} data-testid="club-school-pick"
-          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-3 text-right hover:border-[#f5c451]/60">
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-3 text-start hover:border-[#f5c451]/60">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/8 text-[#f5c451]"><School size={17} aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-bold">{f.name}</span>
-            <span className={"block text-[12.5px] " + t.soft}>{ar(f.activeMembers)} طالب{f.open ? ` · خصم ${ar(f.percent)}%` : " · لسه بيتملى"}</span></span>
-          <span className={"rounded-full px-3 py-1.5 text-[13.5px] font-black " + t.chip}>انضم</span>
+            <span className={"block text-[12.5px] " + t.soft}>{tx(`${ar(f.activeMembers)} طالب`,`${ar(f.activeMembers)} students`)}{f.open ? tx(` · خصم ${ar(f.percent)}%`,` · ${ar(f.percent)}% discount`) : tx(" · لسه بيتملى"," · Still filling up")}</span></span>
+          <span className={"rounded-full px-3 py-1.5 text-[13.5px] font-black " + t.chip}>{tx("انضم","Join")}</span>
         </button></li>)}</ul>}
       {q.trim().length >= 3 && !exact && <button type="button" disabled={busy}
         onClick={() => void call("POST", { name: q.trim(), kind: "SCHOOL" }, "/api/club/school")} data-testid="club-school-add"
         className="mt-2 h-14 w-full rounded-2xl border-2 border-dashed border-[#f5c451]/70 text-[15.5px] font-black text-[#ffe7c4]">
-        مش لاقيها؟ ضيف «{q.trim()}»</button>}
+        {tx(`مش لاقيها؟ ضيف «${q.trim()}»`,`Can’t find it? Add “${q.trim()}”`)}</button>}
       {errorLine}
       <Steps at={1} kind="SCHOOL" />
       {overlay}
@@ -326,19 +343,19 @@ export default function SchoolStadium() {
   if (s.kind === "UNIVERSITY" && data.crew) {
     const c = data.crew;
     const t = THEME.UNIVERSITY;
-    return <section dir="rtl" lang="ar" className={cardBox("UNIVERSITY")} data-testid="club-school" aria-label={`جروب ${c.crewName}`}>
+    return <section dir={dir} lang={lang} className={cardBox("UNIVERSITY")} data-testid="club-school" aria-label={tx(`جروب ${c.crewName}`,`Crew ${c.crewName}`)}>
       <StoryRing kind="UNIVERSITY" seen={seen.UNIVERSITY} onOpen={openStory} />
       {inviteCard}
       <div className="mt-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold " + t.panel + " " + t.soft}>
-            <Users size={13} aria-hidden="true" />جروب جامعة{l.level > 0 ? ` · المستوى ${ar(l.level)}` : ""}</span>
+            <Users size={13} aria-hidden="true" />{tx("جروب جامعة","University crew")}{l.level > 0 ? tx(` · المستوى ${ar(l.level)}`,` · Level ${ar(l.level)}`) : ""}</span>
           <h3 className="mt-1.5 text-[21px] font-black leading-7">{c.crewName}</h3>
           {c.university && <p className={"flex items-center gap-1 text-[13.5px] " + t.soft}><GraduationCap size={14} aria-hidden="true" />{c.university}</p>}
         </div>
         <div data-testid="club-school-percent" className={"shrink-0 rounded-2xl px-3 py-2 text-center " + t.primary}>
-          {l.open ? <><span className="block text-[26px] font-black leading-7">{ar(l.percent)}%</span><span className="block text-[11.5px] font-bold">خصمكم</span></>
-            : <><span className="block text-[15px] font-black leading-6">لسه</span><span className="block text-[11.5px] font-bold">ما بدأش</span></>}
+          {l.open ? <><span className="block text-[26px] font-black leading-7">{ar(l.percent)}%</span><span className="block text-[11.5px] font-bold">{tx("خصمكم","Your discount")}</span></>
+            : <><span className="block text-[15px] font-black leading-6">{tx("لسه","Not yet")}</span><span className="block text-[11.5px] font-bold">{tx("ما بدأش","Started")}</span></>}
         </div>
       </div>
       <CrewBoard crew={c} percent={l.percent} open={l.open} busy={busy} demo={!!demo}
@@ -346,7 +363,7 @@ export default function SchoolStadium() {
       {data.status === "VERIFIED" && <Perks kind="UNIVERSITY" data={data} />}
       <Board kind="UNIVERSITY" board={data.board} />
       {data.status === "PENDING" && <button type="button" disabled={busy} onClick={() => void leave()} className={"mt-4 h-11 w-full text-[14px] underline underline-offset-4 " + t.soft}>
-        دخلت جروب غلط؟ اخرج منه</button>}
+        {tx("دخلت جروب غلط؟ اخرج منه","Joined the wrong crew? Leave it")}</button>}
       {errorLine}
       {overlay}
     </section>;
@@ -357,52 +374,52 @@ export default function SchoolStadium() {
   const nextAt = l.next?.members ?? null;
   const pct = l.next ? Math.min(100, Math.round((l.activeMembers / Math.max(1, l.next.members)) * 100)) : 100;
   const share = async () => {
-    const text = `انا في ${s.name} على CUT CLUB. كل ما نبقى أكتر الخصم بيكبر لينا كلنا. سجّل في CUT CLUB واختار نفس المدرسة: https://cutsaloon.com/club`;
+    const text = tx(`انا في ${s.name} على CUT CLUB. كل ما نبقى أكتر الخصم بيكبر لينا كلنا. سجّل في CUT CLUB واختار نفس المدرسة: https://cutsaloon.com/club`,`I’m at ${s.name} on CUT CLUB. The more classmates join, the bigger our discount. Sign up and choose the same school: https://cutsaloon.com/club`);
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setShared(true); }
     } catch { /* closed */ }
   };
-  const step = schoolNextStep(data, () => void share());
-  return <section dir="rtl" lang="ar" className={cardBox("SCHOOL")} data-testid="club-school" aria-label={`مدرسة ${s.name}`}>
+  const step = schoolNextStep(data, () => void share(),lang);
+  return <section dir={dir} lang={lang} className={cardBox("SCHOOL")} data-testid="club-school" aria-label={tx(`مدرسة ${s.name}`,`School ${s.name}`)}>
     <StoryRing kind="SCHOOL" seen={seen.SCHOOL} onOpen={openStory} />
     {inviteCard}
     <div className="mt-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
         <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold " + t.panel + " " + t.soft}>
-          <School size={13} aria-hidden="true" />مدرسة{l.level > 0 ? ` · المستوى ${ar(l.level)}` : ""}</span>
+          <School size={13} aria-hidden="true" />{tx("مدرسة","School")}{l.level > 0 ? tx(` · المستوى ${ar(l.level)}`,` · Level ${ar(l.level)}`) : ""}</span>
         <h3 className="mt-1.5 text-[20px] font-black leading-7">{s.name}</h3>
       </div>
       <div data-testid="club-school-percent" className={"shrink-0 rounded-2xl px-3 py-2 text-center " + t.primary}>
-        {l.open ? <><span className="block text-[26px] font-black leading-7">{ar(l.percent)}%</span><span className="block text-[11.5px] font-bold">خصمكم</span></>
-          : <><span className="block text-[15px] font-black leading-6">لسه</span><span className="block text-[11.5px] font-bold">ما فتحش</span></>}
+        {l.open ? <><span className="block text-[26px] font-black leading-7">{ar(l.percent)}%</span><span className="block text-[11.5px] font-bold">{tx("خصمكم","Your discount")}</span></>
+          : <><span className="block text-[15px] font-black leading-6">{tx("لسه","Not yet")}</span><span className="block text-[11.5px] font-bold">{tx("ما فتحش","Unlocked")}</span></>}
       </div>
     </div>
 
     <NextStep kind="SCHOOL" title={step.title} body={step.body} action={step.action} secondary={step.secondary} />
-    {shared && <p className="mt-2 text-center text-[13.5px] font-bold text-[#ffe7c4]">اتنسخ، ابعته لزمايلك</p>}
+    {shared && <p className="mt-2 text-center text-[13.5px] font-bold text-[#ffe7c4]">{tx("اتنسخ، ابعته لزمايلك","Copied! Send it to your classmates")}</p>}
 
     <Stadium active={l.activeMembers} nextAt={nextAt} me={data.status === "VERIFIED"} />
-    <p className={"-mt-1 text-center text-[14px] " + t.soft}><span className="text-[30px] font-black leading-9 text-[#fff6ea]">{ar(l.activeMembers)}</span> طالب نشط في المدرّج</p>
+    <p className={"-mt-1 text-center text-[14px] " + t.soft}><span className="text-[30px] font-black leading-9 text-[#fff6ea]">{ar(l.activeMembers)}</span> {tx("طالب نشط في المدرّج","active students in the stadium")}</p>
 
     {l.next && <div className={"mt-3 rounded-2xl border p-3 " + t.line + " " + t.panel}>
       <div className="flex items-center justify-between text-[13px] font-bold">
-        <span>{l.open ? `${ar(l.percent)}% دلوقتي` : "لسه ما فتحش"}</span>
-        <span className={t.accentText}>{ar(l.next.percent)}% عند {ar(l.next.members)} طالب</span>
+        <span>{l.open ? tx(`${ar(l.percent)}% دلوقتي`,`${ar(l.percent)}% now`) : tx("لسه ما فتحش","Not unlocked yet")}</span>
+        <span className={t.accentText}>{tx(`${ar(l.next.percent)}% عند ${ar(l.next.members)} طالب`,`${ar(l.next.percent)}% at ${ar(l.next.members)} students`)}</span>
       </div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={l.next.members} aria-valuenow={l.activeMembers}>
         <div className="h-full rounded-full bg-[linear-gradient(90deg,#f5c451,#ffe08a)]" style={{ width: pct + "%" }} />
       </div>
       <p data-testid="club-school-next" className={"mt-2 text-[14px] leading-6 " + t.accentText}>
-        {l.open ? `فاضل ${ar(l.next.membersNeeded)} طالب ومدرستك توصل ${ar(l.next.percent)}%، وكل واحد نشط ياخد جوهرة.`
-          : `فاضل ${ar(l.next.membersNeeded)} طالب ويفتح خصم ${ar(l.next.percent)}% لمدرستك.`}</p>
+        {l.open ? tx(`فاضل ${ar(l.next.membersNeeded)} طالب ومدرستك توصل ${ar(l.next.percent)}%، وكل واحد نشط ياخد جوهرة.`,`${ar(l.next.membersNeeded)} more students to reach ${ar(l.next.percent)}%, and each active student earns a gem.`)
+          : tx(`فاضل ${ar(l.next.membersNeeded)} طالب ويفتح خصم ${ar(l.next.percent)}% لمدرستك.`,`${ar(l.next.membersNeeded)} more students to unlock your school’s ${ar(l.next.percent)}% discount.`)}</p>
     </div>}
 
     {data.status === "PENDING" && <div data-testid="club-school-pending"><Steps at={2} kind="SCHOOL" /></div>}
     {data.status === "VERIFIED" && <Perks kind="SCHOOL" data={data} />}
 
     {data.seats.length > 0 && <div className="mt-4">
-      <p className={"text-[13px] font-bold " + t.soft}>في المدرّج</p>
+      <p className={"text-[13px] font-bold " + t.soft}>{tx("في المدرّج","In the stadium")}</p>
       <ul className="mt-1.5 flex flex-wrap gap-1.5">{data.seats.slice(0, 12).map((n, i) =>
         <li key={i} className="rounded-full border border-[#f5c451]/30 bg-[#f5c451]/8 px-2.5 py-0.5 text-[13px]">{n}</li>)}
         {data.seats.length > 12 && <li className={"rounded-full bg-white/8 px-2.5 py-0.5 text-[13px] " + t.soft}>+{ar(data.seats.length - 12)}</li>}</ul>
@@ -410,7 +427,7 @@ export default function SchoolStadium() {
 
     <Board kind="SCHOOL" board={data.board} />
     {data.status === "PENDING" && <button type="button" disabled={busy} onClick={() => void leave()} className={"mt-4 h-11 w-full text-[14px] underline underline-offset-4 " + t.soft}>
-      اخترت غلط؟ غيّر المدرسة</button>}
+      {tx("اخترت غلط؟ غيّر المدرسة","Chose the wrong school? Change it")}</button>}
     {errorLine}
     {overlay}
   </section>;

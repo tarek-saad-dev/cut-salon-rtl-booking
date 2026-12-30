@@ -1,4 +1,5 @@
 "use client";
+import {useClubLanguage} from "./clubLanguage";
 import type { ReactNode } from "react";
 import { ArrowLeft, GraduationCap, School, Users } from "lucide-react";
 
@@ -39,10 +40,11 @@ export type Action = { label: string; href?: string; onClick?: () => void; testI
 export function NextStep({ kind, title, body, action, secondary }: {
   kind: StudentKind; title: string; body?: ReactNode; action: Action; secondary?: Action;
 }) {
+  const {t:tx}=useClubLanguage();
   const t = THEME[kind];
   const btn = "mt-3 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[17px] font-black active:translate-y-[4px] " + t.primary;
   return <div className={"mt-4 rounded-3xl border-2 p-4 " + t.step} data-testid="club-student-next">
-    <p className={"text-[12.5px] font-black tracking-wide " + t.accentText}>الخطوة الجاية</p>
+    <p className={"text-[12.5px] font-black tracking-wide " + t.accentText}>{tx("الخطوة الجاية","Next step")}</p>
     <h4 className="mt-1 text-[19px] font-black leading-7">{title}</h4>
     {body && <p className={"mt-1 text-[14.5px] leading-6 " + t.soft}>{body}</p>}
     {action.href
@@ -56,6 +58,7 @@ export function NextStep({ kind, title, body, action, secondary }: {
 
 /** The story ring above each card, in that card's colors. */
 export function StoryRing({ kind, seen, onOpen }: { kind: StudentKind; seen: boolean; onOpen: () => void }) {
+  const {t:tx}=useClubLanguage();
   const t = THEME[kind];
   const crew = kind === "UNIVERSITY";
   return <button type="button" onClick={onOpen} data-testid="club-school-story"
@@ -67,14 +70,15 @@ export function StoryRing({ kind, seen, onOpen }: { kind: StudentKind; seen: boo
       </span>
     </span>
     <span className="min-w-0 flex-1">
-      <span className="block text-[15px] font-black">{crew ? "إزاي جروب الجامعة بيشتغل؟" : "إزاي المدارس بتشتغل؟"}</span>
-      <span className={"mt-0.5 block text-[13px] leading-5 " + t.soft}>{crew ? "5 ستوريز: من اللينك لحد الـ20%" : "8 ستوريز قصيرة: من الكارنيه لحد الخصم"}</span>
+      <span className="block text-[15px] font-black">{crew ? tx("إزاي جروب الجامعة بيشتغل؟","How do university crews work?") : tx("إزاي المدارس بتشتغل؟","How do schools work?")}</span>
+      <span className={"mt-0.5 block text-[13px] leading-5 " + t.soft}>{crew ? tx("5 ستوريز: من اللينك لحد الـ20%","5 Arabic stories: from invite to 20%") : tx("8 ستوريز قصيرة: من الكارنيه لحد الخصم","8 short Arabic stories: from student ID to discount")}</span>
     </span>
   </button>;
 }
 
 /** First screen for a student with no school or crew: two doors, each in its own colors. */
 export function StudentDoors({ onPick }: { onPick: (k: StudentKind) => void }) {
+  const {t:tx}=useClubLanguage();
   const door = (k: StudentKind, title: string, line: string, big: string, Icon: typeof School) => {
     const t = THEME[k];
     return <button type="button" onClick={() => onPick(k)} data-testid={"club-school-door-" + k.toLowerCase()}
@@ -88,7 +92,7 @@ export function StudentDoors({ onPick }: { onPick: (k: StudentKind) => void }) {
     </button>;
   };
   return <div className="mt-4 space-y-3">
-    {door("SCHOOL", "أنا في مدرسة", "المدرسة كلها بتاخد خصم، وبيكبر مع كل زميل", "لحد 40%", School)}
-    {door("UNIVERSITY", "أنا في جامعة", "أسس جروب صحاب، وكل صاحب يزوّد 1%", "لحد 20%", Users)}
+    {door("SCHOOL", tx("أنا في مدرسة","I'm at school"), tx("المدرسة كلها بتاخد خصم، وبيكبر مع كل زميل","The whole school gets a discount that grows with each classmate"), tx("لحد 40%","Up to 40%"), School)}
+    {door("UNIVERSITY", tx("أنا في جامعة","I'm at university"), tx("أسس جروب صحاب، وكل صاحب يزوّد 1%","Create a crew: every friend adds 1%"), tx("لحد 20%","Up to 20%"), Users)}
   </div>;
 }
