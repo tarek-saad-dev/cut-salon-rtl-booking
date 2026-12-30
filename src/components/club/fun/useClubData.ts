@@ -44,7 +44,7 @@ export function useCatalog() {
   return { catalog, setCatalog, status, setStatus, refresh, demo: !!demo };
 }
 
-export type Bought = Readonly<{ nameAr: string; coinsCharged: number; gemsCharged: number; balanceAfter: number; voucherCode: string; expiresAfterDays: number | null }>;
+export type Bought = Readonly<{ nameAr: string; nameEn?: string | null; coinsCharged: number; gemsCharged: number; balanceAfter: number; voucherCode: string; expiresAfterDays: number | null }>;
 export type WriteResult<T> = { ok: true; value: T } | { ok: false; reason: "sign-in" | "refused" | "failed" };
 
 async function postPurchase(body: Record<string, unknown>) {
@@ -60,7 +60,7 @@ async function postPurchase(body: Record<string, unknown>) {
 export async function buyReward(item: Reward, key: string, catalog: Catalog, demo: boolean): Promise<WriteResult<Bought>> {
   const gems = gemsOf(item);
   if (demo) {
-    return { ok: true, value: { nameAr: item.nameAr, coinsCharged: item.priceCoins, gemsCharged: gems,
+    return { ok: true, value: { nameAr: item.nameAr, nameEn:item.nameEn, coinsCharged: item.priceCoins, gemsCharged: gems,
       balanceAfter: Math.max(0, (catalog.balance ?? 0) - item.priceCoins), voucherCode: "CUT-PREVIEW-" + key.slice(0, 8).toUpperCase(),
       expiresAfterDays: item.expiresAfterDays } };
   }
@@ -69,7 +69,7 @@ export async function buyReward(item: Reward, key: string, catalog: Catalog, dem
       ? { itemId: item.id, expectedCoins: item.priceCoins, expectedGems: gems, idempotencyKey: key }
       : { itemId: item.id, expectedCoins: item.priceCoins, idempotencyKey: key });
     if (r.ok && data?.ok && typeof data.balanceAfter === "number" && typeof data.coinsCharged === "number" && typeof data.voucherCode === "string") {
-      return { ok: true, value: { nameAr: item.nameAr, coinsCharged: data.coinsCharged, gemsCharged: typeof data.gemsCharged === "number" ? data.gemsCharged : 0,
+      return { ok: true, value: { nameAr: item.nameAr, nameEn:item.nameEn, coinsCharged: data.coinsCharged, gemsCharged: typeof data.gemsCharged === "number" ? data.gemsCharged : 0,
         balanceAfter: data.balanceAfter, voucherCode: data.voucherCode, expiresAfterDays: item.expiresAfterDays } };
     }
     if (r.status === 401 || r.status === 403) return { ok: false, reason: "sign-in" };
@@ -82,14 +82,14 @@ export async function buyReward(item: Reward, key: string, catalog: Catalog, dem
 export async function openBox(box: MysteryBox, key: string, balance: number | null, demo: boolean): Promise<WriteResult<BoxResult>> {
   if (demo) {
     const p = box.prizes[demoDraw(box.prizes)];
-    return { ok: true, value: { boxNameAr: box.nameAr, prizeNameAr: p.nameAr, kind: p.kind, discountPercent: p.discountPercent,
+    return { ok: true, value: { boxNameAr: box.nameAr, boxNameEn:box.nameEn, prizeNameAr: p.nameAr, kind: p.kind, discountPercent: p.discountPercent,
       coinsCharged: box.priceCoins, balanceAfter: Math.max(0, (balance ?? 0) - box.priceCoins), voucherCode: "CUT-PREVIEW-" + key.slice(0, 8).toUpperCase() } };
   }
   try {
     const { r, data } = await postPurchase({ itemId: box.id, expectedCoins: box.priceCoins, idempotencyKey: key });
     const prize = data?.prize as { nameAr: string; kind: "FREE_SERVICE" | "DISCOUNT_PERCENT"; discountPercent: number | null } | undefined;
     if (r.ok && data?.ok && prize && typeof data.coinsCharged === "number" && typeof data.balanceAfter === "number" && typeof data.voucherCode === "string") {
-      return { ok: true, value: { boxNameAr: box.nameAr, prizeNameAr: prize.nameAr, kind: prize.kind, discountPercent: prize.discountPercent,
+      return { ok: true, value: { boxNameAr: box.nameAr, boxNameEn:box.nameEn, prizeNameAr: prize.nameAr, kind: prize.kind, discountPercent: prize.discountPercent,
         coinsCharged: data.coinsCharged, balanceAfter: data.balanceAfter, voucherCode: data.voucherCode } };
     }
     if (r.status === 401 || r.status === 403) return { ok: false, reason: "sign-in" };

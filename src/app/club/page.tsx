@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ClubLocalizedTitle from "@/components/club/ClubLocalizedTitle";
 import CutClubMemberGateway from "@/components/club/CutClubMemberGateway";
 
 /**
@@ -16,5 +17,5 @@ export const metadata: Metadata = {
 };
 
 export default function ClubMemberPage() {
-  return <CutClubMemberGateway />;
+  return <><ClubLocalizedTitle /><CutClubMemberGateway /></>;
 }

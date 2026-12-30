@@ -64,3 +64,13 @@ export function localizedClubLabel(lang: ClubLanguage,value: string) {
   if(expiry) return `Valid for ${expiry[1]} days`;
   return value;
 }
+
+/** These are fixed membership tiers, not a translation of arbitrary customer or admin copy. */
+export function localizedClubTierName(lang: ClubLanguage, code: string, sourceName: string) {
+  switch(code) {
+    case 'GUEST': return pickClubText(lang,'ضيف','Guest');
+    case 'SILVER': return pickClubText(lang,'فضي','Silver');
+    case 'GOLD': return pickClubText(lang,'ذهبي','Gold');
+    default: return sourceName;
+  }
+}

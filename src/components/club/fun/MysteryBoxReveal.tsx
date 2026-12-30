@@ -1,5 +1,5 @@
 "use client";
-import { useClubLanguage, localizedClubLabel } from "../clubLanguage";
+import { useClubLanguage, localizedClubLabel, localizedRewardName } from "../clubLanguage";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -104,7 +104,7 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
             style={{ borderColor: rarity.color, boxShadow: `0 8px 0 ${rarity.shade}` }}>
             <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-[#1b0f14]" style={{ background: rarity.color }}
               data-testid="club-box-rarity" data-rarity={rarity.key}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{lang === "en" ? ({legendary:"Legendary!",rare:"Rare",common:"Nice"}[rarity.key]) : rarity.label}</span>
-            <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">{t("يا سلام! طلعلك من","Great! You won from")} {localizedClubLabel(lang,result.boxNameAr)}</p>
+            <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">{t("يا سلام! طلعلك من","Great! You won from")} {localizedRewardName(lang,{nameAr:result.boxNameAr,nameEn:result.boxNameEn})}</p>
             <motion.div className="mt-3" initial={reduced ? false : { scale: 0.3, rotate: -12 }} animate={{ scale: [0.3, 1.15, 1], rotate: 0 }}
               transition={{ duration: 0.6, delay: 0.45, ease: "easeOut" }}><Percent3D prize={{ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }} size={68} /></motion.div>
             <p className="mt-2 text-xl font-black leading-[1.5] text-white" data-testid="club-box-prize" aria-label={localizedClubLabel(lang,result.prizeNameAr)}>

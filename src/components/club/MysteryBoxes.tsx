@@ -22,7 +22,7 @@ export function BoxResultBanner({result}:{result:BoxResult}){
   const prizeEffect=(p:{kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null})=>formatPrize(p,lang);
   return <div role="status" className="rounded-2xl border border-[#f0ca9a]/40 bg-gradient-to-br from-[#5e1e2b] to-[#24141d] p-6 text-center motion-safe:animate-[pulse_1s_ease-out_1]" data-testid="mystery-box-result">
     <Sparkles className="mx-auto text-[#f1d0a6]" size={34}/>
-    <p className="mt-3 text-sm text-[#e7cfb9]">{t("طلعلك من","You won from")} {localizedClubLabel(lang,result.boxNameAr)}</p>
+    <p className="mt-3 text-sm text-[#e7cfb9]">{t("طلعلك من","You won from")} {localizedRewardName(lang,{nameAr:result.boxNameAr,nameEn:result.boxNameEn})}</p>
     <p className="mt-1 text-2xl font-black text-white">{localizedClubLabel(lang,result.prizeNameAr)}</p>
     <p className="mt-2 text-sm text-[#ead1b7]">{prizeEffect(result)}{t(". القسيمة في محفظتك، وفي زيارتك الجاية قول للكاشير وهو يطبّقها.",". Your voucher is in your wallet. Show it to the cashier next visit.")}</p>
     <p className="mt-2 text-xs text-[#c9b5a4]">{t(`دفعت ${coins(result.coinsCharged)} CC، ورصيدك دلوقتي ${coins(result.balanceAfter)} CC.`,`Paid ${result.coinsCharged} CC, balance now ${result.balanceAfter} CC.`)}</p>
@@ -51,7 +51,7 @@ export default function MysteryBoxes({boxes,balance,purchaseEnabled,onResult,onE
         prize?:{nameAr:string;kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null}}|null;
       if(r.ok&&data?.ok&&data.prize&&typeof data.coinsCharged==="number"&&typeof data.balanceAfter==="number"&&typeof data.voucherCode==="string"){
         setConfirming(null);
-        onResult({boxNameAr:box.nameAr,prizeNameAr:data.prize.nameAr,kind:data.prize.kind,discountPercent:data.prize.discountPercent,
+        onResult({boxNameAr:box.nameAr,boxNameEn:box.nameEn,prizeNameAr:data.prize.nameAr,kind:data.prize.kind,discountPercent:data.prize.discountPercent,
           coinsCharged:data.coinsCharged,balanceAfter:data.balanceAfter,voucherCode:data.voucherCode});return;
       }
       if(r.status===401||r.status===403){setConfirming(null);onSignIn();return;}
