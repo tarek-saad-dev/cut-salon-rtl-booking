@@ -8,6 +8,8 @@ on:
       - public/cut-club-crew-story.html
       - src/components/club/UniversityCrew.tsx
       - src/components/club/studentTheme.tsx
+      - src/components/club/students/**
+      - src/components/club/fun/FunShell.tsx
       - e2e/school-shots.spec.ts
       - playwright.school.config.ts
       - .github/workflows/school-shots.yml

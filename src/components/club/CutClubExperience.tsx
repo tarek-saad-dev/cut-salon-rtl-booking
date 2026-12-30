@@ -14,7 +14,8 @@ import MovementHistory from "./MovementHistory";
 import RewardsMarketplace from "./RewardsMarketplace";
 import ReferralCodePanel from "./ReferralCodePanel";
 import ReferralTreePanel from "./ReferralTreePanel";
-import SchoolStadium from "./SchoolStadium";
+import StudentTile from "./students/StudentTile";
+import StudentArena from "./students/StudentArena";
 import type { ReactNode } from "react";
 import { ClubFunProvider, type ClubDemo } from "./fun/ClubFunContext";
 import FunShell from "./fun/FunShell";
@@ -26,7 +27,7 @@ import {
   Trophy, UserRound, Users, Wallet,
 } from "lucide-react";
 
-export type ClubArea = "home" | "wallet" | "rewards" | "memberships" | "challenges" | "referrals" | "profile" | "passes";
+export type ClubArea = "home" | "wallet" | "rewards" | "memberships" | "challenges" | "referrals" | "profile" | "passes" | "school" | "crew";
 type Area = ClubArea;
 type Voucher = Readonly<{
   id: string;
@@ -332,7 +333,7 @@ function ReferralsScreen() {
       <CardTitle icon={Users}>{t("دعواتك وإحالاتك", "Your invites and referrals")}</CardTitle>
       <ReferralCodePanel />
       <ReferralTreePanel />
-      <SchoolStadium />
+      <StudentTile />
       <a href="/book" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#e4c1a6] underline underline-offset-4">{t("احجز زيارتك القادمة", "Book your next visit")} <ArrowUpRight className="h-4 w-4" /></a>
     </div>
   </>;
@@ -404,6 +405,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
   else if (area === "memberships") content = <MembershipsScreen member={member} />;
   else if (area === "challenges") content = <ChallengesScreen />;
   else if (area === "referrals") content = <ReferralsScreen />;
+  else if (area === "school" || area === "crew") content = <StudentArena kind={area === "crew" ? "UNIVERSITY" : "SCHOOL"} />;
   else content = <ProfileScreen member={member} />;
 
   return <div dir={dir} lang={lang} data-testid="cut-club-experience" data-fun-ui="off"

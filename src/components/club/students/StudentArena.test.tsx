@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import SchoolStadium from "./SchoolStadium";
+import StudentArena from "./StudentArena";
+import StudentTile from "./StudentTile";
 import { clubSchoolResponse } from "@/lib/club/clubSchool";
 
 const verified = {
@@ -13,22 +14,25 @@ const verified = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("SchoolStadium", () => {
+describe("School page", () => {
   it("accepts the casher answer", () => {
     expect(clubSchoolResponse.safeParse(verified).success).toBe(true);
   });
   it("shows the level, the next step and the board", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(verified), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="SCHOOL" />);
     expect(await screen.findByTestId("club-school-percent")).toHaveTextContent("١٠");
     expect(screen.getByTestId("club-school-next")).toHaveTextContent("١٥");
     expect(screen.getByTestId("club-school-board")).toHaveTextContent("الرمل");
     expect(screen.getByTestId("club-school-stadium")).toBeInTheDocument();
   });
-  it("hides itself while schools are switched off", async () => {
+  it("says schools are off and leads back while schools are switched off", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: false, code: "SCHOOLS_DISABLED" }), { status: 404 })));
-    const { container } = render(<SchoolStadium />);
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    const go = vi.fn();
+    render(<StudentArena kind="SCHOOL" go={go} />);
+    expect(await screen.findByTestId("club-student-off")).toHaveTextContent("المدارس مش متاحة دلوقتي");
+    fireEvent.click(screen.getByTestId("club-student-back"));
+    expect(go).toHaveBeenCalledWith("home");
   });
   it("lets a student name a new school", async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
@@ -38,8 +42,7 @@ describe("SchoolStadium", () => {
       if (init?.method === "POST") return new Response(JSON.stringify({ ...verified, status: "PENDING" }), { status: 200 });
       return new Response(JSON.stringify({ ok: true, status: "NONE", school: null, expiresOn: null, seats: [], board: [], services: [], capEgp: null }), { status: 200 });
     }));
-    render(<SchoolStadium />);
-    fireEvent.click(await screen.findByTestId("club-school-door-school"));
+    render(<StudentArena kind="SCHOOL" />);
     fireEvent.change(await screen.findByTestId("club-school-search"), { target: { value: "مدرسة النصر" } });
     fireEvent.click(await screen.findByTestId("club-school-add"));
     expect(await screen.findByTestId("club-school-pending")).toBeInTheDocument();
@@ -48,17 +51,17 @@ describe("SchoolStadium", () => {
   });
 });
 
-describe("SchoolStadium stories", () => {
+describe("School stories", () => {
   it("opens the school stories over the page from the ring beside the card", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(verified), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="SCHOOL" />);
     fireEvent.click(await screen.findByTestId("club-school-story"));
     const frame = (await screen.findByTestId("cut-club-story-overlay")).querySelector("iframe");
     expect(frame?.getAttribute("src")).toBe("/cut-club-school-story.html?embed=1");
   });
   it("shows the three steps while the card waits for the cashier", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...verified, status: "PENDING" }), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="SCHOOL" />);
     expect(await screen.findByTestId("club-school-steps")).toHaveTextContent("ورّي الكارنيه للكاشير");
   });
 });
@@ -82,9 +85,9 @@ describe("University crews", () => {
   });
   it("shows the crew circle, the free seats and the invite code", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(crewAnswer), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="UNIVERSITY" />);
     expect(await screen.findByTestId("club-crew-circle")).toBeInTheDocument();
-    expect(screen.getByTestId("club-crew-next")).toHaveTextContent("فاضل ١٤ مكان");
+    expect(screen.getByTestId("club-school-next")).toHaveTextContent("فاضل ٥ وتوصلوا ١٠%");
     expect(screen.getByTestId("club-crew-code-chip")).toHaveTextContent("TK7H2Q");
     expect(screen.getByTestId("club-crew-members")).toHaveTextContent("مستني الكارنيه");
     expect(screen.queryByTestId("club-school-stadium")).toBeNull();
@@ -92,7 +95,7 @@ describe("University crews", () => {
   it("lets the founder free a seat that waits for the card", async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => { calls.push({ url, init }); return new Response(JSON.stringify(crewAnswer), { status: 200 }); }));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="UNIVERSITY" />);
     fireEvent.click(await screen.findByLabelText("شيل حسن من الجروب"));
     await waitFor(() => expect(calls.some((c) => c.url === "/api/club/crew" && c.init?.method === "DELETE")).toBe(true));
     expect(JSON.parse(String(calls.find((c) => c.init?.method === "DELETE")?.init?.body))).toEqual({ memberId: 31 });
@@ -104,9 +107,8 @@ describe("University crews", () => {
       if (init?.method === "POST") return new Response(JSON.stringify({ ...crewAnswer, status: "PENDING" }), { status: 200 });
       return new Response(JSON.stringify({ ok: true, status: "NONE", school: null, expiresOn: null, seats: [], board: [], services: [], capEgp: null }), { status: 200 });
     }));
-    render(<SchoolStadium />);
-    fireEvent.click(await screen.findByTestId("club-school-door-university"));
-    fireEvent.click(screen.getByTestId("club-crew-mode-create"));
+    render(<StudentArena kind="UNIVERSITY" />);
+    fireEvent.click(await screen.findByTestId("club-crew-mode-create"));
     fireEvent.change(screen.getByTestId("club-crew-name"), { target: { value: "شلة هندسة" } });
     fireEvent.change(screen.getByTestId("club-crew-university"), { target: { value: "جامعة طنطا" } });
     fireEvent.click(screen.getByTestId("club-crew-create"));
@@ -120,7 +122,7 @@ describe("University crews", () => {
 describe("Student next step", () => {
   it("tells a waiting school member to show the card, with a booking link", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...verified, status: "PENDING" }), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="SCHOOL" />);
     expect(await screen.findByTestId("club-student-next")).toHaveTextContent("ورّي كارنيه المدرسة للكاشير");
     expect(screen.getByTestId("club-school-book")).toHaveAttribute("href", "/book");
   });
@@ -128,7 +130,7 @@ describe("Student next step", () => {
     const solo = { ...crewAnswer, status: "PENDING", school: { ...crewAnswer.school, level: { ...crewAnswer.school.level, open: false, percent: 0, activeMembers: 0 } },
       crew: { ...crewAnswer.crew, seatsTaken: 1, members: [{ memberId: null, name: "عمر", checked: false, state: "WAITING", founder: true, me: true }] } };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(solo), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="UNIVERSITY" />);
     expect(await screen.findByTestId("club-student-next")).toHaveTextContent("ابعت اللينك لصاحب واحد على الأقل");
     expect(screen.getByTestId("club-crew-share")).toBeInTheDocument();
   });
@@ -137,7 +139,7 @@ describe("Student next step", () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => url.startsWith("/api/club/crew?")
       ? new Response(JSON.stringify({ ok: true, crew: { crewName: "تجارة", university: "طنطا", founder: "علي", seatsTaken: 3, maxMembers: 20, percent: 3, maxPercent: 20, full: false } }), { status: 200 })
       : new Response(JSON.stringify(crewAnswer), { status: 200 })));
-    render(<SchoolStadium />);
+    render(<StudentArena kind="UNIVERSITY" />);
     expect(await screen.findByTestId("club-crew-invite-locked")).toBeInTheDocument();
     expect(screen.queryByTestId("club-crew-accept")).toBeNull();
     window.localStorage.clear();
@@ -146,11 +148,61 @@ describe("Student next step", () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => init?.method === "POST"
       ? new Response(JSON.stringify({ ok: false, code: "CREW_NOT_FOUND" }), { status: 404 })
       : new Response(JSON.stringify({ ok: true, status: "NONE", school: null, expiresOn: null, seats: [], board: [], services: [], capEgp: null }), { status: 200 })));
-    render(<SchoolStadium />);
-    fireEvent.click(await screen.findByTestId("club-school-door-university"));
-    fireEvent.click(screen.getByTestId("club-crew-mode-code"));
+    render(<StudentArena kind="UNIVERSITY" />);
+    fireEvent.click(await screen.findByTestId("club-crew-mode-code"));
     fireEvent.change(screen.getByTestId("club-crew-code"), { target: { value: "abc234" } });
     fireEvent.click(screen.getByTestId("club-crew-enter"));
     expect(await screen.findByRole("alert")).toHaveTextContent("مفيش جروب بالكود ده");
+  });
+});
+
+describe("Game pages", () => {
+  it("lights one mission at a time in the quest log", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...verified, status: "PENDING" }), { status: 200 })));
+    render(<StudentArena kind="SCHOOL" />);
+    const log = await screen.findByTestId("club-student-quests");
+    expect(log.querySelectorAll("[data-state=now]")).toHaveLength(1);
+    expect(log.querySelector("[data-state=now]")).toHaveTextContent("ورّي كارنيه المدرسة للكاشير");
+    expect(screen.getByTestId("club-student-road")).toBeInTheDocument();
+  });
+  it("sends a crew member who opens the school page to their crew", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(crewAnswer), { status: 200 })));
+    const go = vi.fn();
+    render(<StudentArena kind="SCHOOL" go={go} />);
+    fireEvent.click(await screen.findByTestId("club-student-go-mine"));
+    expect(go).toHaveBeenCalledWith("crew");
+  });
+  it("celebrates once when the discount went up since the last visit", async () => {
+    window.localStorage.setItem("cutclub-student-last-v1-SCHOOL-3", "5");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(verified), { status: 200 })));
+    render(<StudentArena kind="SCHOOL" />);
+    expect(await screen.findByTestId("club-student-levelup")).toHaveTextContent("١٠%");
+    expect(window.localStorage.getItem("cutclub-student-last-v1-SCHOOL-3")).toBe("10");
+    window.localStorage.clear();
+  });
+});
+
+describe("Student tile on the home", () => {
+  it("shows both doors to a student with nothing yet", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, status: "NONE", school: null, expiresOn: null, seats: [], board: [], services: [], capEgp: null }), { status: 200 })));
+    const go = vi.fn();
+    render(<StudentTile go={go} />);
+    fireEvent.click(await screen.findByTestId("club-student-tile-crew"));
+    expect(go).toHaveBeenCalledWith("crew");
+  });
+  it("shows the school, its discount and opens the school page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(verified), { status: 200 })));
+    const go = vi.fn();
+    render(<StudentTile go={go} />);
+    const tile = await screen.findByTestId("club-student-tile");
+    expect(tile).toHaveTextContent("مدرسة النصر");
+    expect(tile).toHaveTextContent("١٠%");
+    fireEvent.click(tile);
+    expect(go).toHaveBeenCalledWith("school");
+  });
+  it("stays hidden while schools are off", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: false }), { status: 404 })));
+    const { container } = render(<StudentTile />);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });

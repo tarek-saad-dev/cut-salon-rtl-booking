@@ -16,7 +16,7 @@ export const CREW_INVITE_KEY = "cutclub-crew-invite";
 const SEEN_PREFIX = "cutclub-crew-seen-";
 
 /** Invite link for a crew code. */
-export const crewLink = (code: string) => `https://cutsaloon.com/club?crew=${code}`;
+export const crewLink = (code: string) => `https://cutsaloon.com/club/crew?crew=${code}`;
 
 /** The code a member opened from a friend's link (kept 7 days, so it survives signing in). */
 export function readInvite(): string | null {
@@ -205,6 +205,15 @@ const STATE_TEXT: Record<SeatState, { text: string; cls: string; Icon: typeof Ch
   RENEW: { text: "محتاج كارنيه السنة دي", cls: "text-[#ffcfb5]", Icon: RefreshCw },
 };
 
+/** Opens the phone's share sheet with the crew link, or copies it. True when it was copied. */
+export async function shareCrew(crew: Crew): Promise<boolean> {
+  const text = `انضم لجروبي «${crew.crewName}» على CUT CLUB. كل واحد فينا بيزوّد خصم الجروب 1% لحد ${ar(crew.maxMembers * crew.percentPerMember)}%: ${crewLink(crew.code)}`;
+  try {
+    if (navigator.share) { await navigator.share({ text }); return false; }
+    await navigator.clipboard.writeText(text); return true;
+  } catch { return false; }
+}
+
 /** What the member should do now, from their own seat and the crew's state. */
 export function crewNextStep(crew: Crew, percent: number, open: boolean, share: () => void) {
   const me = crew.members.find((m) => m.me);
@@ -228,8 +237,10 @@ export function crewNextStep(crew: Crew, percent: number, open: boolean, share: 
 }
 
 /** The member's crew: next step, circle, milestones, invite, and every friend with their state. */
-export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
+export function CrewBoard({ crew, percent, open, onRemove, busy, demo, game = false }: {
   crew: Crew; percent: number; open: boolean; busy: boolean; demo: boolean; onRemove: (memberId: number) => void;
+  /** On the crew page the mission and the level road sit outside, so the board leaves them out. */
+  game?: boolean;
 }) {
   const [copied, setCopied] = useState<"" | "code" | "link">("");
   const seen = useRef<number | null>(null);
@@ -250,18 +261,12 @@ export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
     } catch { seen.current = total; }
   }, [crew.code, total]);
 
-  const share = async () => {
-    const text = `انضم لجروبي «${crew.crewName}» على CUT CLUB. كل واحد فينا بيزوّد خصم الجروب 1% لحد ${ar(crew.maxMembers * crew.percentPerMember)}%: ${crewLink(crew.code)}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); setCopied("link"); }
-    } catch { /* closed */ }
-  };
+  const share = async () => { if (await shareCrew(crew)) setCopied("link"); };
   const copyCode = async () => { try { await navigator.clipboard.writeText(crew.code); setCopied("code"); } catch { /* blocked */ } };
   const step = crewNextStep(crew, percent, open, () => void share());
 
   return <div data-testid="club-crew">
-    <NextStep kind="UNIVERSITY" title={step.title} body={step.body} action={step.action} secondary={step.secondary} />
+    {!game && <NextStep kind="UNIVERSITY" title={step.title} body={step.body} action={step.action} secondary={step.secondary} />}
     {copied === "link" && <p className="mt-2 text-center text-[13.5px] font-bold text-[#a8fff3]">اتنسخ اللينك، ابعته لصحابك</p>}
 
     <div className="mt-4"><CrewCircle seats={seats} maxMembers={crew.maxMembers} percent={open ? percent : 0} maxPercent={crew.maxMembers * crew.percentPerMember}
@@ -272,7 +277,7 @@ export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
     {fresh > 0 && <p className="mt-2 rounded-full bg-[#5ee6d6]/15 px-3 py-1.5 text-center text-[13.5px] font-bold text-[#a8fff3] motion-safe:animate-[crew-pop_520ms_ease-out_both]" data-testid="club-crew-fresh">
       {fresh === 1 ? "صاحب جديد دخل من آخر مرة!" : `${ar(fresh)} صحاب جداد دخلوا من آخر مرة!`}</p>}
 
-    <div className={"mt-3 rounded-2xl border p-3 " + T.line + " " + T.panel} data-testid="club-crew-next">
+    {!game && <div className={"mt-3 rounded-2xl border p-3 " + T.line + " " + T.panel} data-testid="club-crew-next">
       <div className="flex items-center justify-between text-[13px] font-bold">
         <span className="text-[#eef6ff]">{open ? `${ar(percent)}% دلوقتي` : "لسه ما بدأش"}</span>
         <span className={T.accentText}>{left > 0 ? `فاضل ${ar(left)} مكان` : "الجروب كامل"}</span>
@@ -287,7 +292,7 @@ export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
         {crew.milestones.map((m) => <span key={m} className="absolute translate-x-1/2" style={{ right: `${(m / crew.maxMembers) * 100}%` }}>{ar(m)}</span>)}
       </div>
       <p className={"mt-1 text-[13.5px] leading-6 " + T.soft}>عند كل جوهرة على الخط، كل واحد محسوب في الجروب ياخد جوهرة.</p>
-    </div>
+    </div>}
 
     {left > 0 && <button type="button" onClick={() => void copyCode()} data-testid="club-crew-code-chip"
       className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#5ee6d6]/50 text-[14px] text-[#c2d0ea]">
