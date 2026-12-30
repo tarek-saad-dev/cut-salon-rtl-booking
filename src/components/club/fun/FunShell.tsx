@@ -15,8 +15,6 @@ import type { PathTier } from "./TierPath";
 import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, type FunTab } from "./FunScreens";
 import { FunPasses } from "./FunPasses";
 import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
-import CutClubStoryRing from "../CutClubStory";
-import { ClubSoundToggle } from "./ClubSound";
 import SinceLastVisitGift from "./SinceLastVisit";
 import { useClubLanguage } from "../clubLanguage";
 import { armCutSounds, playCutSound } from "@/lib/sound/cutSounds";
@@ -80,7 +78,7 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
   else if (tab === "memberships") screen = <FunTier member={member} tiers={tiers} />;
   else if (tab === "profile") screen = <FunProfile member={member} demo={demo} />;
   else if (tab === "passes" && passes) screen = <FunPasses />;
-  else screen = <FunHome member={member} go={go} passes={passes} />;
+  else screen = <FunHome member={member} go={go} passes={passes} story={story} />;
   const activeTab = tab === "memberships" || tab === "passes" ? "home" : tab;
   const accountVouchers = member?.ownedVouchers ? member.ownedVouchers.filter(v => v.status === "active") : null;
 
@@ -94,9 +92,7 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
           className={"flex h-12 items-center justify-center gap-1.5 rounded-xl text-[14px] font-black " + (activeTab === t.id ? "bg-[#f5c451] text-[#2a1606] shadow-[0_3px_0_#b8860b]" : "text-[#d8c0ad] hover:bg-white/[.04]")}>
           <t.icon className="h-4 w-4" aria-hidden="true" />{lang === "en" ? t.en : t.label}</button>)}
       </nav>
-      <div className="mb-2 flex justify-end"><ClubSoundToggle /></div>
       {sinceLastVisit && member && !demo && <SinceLastVisitGift member={member} />}
-      {story && tab === "home" && <CutClubStoryRing />}
       {tab !== "wallet" && <VoucherPin account={accountVouchers} />}
       <main id="cut-club-content">
         <AnimatePresence mode="wait" initial={false}>

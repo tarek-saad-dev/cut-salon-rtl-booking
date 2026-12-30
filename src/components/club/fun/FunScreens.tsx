@@ -58,7 +58,7 @@ function Row({ icon, label, detail, onClick, children, testId }: {
   </button>;
 }
 
-export function FunHome({ member, go, passes = false }: { member: VerifiedClubMember | null; go: Go; passes?: boolean }) {
+export function FunHome({ member, go, passes = false, story = false }: { member: VerifiedClubMember | null; go: Go; passes?: boolean; story?: boolean }) {
   const {lang, t, locale} = useClubLanguage();
   const coinsWord = (n:number) => coinWords(n,lang);
   const gemsWordN = (n:number) => gemWords(n,lang);
@@ -71,9 +71,9 @@ export function FunHome({ member, go, passes = false }: { member: VerifiedClubMe
   const gems = member?.gems ?? null;
   const need = box && balance !== null ? Math.max(0, box.priceCoins - balance) : null;
   return <div className="space-y-6" data-testid="club-fun-home">
-    {passes && member && !demo && <PassesRow go={go} />}
     {hello && <Settle order={0}><p className="text-[18px] font-black text-[#f3dcc6]" suppressHydrationWarning>{hello}</p></Settle>}
-    <InviteCard />
+    <InviteCard story={story} />
+    {passes && member && !demo && <PassesRow go={go} />}
     {member && !demo && <LastVisitCard />}
     <SchoolStadium />
     <Settle order={6}><div className="divide-y divide-white/[.07] overflow-hidden rounded-[24px] bg-[#1d1319]">

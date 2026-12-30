@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 /**
  * The referral tree as a real little plant: it grows one stage per friend toward the next prize.
  * Empty spots are glowing "+" seeds; tapping one asks the member to send their code to a friend.
@@ -63,9 +64,11 @@ const initial = (n: string) => Array.from(n.trim())[0] ?? "؟";
  * fresh: how many of the newest friends joined since the member last looked (they get a "new" mark
  * and a short "your tree grew" moment). levels and progress say who came how, and how far the next prize is.
  */
-export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabel, fresh = 0, levels, progress }: {
+export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabel, fresh = 0, levels, progress, beside }: {
   friends: readonly string[]; slots: number; stage: number; line: string; onSeed: () => void; seedLabel: string;
   fresh?: number; levels?: { direct: number; level2: number }; progress?: { have: number; target: number };
+  /** Something small that sits on the plant's other side, such as the "how it works" story circle. */
+  beside?: ReactNode;
 }) {
   const {lang,dir,t,locale} = useClubLanguage();
   const reduced = useReducedMotion();
@@ -87,6 +90,8 @@ export default function GrowTree({ friends, slots, stage, line, onSeed, seedLabe
         transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.35 }}><Shanabo mood={sad ? "oops" : "happy"} size={76} /></motion.div>
       <motion.div style={{ transformOrigin: "50% 92%" }} initial={reduced ? false : { scale: 0.55, y: 10, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.15 }}><Plant stage={stage} /></motion.div>
+      {beside && <motion.div className="ms-1 self-start pt-2" data-testid="club-grow-beside" initial={reduced ? false : { scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 16, delay: 0.5 }}>{beside}</motion.div>}
     </div>
     <ul className={(empty > 0 ? "mt-12" : "mt-4") + " flex flex-wrap items-center justify-center gap-3"} aria-label={t("أصحابك في الشجرة", "Friends in your tree")}>
       {shown.map((f, i) => <motion.li key={f + i} data-testid={i < newOnes ? "club-friend-new" : "club-friend"}
