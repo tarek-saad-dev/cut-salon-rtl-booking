@@ -6,16 +6,21 @@
  * money moves on the website. Text is light on the dark CUT CLUB panels so it reads clearly.
  */
 import { useState } from "react";
-import { Check, Gift, Ticket } from "lucide-react";
+import { Check, Gift } from "lucide-react";
 import type { OwnedPass, PassOffer } from "@/lib/club/passesContract";
 import { usePasses } from "./usePasses";
 import { useClubLanguage } from "../clubLanguage";
 import { BottomSheet, XpBar } from "./FunBits";
 import { btnGhostBig, btnGold } from "./ClubFunContext";
 import { Settle } from "./Motion";
+import { passTheme } from "./passTheme";
 
 const egp = (n: number, locale: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(n));
 const months = (days: number) => Math.max(1, Math.round(days / 30));
+const validFor = (days: number, t: (ar: string, en: string) => string) => {
+  const m = months(days);
+  return m === 1 ? t("صالح شهر", "Valid 1 month") : m === 2 ? t("صالح شهرين", "Valid 2 months") : t(`صالح ${m} شهور`, `Valid ${m} months`);
+};
 
 async function send(method: "POST" | "DELETE", body: Record<string, number>): Promise<{ ok: boolean; code?: string }> {
   try {
@@ -29,9 +34,11 @@ function OwnedCard({ p }: { p: OwnedPass }) {
   const { t, locale } = useClubLanguage();
   const until = new Date(p.expiresAt).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" });
   const active = p.status === "ACTIVE";
-  return <div className="rounded-[24px] bg-[#1d1319] p-4" data-testid="club-pass-owned">
+  const th = passTheme(p.nameAr);
+  const Icon = th.icon;
+  return <div className="rounded-[24px] border-2 p-4" style={{ background: th.background, borderColor: th.edge }} data-testid="club-pass-owned" data-theme={th.key}>
     <div className="flex items-center justify-between gap-2">
-      <p className="flex items-center gap-2 text-[17px] font-black text-[#fff6ea]"><Ticket className="h-5 w-5 text-[#f5c451]" aria-hidden="true" />{p.nameAr}</p>
+      <p className="flex items-center gap-2 text-[17px] font-black text-[#fff6ea]"><Icon className="h-5 w-5" style={{ color: th.accent }} aria-hidden="true" />{th.title(p.nameAr)}</p>
       {!active && <span className="rounded-full bg-white/[.08] px-3 py-1 text-[13px] font-bold text-[#f3dcc6]">{p.status === "USED_UP" ? t("خلص", "Used up") : t("انتهى", "Expired")}</span>}
     </div>
     {active && <>
@@ -40,7 +47,7 @@ function OwnedCard({ p }: { p: OwnedPass }) {
     </>}
     <ul className="mt-3 space-y-1.5">
       {p.lines.map((l, i) => <li key={i} className="flex items-center justify-between gap-2 text-[15px] text-[#fff6ea]">
-        <span className="flex items-center gap-1.5">{l.isBonus && <Gift className="h-4 w-4 text-[#f5c451]" aria-hidden="true" />}{l.name}{l.isBonus ? t(" (هدية)", " (gift)") : ""}</span>
+        <span className="flex items-center gap-1.5">{l.isBonus && <Gift className="h-4 w-4" style={{ color: th.accent }} aria-hidden="true" />}{l.name}{l.isBonus ? t(" (هدية)", " (gift)") : ""}</span>
         <span className="font-bold text-[#f3dcc6]">{active ? t(`${l.left} من ${l.total}`, `${l.left} of ${l.total}`) : l.total}</span>
       </li>)}
     </ul>
@@ -52,18 +59,29 @@ function OfferCard({ o, canRequest, onAsk, onCancel, busy }: { o: PassOffer; can
   const { t, locale } = useClubLanguage();
   const main = o.items.filter((i) => !i.isBonus);
   const gifts = o.items.filter((i) => i.isBonus);
-  return <div className="rounded-[24px] bg-[#1d1319] p-4" data-testid="club-pass-offer">
-    <div className="flex items-start justify-between gap-3">
-      <p className="text-[18px] font-black text-[#fff6ea]">{o.nameAr}</p>
-      <p className="shrink-0 text-[20px] font-black text-[#ffd770]">{egp(o.price, locale)} {t("ج", "EGP")}</p>
+  const th = passTheme(o.nameAr);
+  const Icon = th.icon;
+  const pct = o.value > 0 && o.saving > 0 ? Math.round((o.saving / o.value) * 100) : 0;
+  return <div className="relative overflow-hidden rounded-[24px] border-2 p-4" style={{ background: th.background, borderColor: th.edge }} data-testid="club-pass-offer" data-theme={th.key}>
+    {th.key !== "plain" && <Icon className="pointer-events-none absolute -end-4 -top-4 h-28 w-28 opacity-[.12]" style={{ color: th.accent }} aria-hidden="true" />}
+    <div className="relative flex items-start justify-between gap-3">
+      <div>
+        {th.key !== "plain" && <p className="text-[12px] font-black tracking-[.2em] text-[#f3dcc6]">CUT PASS</p>}
+        <p className="flex items-center gap-2 text-[22px] font-black leading-8 text-[#fff6ea]"><Icon className="h-6 w-6 shrink-0" style={{ color: th.accent }} aria-hidden="true" />{th.title(o.nameAr)}</p>
+        {th.taglineAr && <p className="mt-0.5 text-[14px] text-[#f3dcc6]">{t(th.taglineAr, th.taglineEn)}</p>}
+      </div>
+      <div className="shrink-0 text-end">
+        <p className="text-[24px] font-black leading-8" style={{ color: th.accent }}>{egp(o.price, locale)} {t("ج", "EGP")}</p>
+        {pct > 0 && <span className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[13px] font-black" style={{ background: th.badgeBg, color: th.badgeText }}>{t(`وفّر ${pct}%`, `Save ${pct}%`)}</span>}
+      </div>
     </div>
-    <ul className="mt-2 space-y-1 text-[15px] text-[#fff6ea]">
-      {main.map((i, k) => <li key={"m" + k}>{i.qty} × {i.name}</li>)}
-      {gifts.map((i, k) => <li key={"g" + k} className="flex items-center gap-1.5 text-[#ffd770]"><Gift className="h-4 w-4" aria-hidden="true" />{t("هدية", "Gift")}: {i.qty} × {i.name}</li>)}
+    <ul className="relative mt-3 space-y-1 text-[15px] text-[#fff6ea]">
+      {main.map((i, k) => <li key={"m" + k} className="flex items-center gap-2"><span className="min-w-7 rounded-lg bg-white/[.1] px-1.5 text-center font-black">{i.qty}×</span>{i.name}</li>)}
+      {gifts.map((i, k) => <li key={"g" + k} className="flex items-center gap-1.5" style={{ color: th.accent }}><Gift className="h-4 w-4" aria-hidden="true" />{t("هدية", "Gift")}: {i.qty} × {i.name}</li>)}
     </ul>
-    <p className="mt-2 text-[14px] text-[#d8c0ad]">
+    <p className="relative mt-3 text-[14px] text-[#f3dcc6]">
       {o.saving > 0 ? t(`قيمته ${egp(o.value, locale)} ج · بتوفّر ${egp(o.saving, locale)} ج · `, `Worth ${egp(o.value, locale)} EGP · you save ${egp(o.saving, locale)} EGP · `) : ""}
-      {t(`صالح ${months(o.validityDays)} شهور`, `Valid ${months(o.validityDays)} months`)}{o.branchName ? t(` · فرع ${o.branchName} بس`, ` · ${o.branchName} only`) : t(" · في الفرعين", " · both branches")}
+      {validFor(o.validityDays, t)}{o.branchName ? t(` · فرع ${o.branchName} بس`, ` · ${o.branchName} only`) : t(" · في الفرعين", " · both branches")}
     </p>
     {o.requestId
       ? <div className="mt-3 space-y-2">
@@ -104,7 +122,7 @@ export function FunPasses() {
   return <div className="space-y-6" data-testid="club-fun-passes">
     <Settle order={0}><div>
       <h1 className="text-[22px] font-black leading-8 text-[#fff6ea]">CUT PASS</h1>
-      <p className="text-[15px] leading-7 text-[#d8c0ad]">{t("ادفع زياراتك مرة واحدة وخد خدمات هدية معاها.", "Pay for your visits once and get gift services with them.")}</p>
+      <p className="text-[15px] leading-7 text-[#d8c0ad]">{t("باقات شهرية: ادفع مرة واحدة ووفّر في كل زيارة.", "Monthly packages: pay once and save on every visit.")}</p>
     </div></Settle>
     {note && <p role="status" className="rounded-2xl bg-white/[.06] px-4 py-3 text-[15px] font-bold text-[#fff6ea]">{note}</p>}
     {view.mine.length > 0 && <section className="space-y-3">
