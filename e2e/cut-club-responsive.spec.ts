@@ -64,3 +64,22 @@ test("private club deep links require login and noindex", async ({ page }) => {
   await page.goto("/club/invalid-area");
   await expect(page.getByText(/404|not found/i)).toBeVisible();
 });
+
+
+test("private tab title follows the selected language after streamed metadata and leaves other routes alone", async ({page})=>{
+  await page.goto("/club");
+  await expect(page.getByRole("heading",{name:/مكافآتك/})).toBeVisible();
+  await expect(page).toHaveTitle("محفظتي | CUT CLUB | CUT Salon");
+  await page.goto("/en");
+  await page.goto("/club");
+  await expect(page.getByRole("heading",{name:/Your rewards in your wallet/})).toBeVisible();
+  await expect(page).toHaveTitle("My wallet | CUT CLUB | CUT Salon");
+  // A late server metadata replacement must not stick.
+  await page.evaluate(()=>{document.title="محفظتي | CUT CLUB | CUT Salon";});
+  await expect(page).toHaveTitle("My wallet | CUT CLUB | CUT Salon");
+  await page.goto("/");
+  await expect(page).not.toHaveTitle(/My wallet|محفظتي/);
+  await page.goto("/club");
+  await expect(page).toHaveTitle("محفظتي | CUT CLUB | CUT Salon");
+  await expect(page.getByRole("button",{name:"استمرار عبر واتساب"})).toBeDisabled();
+});
