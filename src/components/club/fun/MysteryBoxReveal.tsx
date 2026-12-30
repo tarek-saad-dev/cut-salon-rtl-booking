@@ -107,7 +107,7 @@ export default function MysteryBoxReveal({ phase, result, canOpenAgain, againLab
             <p id="club-box-reveal-title" className="mt-3 text-sm font-bold text-[#e7cfb9]">{t("يا سلام! طلعلك من","Great! You won from")} {localizedClubLabel(lang,result.boxNameAr)}</p>
             <motion.div className="mt-3" initial={reduced ? false : { scale: 0.3, rotate: -12 }} animate={{ scale: [0.3, 1.15, 1], rotate: 0 }}
               transition={{ duration: 0.6, delay: 0.45, ease: "easeOut" }}><Percent3D prize={{ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }} size={68} /></motion.div>
-            <p className="mt-2 text-xl font-black leading-[1.5] text-white" data-testid="club-box-prize" aria-label={result.prizeNameAr}>
+            <p className="mt-2 text-xl font-black leading-[1.5] text-white" data-testid="club-box-prize" aria-label={localizedClubLabel(lang,result.prizeNameAr)}>
               {(prizeEffect(result) === "مجانًا" ? "" : t("على ","on ")) + localizedClubLabel(lang,prizeParts({ nameAr: result.prizeNameAr, kind: result.kind, discountPercent: result.discountPercent }).service)}</p>
             <p className="mt-3 text-xs leading-6 text-[#cdb8a8]">{t("القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.","Your voucher is pinned until used. Show it to the cashier on your next visit.")}</p>
             <p className="mt-1 text-xs text-[#a99592]">{t(`دفعت ${coins(result.coinsCharged)} كوين، ورصيدك دلوقتي ${coins(result.balanceAfter)} كوين.`,`Paid ${result.coinsCharged.toLocaleString(locale)} coins, remaining ${result.balanceAfter.toLocaleString(locale)} coins.`)}</p>

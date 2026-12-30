@@ -72,7 +72,7 @@ export default function MysteryBoxes({boxes,balance,purchaseEnabled,onResult,onE
         <div className="flex-1">
           <p dir="ltr" lang="en" className="text-[11px] font-black tracking-[.14em] text-[#d5baa7]">{box.nameEn}</p>
           <h2 className="text-xl font-black text-[#fff2e5]">{localizedRewardName(lang,box)}</h2>
-          <p className="mt-1 text-sm text-[#e0c8b4]">{box.description||t("افتح الصندوق بالكوينز، وكل مرة بتكسب حاجة.", "Open with coins. Every box wins a prize.")}</p>
+          <p className="mt-1 text-sm text-[#e0c8b4]">{box.description?localizedClubLabel(lang,box.description):t("افتح الصندوق بالكوينز، وكل مرة بتكسب حاجة.", "Open with coins. Every box wins a prize.")}</p>
         </div>
         <p className="text-2xl font-black text-[#f1d0a6]" data-testid="mystery-box-price">{coins(box.priceCoins)} <span className="text-sm">CC</span></p>
       </div>
