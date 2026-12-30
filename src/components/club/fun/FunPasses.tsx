@@ -7,13 +7,14 @@
  */
 import { useState } from "react";
 import { Check, Gift } from "lucide-react";
-import type { OwnedPass, PassOffer } from "@/lib/club/passesContract";
+import type { PassOffer } from "@/lib/club/passesContract";
 import { usePasses } from "./usePasses";
 import { useClubLanguage } from "../clubLanguage";
-import { BottomSheet, XpBar } from "./FunBits";
+import { BottomSheet } from "./FunBits";
 import { btnGhostBig, btnGold } from "./ClubFunContext";
 import { Settle } from "./Motion";
 import { passTheme } from "./passTheme";
+import { PassCard } from "./PassCard";
 
 const egp = (n: number, locale: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(n));
 const months = (days: number) => Math.max(1, Math.round(days / 30));
@@ -30,30 +31,6 @@ async function send(method: "POST" | "DELETE", body: Record<string, number>): Pr
   } catch { return { ok: false }; }
 }
 
-function OwnedCard({ p }: { p: OwnedPass }) {
-  const { t, locale } = useClubLanguage();
-  const until = new Date(p.expiresAt).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" });
-  const active = p.status === "ACTIVE";
-  const th = passTheme(p.nameAr);
-  const Icon = th.icon;
-  return <div className="rounded-[24px] border-2 p-4" style={{ background: th.background, borderColor: th.edge }} data-testid="club-pass-owned" data-theme={th.key}>
-    <div className="flex items-center justify-between gap-2">
-      <p className="flex items-center gap-2 text-[17px] font-black text-[#fff6ea]"><Icon className="h-5 w-5" style={{ color: th.accent }} aria-hidden="true" />{th.title(p.nameAr)}</p>
-      {!active && <span className="rounded-full bg-white/[.08] px-3 py-1 text-[13px] font-bold text-[#f3dcc6]">{p.status === "USED_UP" ? t("خلص", "Used up") : t("انتهى", "Expired")}</span>}
-    </div>
-    {active && <>
-      <p className="mt-1 text-[15px] text-[#d8c0ad]">{t(`فاضلك ${p.visitsLeft} من ${p.visitsTotal} زيارة · لحد ${until}`, `${p.visitsLeft} of ${p.visitsTotal} visits left · until ${until}`)}</p>
-      <span className="mt-2 block"><XpBar value={p.visitsTotal - p.visitsLeft} max={Math.max(1, p.visitsTotal)} label={t("الزيارات اللي استخدمتها", "Visits used")} /></span>
-    </>}
-    <ul className="mt-3 space-y-1.5">
-      {p.lines.map((l, i) => <li key={i} className="flex items-center justify-between gap-2 text-[15px] text-[#fff6ea]">
-        <span className="flex items-center gap-1.5">{l.isBonus && <Gift className="h-4 w-4" style={{ color: th.accent }} aria-hidden="true" />}{l.name}{l.isBonus ? t(" (هدية)", " (gift)") : ""}</span>
-        <span className="font-bold text-[#f3dcc6]">{active ? t(`${l.left} من ${l.total}`, `${l.left} of ${l.total}`) : l.total}</span>
-      </li>)}
-    </ul>
-    {active && <p className="mt-3 text-[14px] text-[#d8c0ad]">{t("قول للكاشير إنك عايز تستخدم الكارت، وهو يحسب الزيارة منه.", "Tell the cashier you want to use your card and the visit comes off it.")}</p>}
-  </div>;
-}
 
 function OfferCard({ o, canRequest, onAsk, onCancel, busy }: { o: PassOffer; canRequest: boolean; onAsk: () => void; onCancel: () => void; busy: boolean }) {
   const { t, locale } = useClubLanguage();
@@ -127,7 +104,7 @@ export function FunPasses() {
     {note && <p role="status" className="rounded-2xl bg-white/[.06] px-4 py-3 text-[15px] font-bold text-[#fff6ea]">{note}</p>}
     {view.mine.length > 0 && <section className="space-y-3">
       <h2 className="text-[18px] font-black text-[#f3dcc6]">{t("كروتي", "My cards")}</h2>
-      {view.mine.map((p, i) => <OwnedCard key={i} p={p} />)}
+      {view.mine.map((p, i) => <PassCard key={i} p={p} />)}
     </section>}
     {view.offers.length > 0 && <section className="space-y-3">
       <h2 className="text-[18px] font-black text-[#f3dcc6]">{t("الكروت المتاحة", "Cards on offer")}</h2>

@@ -40,7 +40,9 @@ describe("CUT PASS in CUT CLUB", () => {
       lines: [{ name: "حلاقة شعر", isBonus: false, left: 3, total: 4 }, { name: "فوطة", isBonus: true, left: 2, total: 2 }] }] }));
     render(<FunPasses />);
     expect(await screen.findByText("كروتي")).toBeInTheDocument();
-    expect(screen.getByText(/فاضلك 3 من 4 زيارة/)).toBeInTheDocument();
+    expect(screen.getByText(/فاضل 3 من 4/)).toBeInTheDocument();
+    const slots = screen.getAllByTestId("club-pass-slots")[0].querySelectorAll("[data-used]");
+    expect(Array.from(slots).map((el) => el.getAttribute("data-used"))).toEqual(["1", "0", "0", "0"]);
   });
 
   it("gives each monthly card its own look, with the saving as a percent", async () => {
