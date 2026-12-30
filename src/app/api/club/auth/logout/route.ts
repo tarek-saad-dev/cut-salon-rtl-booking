@@ -1,6 +1,8 @@
 import { NextRequest,NextResponse } from 'next/server';
 import { clubCookieNames, casherMemberRequest,UpstreamClubError } from '@/lib/club/serverCasher';
 
+import { cancelMessageBeforeOtpOrLogout, clearMessagePending } from '@/lib/club/messageConfirmationBff';
+
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const noCache={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex'};
@@ -24,6 +26,7 @@ function fail(error:unknown){
 
 export async function POST(req:NextRequest){
   if(!authOrigin(req))return response({ok:false,code:'ORIGIN_REQUIRED'},403);
+  try{await cancelMessageBeforeOtpOrLogout(req);}catch(err){return fail(err);}
   const token=req.cookies.get(clubCookieNames.session)?.value;
   if(token&&/^[A-Za-z0-9_-]{43}$/.test(token)){
     try{await casherMemberRequest('/auth/logout',{method:'POST',body:{sessionToken:token}});}
@@ -32,5 +35,5 @@ export async function POST(req:NextRequest){
   const answer=response({ok:true});
   answer.cookies.set(clubCookieNames.session,'',{...cookieOptions,maxAge:0});
   answer.cookies.set(clubCookieNames.pending,'',{...cookieOptions,maxAge:0});
-  return answer;
+  return clearMessagePending(answer,req);
 }

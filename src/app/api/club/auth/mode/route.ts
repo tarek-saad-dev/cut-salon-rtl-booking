@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { casherMemberRequest } from '@/lib/club/serverCasher';
+import { messageConfirmationReleaseEnabled, verifiedMessageDestination } from '@/lib/club/messageConfirmation';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -12,8 +13,8 @@ const noCache={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'no
 export async function GET(){
   try{
     const raw=await casherMemberRequest('/auth/mode') as Record<string,unknown>|null;
-    return NextResponse.json({ok:true,otpRequired:raw?.otpRequired!==false},{headers:noCache});
+    return NextResponse.json({ok:true,otpRequired:raw?.otpRequired!==false,messageConfirmationAvailable:verifiedMessageDestination(raw,messageConfirmationReleaseEnabled())!==null},{headers:noCache});
   }catch{
-    return NextResponse.json({ok:true,otpRequired:true},{headers:noCache});
+    return NextResponse.json({ok:true,otpRequired:true,messageConfirmationAvailable:false},{headers:noCache});
   }
 }
