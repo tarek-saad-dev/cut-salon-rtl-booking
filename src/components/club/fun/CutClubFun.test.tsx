@@ -34,6 +34,13 @@ describe("CUT CLUB playful look", () => {
     expect(screen.getAllByTestId("club-seed")).toHaveLength(1);
     expect(f).not.toHaveBeenCalled();
   });
+  it("keeps the top calm: the how-it-works story sits inside the code card, no sound button above", () => {
+    noNetwork();
+    render(<CutClubExperience member={DEMO_MEMBER} demo={DEMO} funUi story initialArea="home" />);
+    expect(within(screen.getByTestId("club-invite-card")).getByTestId("cut-club-story-ring")).toBeInTheDocument();
+    expect(screen.getAllByTestId("cut-club-story-ring")).toHaveLength(1);
+    expect(screen.queryByTestId("club-sound-toggle")).not.toBeInTheDocument();
+  });
   it("opens the send-your-code sheet from a glowing seed", () => {
     noNetwork();
     render(<CutClubExperience member={DEMO_MEMBER} demo={DEMO} funUi initialArea="home" />);
