@@ -6,7 +6,7 @@
  * No phone/localStorage/clientId lookup and no purchase/redemption side effects.
  * A verified, server-authorized member projection can be supplied later.
  */
-import { useClubLanguage, localizedClubLabel } from "./clubLanguage";
+import { useClubLanguage, localizedClubLabel, localizedClubTierName } from "./clubLanguage";
 import { useEffect, useState } from "react";
 import ClubMemberBookings from "./ClubMemberBookings";
 import CutClubLogout from "./CutClubLogout";
@@ -73,8 +73,8 @@ export const GEM_TIER_LADDER: readonly { code: GemTierCode; label: string; minGe
 ];
 function gemsWord(n: number,lang: "ar"|"en" = "ar") { if(lang === "en") return n === 1 ? "gem" : "gems"; return n === 1 ? "جوهرة" : n === 2 ? "جوهرتين" : n <= 10 ? "جواهر" : "جوهرة"; }
 function nextTierLine(g: ClubGems,lang: "ar"|"en" = "ar"): string {
-  if(lang === "en") return g.nextTier ? `${g.nextTier.gemsNeeded} ${gemsWord(g.nextTier.gemsNeeded,lang)} until ${g.nextTier.name}` : "You reached the highest gem tier";
-  return g.nextTier ? `فاضلك ${g.nextTier.gemsNeeded} ${gemsWord(g.nextTier.gemsNeeded)} على ${g.nextTier.name}` : "وصلت لأعلى مستوى بالجواهر";
+  if(lang === "en") return g.nextTier ? `${g.nextTier.gemsNeeded} ${gemsWord(g.nextTier.gemsNeeded,lang)} until ${localizedClubTierName(lang,g.nextTier.code,g.nextTier.name)}` : "You reached the highest gem tier";
+  return g.nextTier ? `فاضلك ${g.nextTier.gemsNeeded} ${gemsWord(g.nextTier.gemsNeeded)} على ${localizedClubTierName(lang,g.nextTier.code,g.nextTier.name)}` : "وصلت لأعلى مستوى بالجواهر";
 }
 function dateLabel(iso: string,locale="ar-EG"): string {
   const d = new Date(iso);
@@ -196,7 +196,7 @@ function WalletScreen({ member, go }: { member: VerifiedClubMember | null; go: (
           : vouchers.length === 0
             ? <Empty title={t("لا توجد قسائم مسجلة", "No vouchers on record")} description={t("مفيش قسائم مملوكة نشطة أو سابقة على الحساب.", "No current or past vouchers on this account.")} icon={Ticket} />
             : <ul className="mt-5 space-y-3">{vouchers.map(v => <li key={v.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#d7b79b]/15 bg-white/[.03] p-4">
-              <div><p className="text-sm font-semibold">{localizedClubLabel(lang,v.title)}</p><p className="mt-1 text-xs text-[#bca69a]">{v.expiryLabel ?? t("لا يوجد تاريخ صلاحية محدد", "No specified expiry")}</p></div>
+              <div><p className="text-sm font-semibold">{localizedClubLabel(lang,v.title)}</p><p className="mt-1 text-xs text-[#bca69a]">{v.expiryLabel ? localizedClubLabel(lang,v.expiryLabel) : t("لا يوجد تاريخ صلاحية محدد", "No specified expiry")}</p></div>
               <span className="text-xs text-[#e2c0a4]">{v.status === "active" ? t("متاحة", "Available") : v.status === "used" ? t("مستخدمة", "Used") : t("منتهية", "Expired")}</span>
             </li>)}</ul>}
       </div>
@@ -272,7 +272,7 @@ function MembershipsScreen({ member }: { member: VerifiedClubMember | null }) {
             {current && <span className="rounded-full bg-[#ead7c4] px-3 py-1 text-[11px] font-bold text-[#31131e]">{t("مستواك بالجواهر", "Your gem tier")}</span>}
             {!current && reached && <CheckCircle2 className="h-5 w-5 text-[#e4c1a2]" aria-label={t("وصلت له", "Reached")} />}
           </div>
-          <p className="mt-9 text-2xl font-black tracking-[.14em]">{tier.label.toUpperCase()}</p>
+          <p className="mt-9 text-2xl font-black tracking-[.14em]">{localizedClubTierName(lang,tier.code,tier.label).toUpperCase()}</p>
           <p className="mt-2 flex items-center gap-1 text-xs text-[#bcab9d]">{tier.minGems > 0 && <Gem className="h-3.5 w-3.5" aria-hidden="true" />}{localizedClubLabel(lang,tier.subtitle)}</p>
           <p className="mt-5 text-xs leading-6 text-[#d9bfaa]">{tier.minGems === 0 ? t("كل عضو بيبدأ من هنا.", "Every member starts here.") : t(`توصله لما تجمع ${tier.minGems} جواهر.`,`Reach it when you collect ${tier.minGems} gems.`)}</p>
         </div>;

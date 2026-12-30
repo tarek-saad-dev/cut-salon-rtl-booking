@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localizedClubLabel, localizedRewardName } from './clubLanguage';
+import { localizedClubLabel, localizedRewardName, localizedClubTierName } from './clubLanguage';
 
 const canonical = [
   [
@@ -126,4 +126,12 @@ describe('CUT CLUB canonical server labels', () => {
     expect(localizedClubLabel('en','constructor')).toBe('constructor');
     expect(localizedRewardName('en',{ nameAr:custom,nameEn:' Custom reward ' })).toBe('Custom reward');
   });
+});
+
+it('localizes fixed tier codes in both directions without changing unknown owner labels',()=>{
+  expect(localizedClubTierName('ar','GUEST','Guest')).toBe('ضيف');
+  expect(localizedClubTierName('en','SILVER','فضي')).toBe('Silver');
+  expect(localizedClubTierName('ar','GOLD','Gold')).toBe('ذهبي');
+  expect(localizedClubTierName('en','CUSTOM','نص صاحب المحتوى')).toBe('نص صاحب المحتوى');
+  expect(localizedClubLabel('en','صالحة 30 يوم')).toBe('Valid for 30 days');
 });
