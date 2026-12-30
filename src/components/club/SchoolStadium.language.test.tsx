@@ -2,12 +2,22 @@ import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {LanguageProvider,useLanguage} from '@/context/LanguageContext';
 import SchoolStadium from './SchoolStadium';
-vi.mock('./fun/ClubFunContext',()=>({useClubFun:()=>({demo:true})}));
+const flags=vi.hoisted(()=>({demo:true}));
+vi.mock('./fun/ClubFunContext',()=>({useClubFun:()=>({demo:flags.demo})}));
 vi.mock('./CutClubStory',()=>({StoryOverlay:({title,src}:{title:string;src:string})=><div role="dialog" aria-label={title}>{src}</div>}));
 function App(){const {setLang}=useLanguage();return <><button onClick={()=>setLang('en')}>EN</button><button onClick={()=>setLang('ar')}>AR</button><SchoolStadium/></>}
 function show(state:string){window.history.replaceState({},'', '/club?school='+state);localStorage.setItem('cut-salon-lang','ar');return render(<LanguageProvider><App/></LanguageProvider>)}
-afterEach(()=>{cleanup();localStorage.clear();vi.restoreAllMocks();});
+afterEach(()=>{cleanup();localStorage.clear();vi.restoreAllMocks();vi.unstubAllGlobals();flags.demo=true;});
 describe('student card language',()=>{
+ it.each(['UNKNOWN_CODE','constructor','__proto__','toString'])('uses bilingual generic fallback for unknown server code %s',async(code)=>{
+  flags.demo=false;
+  vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(init?.method==='POST'?{ok:false,code}:url.startsWith('/api/club/schools')?{ok:true,schools:[]}:{ok:true,status:'NONE',school:null,expiresOn:null,seats:[],board:[],services:[],capEgp:null}),{status:init?.method==='POST'?400:200})));
+  show('join');fireEvent.click(await screen.findByTestId('club-school-door-school'));
+  fireEvent.change(await screen.findByTestId('club-school-search'),{target:{value:'Test School'}});
+  fireEvent.click(await screen.findByTestId('club-school-add'));
+  await screen.findByText('مقدرناش نكمل دلوقتي. جرّب تاني.');
+  fireEvent.click(screen.getByText('EN'));await screen.findByText('Could not complete this right now. Try again.');
+ });
  it('switches choices and school search in both directions',async()=>{
   show('join');await screen.findByText('طالب؟ خد خصم مع زمايلك');fireEvent.click(screen.getByText('EN'));await screen.findByText('Student? Earn a discount with classmates');
   fireEvent.click(screen.getByTestId('club-school-door-school'));await screen.findByPlaceholderText('For example: El Nasr School');
