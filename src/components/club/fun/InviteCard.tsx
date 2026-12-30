@@ -9,6 +9,7 @@ import { playCutSound } from "@/lib/sound/cutSounds";
 import Confetti from "./Confetti";
 import Shanabo from "./Shanabo";
 import { Settle } from "./Motion";
+import { CutClubStoryBubble } from "../CutClubStory";
 import { BottomSheet } from "./FunBits";
 import { btnGold, btnShare, btnSoft } from "./ClubFunContext";
 import { friendsWord, milestonePrize, useReferral, useTree, type ActiveTree } from "./useClubData";
@@ -86,7 +87,7 @@ function ShareButton({ code, onShared, label, testId }: { code: string; onShared
  * The heart of CUT CLUB: the member's plant, their code and one big button to send it.
  * Every empty seed on the plant opens the same "send your code" sheet.
  */
-export default function InviteCard() {
+export default function InviteCard({ story = false }: { story?: boolean } = {}) {
   const {lang,dir,t,locale} = useClubLanguage();
   const { referral, status, activate } = useReferral();
   const { tree } = useTree();
@@ -135,6 +136,7 @@ export default function InviteCard() {
     <Settle order={0}><GrowTree friends={friends} slots={next ? next.needed : 3} stage={plantStage(tree, count)} line={line}
       fresh={fresh} levels={tree ? { direct: tree.direct, level2: tree.level2 } : undefined}
       progress={tree && next ? { have: tree.size, target: next.size } : undefined}
+      beside={story ? <CutClubStoryBubble /> : undefined}
       seedLabel={code ? t("ابعت كودك لصاحب يكبّر شجرتك", "Share your code to grow your tree") : t("طلّع كودك وابدأ شجرتك", "Get your code and start your tree")}
       onSeed={() => {
         if (code) setSheet(true);

@@ -26,6 +26,6 @@ export default async function ClubFunPreviewPage({ searchParams }: { searchParam
     <p role="note" className="bg-[#f2c46d] px-4 py-2 text-center text-xs font-black text-[#2a1408]" dir="rtl">
       معاينة ببيانات تجريبية. مفيش أي رصيد أو عميل حقيقي هنا.
     </p>
-    <CutClubExperience key={initialArea + (look ?? "")} member={DEMO_MEMBER} demo={DEMO} funUi={look !== "old"} initialArea={initialArea} />
+    <CutClubExperience key={initialArea + (look ?? "")} member={DEMO_MEMBER} demo={DEMO} funUi={look !== "old"} initialArea={initialArea} story />
   </div>;
 }
