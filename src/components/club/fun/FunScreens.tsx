@@ -238,7 +238,7 @@ export function FunRewards({ go }: { go: Go }) {
       canOpenAgain={!!reveal?.result && reveal.result.balanceAfter >= reveal.box.priceCoins}
       againLabel={reveal ? t(`افتح كمان بـ ${coinsWord(reveal.box.priceCoins)}`, `Open again for ${coinsWord(reveal.box.priceCoins)}`) : ""}
       onClose={() => setReveal(null)} onAgain={() => { const b = reveal?.box; setReveal(null); if (b) setConfirm({ kind: "box", box: b, key: newKey() }); }} />
-    <Celebration open={!!bought} title={bought ? t(`${bought.nameAr} بقت بتاعتك!`, `${boughtItem?localizedRewardName(lang,boughtItem):bought.nameAr} is yours!`) : ""} onClose={() => setBought(null)} closeLabel={t("يا سلام", "Great!")}>
+    <Celebration open={!!bought} title={bought ? t(`${bought.nameAr} بقت بتاعتك!`, `${localizedRewardName(lang,boughtItem??bought)} is yours!`) : ""} onClose={() => setBought(null)} closeLabel={t("يا سلام", "Great!")}>
       {boughtItem && <div className="flex justify-center pb-1"><Percent3D prize={{ nameAr: boughtItem.nameAr, kind: boughtItem.kind === "DISCOUNT_PERCENT" ? "DISCOUNT_PERCENT" : "FREE_SERVICE", discountPercent: boughtItem.discountPercent ?? null }} size={54} /></div>}
       <p>{t("القسيمة متثبتة فوق لحد ما تستخدمها. في زيارتك الجاية قول للكاشير وهو يطبّقها.", "Your voucher is pinned until you use it. Show it to the cashier on your next visit.")}</p>
       {bought && <button type="button" onClick={() => { setBought(null); go("wallet"); }} className="mt-1 h-11 text-[15px] font-bold underline underline-offset-4">{t("شوف قسايمي", "See my vouchers")}</button>}

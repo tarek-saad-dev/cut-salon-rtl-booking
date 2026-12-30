@@ -12,7 +12,7 @@ export type BoxPrize={nameAr:string;kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";disco
 export type MysteryBox={id:number;nameAr:string;nameEn:string;description:string;priceCoins:number;
   stockState:"available"|"out_of_stock";expiresAfterDays:number|null;canAfford:boolean|null;purchaseAvailable:boolean;prizes:BoxPrize[]};
 export type Catalog={ok:true;balance:number|null;purchaseEnabled:boolean;items:Reward[];gemBalance?:number|null;boxes?:MysteryBox[]};
-export type BoxResult={boxNameAr:string;prizeNameAr:string;kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null;
+export type BoxResult={boxNameAr:string;boxNameEn?:string|null;prizeNameAr:string;kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null;
   coinsCharged:number;balanceAfter:number;voucherCode:string};
 /** What a box prize gives, in a few words. */
 export function prizeEffect(p:{kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPercent:number|null}, lang:"ar"|"en"="ar"){
@@ -21,7 +21,7 @@ export function prizeEffect(p:{kind:"FREE_SERVICE"|"DISCOUNT_PERCENT";discountPe
 }
 /** A chance as the member reads it: "أقل من 1%" rather than 0.4%. */
 export function chanceLabel(n:number,lang:"ar"|"en"="ar"){if(lang === "en") return n>0&&n<1?"Less than 1%":`${new Intl.NumberFormat("en-GB",{maximumFractionDigits:1}).format(n)}%`;return n>0&&n<1?"أقل من 1%":`${new Intl.NumberFormat("ar-EG",{maximumFractionDigits:1}).format(n)}%`;}
-export type Bought={nameAr:string;coinsCharged:number;balanceAfter:number;voucherCode:string;expiresAfterDays:number|null;
+export type Bought={nameAr:string;nameEn?:string|null;coinsCharged:number;balanceAfter:number;voucherCode:string;expiresAfterDays:number|null;
   gemsCharged:number;gemsAfter:number|null};
 export const gemsOf=(item:Reward)=>item.priceGems??0;
 export function gemsWord(n:number,lang:"ar"|"en"="ar"){if(lang === "en") return n===1?"gem":"gems";return n===1?"جوهرة":n===2?"جوهرتين":n<=10?"جواهر":"جوهرة";}

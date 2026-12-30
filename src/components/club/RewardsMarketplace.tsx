@@ -38,7 +38,7 @@ export default function RewardsMarketplace(){
       });
       const data=await r.json().catch(()=>null) as {ok?:boolean;coinsCharged?:number;balanceAfter?:number;voucherCode?:string;gemsCharged?:number;gemsAfter?:number}|null;
       if(r.ok&&data?.ok&&typeof data.balanceAfter==="number"&&typeof data.coinsCharged==="number"&&typeof data.voucherCode==="string"){
-        setBought({nameAr:item.nameAr,coinsCharged:data.coinsCharged,balanceAfter:data.balanceAfter,voucherCode:data.voucherCode,expiresAfterDays:item.expiresAfterDays,
+        setBought({nameAr:item.nameAr,nameEn:item.nameEn,coinsCharged:data.coinsCharged,balanceAfter:data.balanceAfter,voucherCode:data.voucherCode,expiresAfterDays:item.expiresAfterDays,
           gemsCharged:typeof data.gemsCharged==="number"?data.gemsCharged:0,gemsAfter:typeof data.gemsAfter==="number"?data.gemsAfter:null});
         setConfirming(null);setReload(n=>n+1);return;
       }
@@ -100,7 +100,7 @@ export default function RewardsMarketplace(){
     {bought&&<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-5 text-sm text-[#d7f2e3]">
       <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-300" size={20}/>
       <div className="space-y-1">
-        <p className="font-bold">{t("اشتريت","Purchased")} {localizedClubLabel(lang,bought.nameAr)} {t("بـ","for")} {[bought.coinsCharged>0?coins(bought.coinsCharged)+" CC":"",bought.gemsCharged>0?coins(bought.gemsCharged)+" "+gemsWord(bought.gemsCharged):""].filter(Boolean).join(" + ")}{t(". رصيدك دلوقتي",". Balance now")} {coins(bought.balanceAfter)} CC{bought.gemsAfter!==null&&<>{t(" و", " and ")}{coins(bought.gemsAfter)} {gemsWord(bought.gemsAfter)}</>}.</p>
+        <p className="font-bold">{t("اشتريت","Purchased")} {localizedRewardName(lang,bought)} {t("بـ","for")} {[bought.coinsCharged>0?coins(bought.coinsCharged)+" CC":"",bought.gemsCharged>0?coins(bought.gemsCharged)+" "+gemsWord(bought.gemsCharged):""].filter(Boolean).join(" + ")}{t(". رصيدك دلوقتي",". Balance now")} {coins(bought.balanceAfter)} CC{bought.gemsAfter!==null&&<>{t(" و", " and ")}{coins(bought.gemsAfter)} {gemsWord(bought.gemsAfter)}</>}.</p>
         <p>{t("القسيمة في محفظتك. في زيارتك الجاية قول للكاشير وهو يطبّقها على الخدمة.","Your voucher is in your wallet. Show it to the cashier next visit.")}{bought.expiresAfterDays!==null&&t(` صلاحيتها ${bought.expiresAfterDays} يوم.`,` Valid for ${bought.expiresAfterDays} days.`)}</p>
         <p dir="ltr" lang="en" className="font-mono text-[11px] text-[#a9cdb9]">{bought.voucherCode}</p>
       </div>
