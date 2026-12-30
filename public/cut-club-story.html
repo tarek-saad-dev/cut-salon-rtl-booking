@@ -407,7 +407,7 @@ const STORIES=[
 
 {label:'المتجر',dur:10500,
  art:()=>{const W=300;
-  const IT=[['خصم 20% حلاقة',100,0],['خصم 20% شعر ودقن',130,0],['خصم 25% شعر ودقن',50,1],['خصم 50% حلاقة',250,0],['خصم 50% شعر ودقن',320,0],['شعر ودقن مجانًا',450,2,1],['خصم 30% بروتين',400,2],['خصم 50% بروتين',700,3],['بروتين مجانًا',1200,6,1],['صندوق المفاجأة',120,0,2]];
+  const IT=[['خصم 20% حلاقة',100,0],['خصم 20% شعر ودقن',130,0],['خصم 25% شعر ودقن',50,1],['خصم 50% حلاقة',250,0],['خصم 50% شعر ودقن',320,0],['شعر ودقن مجانًا',450,2,1],['خصم 30% بروتين',400,2],['خصم 50% بروتين',700,3],['بروتين مجانًا',1200,6,1],['صندوق المفاجأة',150,0,2]];
   const price=(x,y,c,g)=>{let s='',X=x;if(c){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#F7CF74">${c}</text>`;X+=String(c).length*8.2+12;s+=place(X,y,coin(7));X+=13}
    if(c&&g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="13" font-weight="800" fill="#E2CFBC">+</text>`;X+=13}
    if(g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#9BE8EE">${g}</text>`;X+=String(g).length*8.2+11;s+=place(X,y,gem(7))}return s};
@@ -427,12 +427,12 @@ const STORIES=[
 
 {label:'الصندوق',dur:9600,
  art:()=>svg(`${halo(180,250,110,'#b36ad0')}
-  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('120','#E7AE45','#2A1D16',44)}],3.2)}
+  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('150','#E7AE45','#2A1D16',44)}],3.2)}
   <g transform="translate(180 300)"><g class="shake"><rect x="-66" y="-80" width="132" height="92" rx="12" fill="#7a3e8a"/><rect x="-11" y="-80" width="22" height="92" fill="#E7AE45"/>
    <g class="lid"><rect x="-74" y="-110" width="148" height="34" rx="9" fill="#8f4aa1"/><rect x="-11" y="-110" width="22" height="34" fill="#F7CF74"/></g></g>
    <g class="prize"><g transform="translate(0 -170)"><rect x="-90" y="-40" width="180" height="80" rx="16" fill="#FBF2E6"/><text id="pzName" y="-6" text-anchor="middle" font-size="16" font-weight="800" fill="#2A1D16">خصم 20% على الحلاقة</text><text id="pzRare" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#7a3e8a">شائعة</text></g></g></g>
   ${spark(80,140,1.3,300,'#F7CF74')}${spark(290,230,1,900)}${spark(70,280,1,1500)}`),
- cap:`<h2 data-words style="--d:300ms">جرّب حظك بـ120 كوين!</h2><p class="lead" data-words style="--d:900ms"><b>120 كوين = صندوق</b>، وكل صندوق فيه جايزة أكيد صالحة 30 يوم. صاحب جديد وزيارته التانية بيجيبولك <b>40 كوين</b>، يعني 3 صحاب يفتحولك صندوق.</p>`,
+ cap:`<h2 data-words style="--d:300ms">جرّب حظك بـ150 كوين!</h2><p class="lead" data-words style="--d:900ms"><b>150 كوين = صندوق</b>، وكل صندوق فيه جايزة أكيد صالحة 30 يوم. صاحب جديد وزيارته التانية بيجيبولك <b>40 كوين</b>، يعني 4 صحاب يفتحولك صندوق وزيادة.</p>`,
  run:'box'},
 
 {label:'الصلاحية',dur:9600,

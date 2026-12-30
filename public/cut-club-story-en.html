@@ -407,7 +407,7 @@ const STORIES=[
 
 {label:'Store',dur:10500,
  art:()=>{const W=300;
-  const IT=[['20% off haircut',100,0],['20% off hair & beard',130,0],['25% off hair & beard',50,1],['50% off haircut',250,0],['50% off hair & beard',320,0],['Free hair & beard',450,2,1],['30% off protein',400,2],['50% off protein',700,3],['Free protein',1200,6,1],['Mystery box',120,0,2]];
+  const IT=[['20% off haircut',100,0],['20% off hair & beard',130,0],['25% off hair & beard',50,1],['50% off haircut',250,0],['50% off hair & beard',320,0],['Free hair & beard',450,2,1],['30% off protein',400,2],['50% off protein',700,3],['Free protein',1200,6,1],['Mystery box',150,0,2]];
   const price=(x,y,c,g)=>{let s='',X=x;if(c){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#F7CF74">${c}</text>`;X+=String(c).length*8.2+12;s+=place(X,y,coin(7));X+=13}
    if(c&&g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="13" font-weight="800" fill="#E2CFBC">+</text>`;X+=13}
    if(g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#9BE8EE">${g}</text>`;X+=String(g).length*8.2+11;s+=place(X,y,gem(7))}return s};
@@ -427,12 +427,12 @@ const STORIES=[
 
 {label:'Box',dur:9600,
  art:()=>svg(`${halo(180,250,110,'#b36ad0')}
-  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('120','#E7AE45','#2A1D16',44)}],3.2)}
+  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('150','#E7AE45','#2A1D16',44)}],3.2)}
   <g transform="translate(180 300)"><g class="shake"><rect x="-66" y="-80" width="132" height="92" rx="12" fill="#7a3e8a"/><rect x="-11" y="-80" width="22" height="92" fill="#E7AE45"/>
    <g class="lid"><rect x="-74" y="-110" width="148" height="34" rx="9" fill="#8f4aa1"/><rect x="-11" y="-110" width="22" height="34" fill="#F7CF74"/></g></g>
    <g class="prize"><g transform="translate(0 -170)"><rect x="-90" y="-40" width="180" height="80" rx="16" fill="#FBF2E6"/><text id="pzName" y="-6" text-anchor="middle" font-size="16" font-weight="800" fill="#2A1D16">20% off haircut</text><text id="pzRare" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#7a3e8a">Common</text></g></g></g>
   ${spark(80,140,1.3,300,'#F7CF74')}${spark(290,230,1,900)}${spark(70,280,1,1500)}`),
- cap:`<h2 data-words style="--d:300ms">Try your luck for 120 coins!</h2><p class="lead" data-words style="--d:900ms"><b>120 coins = box</b>, and each box guarantees a prize valid for 30 days. A new friend and their second visit earn you <b>40 coins</b>, so three friends unlock a box.</p>`,
+ cap:`<h2 data-words style="--d:300ms">Try your luck for 150 coins!</h2><p class="lead" data-words style="--d:900ms"><b>150 coins = box</b>, and each box guarantees a prize valid for 30 days. A new friend and their second visit earn you <b>40 coins</b>, so four friends unlock a box and more.</p>`,
  run:'box'},
 
 {label:'Expiry',dur:9600,
