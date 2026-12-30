@@ -158,7 +158,7 @@ export default function RewardPath({ spots, needed, skipped, onSeed, seedLabel, 
     </div>
 
     {/* the branch: climbs from the right (first friend) up to the gift on the left */}
-    <div className="relative mt-3 h-[170px]">
+    <div className={"relative mt-3 " + (hasSeed ? "h-[168px]" : "h-[140px]")}>
       <svg aria-hidden="true" viewBox="0 0 100 50" preserveAspectRatio="none" className="absolute inset-x-[6%] top-[34px] h-[70px] w-[88%]">
         <path d="M100 46 C75 46 70 30 50 26 C30 22 22 6 0 4" fill="none" stroke="#5a2a3a" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         <motion.path d="M100 46 C75 46 70 30 50 26 C30 22 22 6 0 4" fill="none" stroke="#58cc7a" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke"

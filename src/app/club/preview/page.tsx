@@ -18,14 +18,17 @@ export const metadata: Metadata = {
 
 const areas: readonly ClubArea[] = ["home", "wallet", "rewards", "memberships", "challenges", "referrals", "profile"];
 
-export default async function ClubFunPreviewPage({ searchParams }: { searchParams: Promise<{ area?: string; look?: string }> }) {
+export default async function ClubFunPreviewPage({ searchParams }: { searchParams: Promise<{ area?: string; look?: string; tree?: string }> }) {
   if (process.env.CUT_CLUB_FUN_UI_PREVIEW !== "true") notFound();
-  const { area, look } = await searchParams;
+  const { area, look, tree } = await searchParams;
+  // ?tree=new shows the home as a member with no friends yet (sample data only).
+  const demo = tree === "new" ? { ...DEMO, tree: { ...DEMO.tree, size: 0, direct: 0, level2: 0, nodes: [],
+    milestones: { ...DEMO.tree.milestones, next: { size: 5, needed: 5, coins: 25, gems: 0, titleAr: null } } } } : DEMO;
   const initialArea = areas.find(a => a === area) ?? (look === "old" ? "wallet" : "home");
   return <div>
     <p role="note" className="bg-[#f2c46d] px-4 py-2 text-center text-xs font-black text-[#2a1408]" dir="rtl">
       معاينة ببيانات تجريبية. مفيش أي رصيد أو عميل حقيقي هنا.
     </p>
-    <CutClubExperience key={initialArea + (look ?? "")} member={DEMO_MEMBER} demo={DEMO} funUi={look !== "old"} initialArea={initialArea} story />
+    <CutClubExperience key={initialArea + (look ?? "") + (tree ?? "")} member={DEMO_MEMBER} demo={demo} funUi={look !== "old"} initialArea={initialArea} story />
   </div>;
 }

@@ -147,9 +147,9 @@ export default function InviteCard({ story = false }: { story?: boolean } = {}) 
     <Settle order={0} className="flex items-start justify-between gap-3">
       <div data-testid="club-grow-line">
         <p className="text-[15px] font-black text-[#ffe3b0]">{t("كل صاحب يجي بكودك", "Every friend with your code")}</p>
-        <p className="mt-1.5 flex items-center gap-2.5" aria-label={t(`${ar(PER_FRIEND.coins)} كوين وجوهرة`, `${PER_FRIEND.coins} coins and a gem`)}>
-          <span className="inline-flex items-center gap-1"><Coins className="h-7 w-7 text-[#f5c451]" aria-hidden="true" /><Big3D value={`+${ar(PER_FRIEND.coins)}`} face="#ffe3b0" edge="#b8860b" /></span>
-          <span className="inline-flex items-center gap-1"><Gem className="h-7 w-7 text-[#d1b3ff]" aria-hidden="true" /><Big3D value={`+${ar(PER_FRIEND.gems)}`} face="#e9dbff" edge="#7c55c4" /></span>
+        <p className="mt-1.5 flex items-start gap-4" aria-label={t(`${ar(PER_FRIEND.coins)} كوين وجوهرة`, `${PER_FRIEND.coins} coins and a gem`)}>
+          <span className="flex flex-col items-center"><span className="inline-flex items-center gap-1"><Coins className="h-7 w-7 text-[#f5c451]" aria-hidden="true" /><Big3D value={`+${ar(PER_FRIEND.coins)}`} face="#ffe3b0" edge="#b8860b" /></span><span className="mt-1 text-[12px] font-bold text-[#f5d58a]">{t("كوين", "coins")}</span></span>
+          <span className="flex flex-col items-center"><span className="inline-flex items-center gap-1"><Gem className="h-7 w-7 text-[#d1b3ff]" aria-hidden="true" /><Big3D value={`+${ar(PER_FRIEND.gems)}`} face="#e9dbff" edge="#7c55c4" /></span><span className="mt-1 text-[12px] font-bold text-[#e2ccff]">{t("جوهرة", "gem")}</span></span>
         </p>
       </div>
       {story && <div className="shrink-0" data-testid="club-grow-beside"><CutClubStoryBubble /></div>}

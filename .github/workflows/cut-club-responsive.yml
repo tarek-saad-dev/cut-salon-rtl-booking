@@ -62,7 +62,7 @@ jobs:
       - name: TEMP print home shots
         if: always()
         run: |
-          cd test-results/cut-club-fun/shots && tar czf /tmp/s.tgz iphone-home.png iphone-home-full.png small-iphone-home.png iphone-share-sheet.png 2>/dev/null; echo SHOTS-BEGIN; base64 -w0 /tmp/s.tgz; echo
+          cd test-results/cut-club-fun/shots && tar czf /tmp/s.tgz iphone-home.png iphone-home-new.png small-iphone-home.png 2>/dev/null; echo SHOTS-BEGIN; base64 -w0 /tmp/s.tgz; echo
       - name: Keep the preview screenshots and video
         if: always()
         uses: actions/upload-artifact@v4
