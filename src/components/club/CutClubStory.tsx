@@ -70,14 +70,14 @@ export function CutClubStoryBubble() {
   const ring = seen ? "bg-[#5a4540]" : "bg-[conic-gradient(from_200deg,#f5c451,#e98e7a,#b36ad0,#4fbfc9,#f5c451)]";
   return <>
     <button type="button" onClick={show} data-testid="cut-club-story-ring" aria-label={t("إزاي CUT CLUB بيشتغل؟", "How does CUT CLUB work?")}
-      className="group flex w-[64px] flex-col items-center gap-1 [touch-action:manipulation]">
+      className="group flex w-[76px] flex-col items-center gap-1 [touch-action:manipulation]">
       <span className="relative grid h-[52px] w-[52px] place-items-center rounded-full p-[3px]">
         <span aria-hidden="true" className={"absolute inset-0 rounded-full " + ring + (seen ? "" : " motion-safe:animate-[spin_6s_linear_infinite]")} />
         <span className="relative grid h-full w-full place-items-center rounded-full border-[3px] border-[#2b1720] bg-[#2a1a10] motion-safe:group-active:scale-95">
           <span dir="ltr" className="text-[11px] font-black tracking-[.04em] text-[#e7ae45] [font-family:Anton,Impact,sans-serif]">-CUT-</span>
         </span>
       </span>
-      <span className="text-[11px] font-bold leading-4 text-[#e7cfb9]">{t("إزاي بيشتغل؟", "How it works")}</span>
+      <span className="whitespace-nowrap text-[11px] font-bold leading-4 text-[#e7cfb9]">{t("إزاي بيشتغل؟", "How it works")}</span>
     </button>
     {open && <StoryOverlay onClose={close} />}
   </>;
