@@ -1,4 +1,5 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {LanguageProvider,useLanguage} from '@/context/LanguageContext';
 import SchoolStadium from './SchoolStadium';
@@ -26,11 +27,13 @@ describe('student card language',()=>{
   fireEvent.click(screen.getByTestId('club-school-door-school'));await screen.findByPlaceholderText('For example: El Nasr School');
   fireEvent.click(screen.getByText('AR'));await screen.findByPlaceholderText('مثلًا: مدرسة النصر');
  });
- it('keeps real school name untouched and switches aria and explicit story language',async()=>{
+ it('keeps real school name untouched and switches aria and the selected story language',async()=>{
   show('pending');await screen.findByText('مدرسة النصر الثانوية');fireEvent.click(screen.getByText('EN'));await screen.findByText('Show your school ID to the cashier');
   expect(screen.getByTestId('club-school').getAttribute('dir')).toBe('ltr');
-  fireEvent.click(screen.getByTestId('club-school-story'));expect(screen.getByRole('dialog').getAttribute('aria-label')).toContain('Arabic story');
+  fireEvent.click(screen.getByTestId('club-school-story'));expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('How schools work in CUT CLUB');
+  expect(screen.getByRole('dialog').textContent).toBe('/cut-club-school-story-en.html?embed=1');
   fireEvent.click(screen.getByText('AR'));expect(screen.getByTestId('club-school').getAttribute('dir')).toBe('rtl');
+  expect(screen.getByRole('dialog').textContent).toBe('/cut-club-school-story.html?embed=1');
  });
  it('generates localized school share copy without sending or opening anything',async()=>{
   const share=vi.fn(async(_data:{text:string})=>{});Object.defineProperty(navigator,'share',{configurable:true,value:share});
@@ -47,5 +50,22 @@ describe('student card language',()=>{
   fireEvent.click(screen.getByTestId('club-crew-mode-create'));await screen.findByPlaceholderText('For example: Engineering crew');
   cleanup();show('crew');await screen.findByText('شلة هندسة');fireEvent.click(screen.getByText('EN'));await screen.findByText('Crew members');
   expect(screen.getByText('شلة هندسة')).toBeTruthy();
+  fireEvent.click(screen.getByTestId('club-school-story'));expect(screen.getByRole('dialog').textContent).toBe('/cut-club-crew-story-en.html?embed=1');
+  fireEvent.click(screen.getByText('AR'));expect(screen.getByRole('dialog').textContent).toBe('/cut-club-crew-story.html?embed=1');
+ });
+});
+
+describe('static student story variants',()=>{
+ it.each(['school','crew'])('preserves %s story timing, numeric animations and no untranslated Arabic',kind=>{
+  const ar=readFileSync('public/cut-club-'+kind+'-story.html','utf8');
+  const en=readFileSync('public/cut-club-'+kind+'-story-en.html','utf8');
+  const isSchool=kind==='school';
+  const timing=(s:string)=>Array.from(s.matchAll(/label:'[^']*',dur:(\d+)/g),m=>Number(m[1]));
+  expect(timing(en)).toEqual(timing(ar));
+  expect(timing(en)).toEqual(isSchool?[7000,8000,9000,10000,10000,10000,8500,9000]:[7500,8000,9000,10000,9500]);
+  expect(en).not.toMatch(/\p{Script=Arabic}/u);
+  for(const exact of isSchool?['[[5,5],[10,10],[20,15],[30,20],[45,25],[60,30],[80,35],[100,40]]','cnt(180,312,0,20,.6,1.4','c:[0,12]']:['crewRing(180,200,118,20,.5,.24)','cnt(180,212,0,20,.5,4.8','[5,10,15,20].map']) {
+    expect(ar).toContain(exact);expect(en).toContain(exact);
+  }
  });
 });
