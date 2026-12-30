@@ -118,8 +118,19 @@ for (const scenario of [
       expect(geometry.artHeight).toBeGreaterThan(30);
       expect(geometry.footBottom).toBeLessThanOrEqual(geometry.viewport+1);
       await noOverflow(page);
-      if(index+1 < scenario.labels.length) await page.keyboard.press("ArrowLeft");
+      if(index+1 < scenario.labels.length) await page.keyboard.press("ArrowRight");
     }
+    // LTR controls: keyboard, side taps and swipes all move in reading order.
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".story.on")).toHaveAttribute("aria-label", scenario.labels.at(-2)!);
+    await page.mouse.click(300,280);
+    await expect(page.locator(".story.on")).toHaveAttribute("aria-label", scenario.labels.at(-1)!);
+    await page.mouse.click(20,280);
+    await expect(page.locator(".story.on")).toHaveAttribute("aria-label", scenario.labels.at(-2)!);
+    await page.mouse.move(270,280);await page.mouse.down();await page.mouse.move(60,280);await page.mouse.up();
+    await expect(page.locator(".story.on")).toHaveAttribute("aria-label", scenario.labels.at(-1)!);
+    await page.mouse.move(60,280);await page.mouse.down();await page.mouse.move(270,280);await page.mouse.up();
+    await expect(page.locator(".story.on")).toHaveAttribute("aria-label", scenario.labels.at(-2)!);
     await expect(page.locator("#close")).toHaveAttribute("aria-label", "Close");
     expect(errors).toEqual([]);
   });

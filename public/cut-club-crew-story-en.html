@@ -362,7 +362,7 @@ function setWallet(w,c,g){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root=$('#stories');
-root.innerHTML=STORIES.map((s,i)=>`<section class="story" aria-label="${s.label}" style="${s.g?`--g:${s.g}`:''}"><div class="art">${(()=>{let a=s.art().replace(/(<svg[^>]*>)/,m=>m+(RINGS[i]||[]).map((r,j)=>focus(r[0],r[1],r[2],j)).join(''));if(HUD[i])a=a.replace('viewBox="0 0 360 400"','viewBox="0 0 360 496"').replace(/<\/svg>$/,walletSVG(HUD[i].d)+'</svg>');return a})()}</div><div class="cap">${s.cap}</div><div class="foot"></div>${s.hint?'<div class="hint" aria-hidden="true"><span>›</span><span>‹</span></div>':''}</section>`).join('');
+root.innerHTML=STORIES.map((s,i)=>`<section class="story" aria-label="${s.label}" style="${s.g?`--g:${s.g}`:''}"><div class="art">${(()=>{let a=s.art().replace(/(<svg[^>]*>)/,m=>m+(RINGS[i]||[]).map((r,j)=>focus(r[0],r[1],r[2],j)).join(''));if(HUD[i])a=a.replace('viewBox="0 0 360 400"','viewBox="0 0 360 496"').replace(/<\/svg>$/,walletSVG(HUD[i].d)+'</svg>');return a})()}</div><div class="cap">${s.cap}</div><div class="foot"></div>${s.hint?'<div class="hint" aria-hidden="true"><span>‹</span><span>›</span></div>':''}</section>`).join('');
 // Safari drops an SVG element's own transform attribute (its position) while a CSS animation runs on it,
 // so every animated element gets its position from a wrapper group instead.
 {const NS='http://www.w3.org/2000/svg',A=/\b(pop|float|stamp|bob|wave|pulse|spin|tw|shake|lid|prize|eye)\b/;
@@ -434,17 +434,17 @@ function tick(t){
 }
 const setPause=v=>{paused=v;$('#app').classList.toggle('paused',v);const sv=svgs[cur];if(!sv||reduce)return;v?sv.pauseAnimations():sv.unpauseAnimations()};
 
-// taps: left side = next, right side = previous (RTL stories); hold = pause
+// taps: right side = next, left side = previous (LTR stories); hold = pause
 let down=0,held=false,holdT=0,sx=0,sy=0;
 const app=$('#app');
 app.addEventListener('pointerdown',e=>{down=performance.now();held=false;sx=e.clientX;sy=e.clientY;holdT=setTimeout(()=>{held=true;setPause(true)},260)});
 app.addEventListener('pointerup',e=>{clearTimeout(holdT);if(held){setPause(false);return}
  const dx=e.clientX-sx,dy=e.clientY-sy;
- if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx>0?next():prev();return}
- const r=app.getBoundingClientRect();(e.clientX-r.left)<r.width/2?next():prev()});
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev();return}
+ const r=app.getBoundingClientRect();(e.clientX-r.left)>r.width/2?next():prev()});
 app.addEventListener('pointercancel',()=>{clearTimeout(holdT);if(held)setPause(false)});
 app.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowRight'){e.preventDefault();prev()}});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();prev()}});
 document.addEventListener('visibilitychange',()=>setPause(document.hidden));
 
 const start=d=>{show(Math.min(Math.max(0,d?.i|0),S.length-1));requestAnimationFrame(t=>{t0=t;tick(t)})};
