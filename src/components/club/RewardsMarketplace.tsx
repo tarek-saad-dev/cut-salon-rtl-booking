@@ -100,7 +100,7 @@ export default function RewardsMarketplace(){
     {bought&&<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-5 text-sm text-[#d7f2e3]">
       <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-300" size={20}/>
       <div className="space-y-1">
-        <p className="font-bold">{t("اشتريت","Purchased")} {localizedClubLabel(lang,bought.nameAr)} {t("بـ","for")} {[bought.coinsCharged>0?coins(bought.coinsCharged)+" CC":"",bought.gemsCharged>0?coins(bought.gemsCharged)+" "+gemsWord(bought.gemsCharged):""].filter(Boolean).join(" + ")}{t(". رصيدك دلوقتي",". Balance now")} {coins(bought.balanceAfter)} CC{bought.gemsAfter!==null&&<> و{coins(bought.gemsAfter)} {gemsWord(bought.gemsAfter)}</>}.</p>
+        <p className="font-bold">{t("اشتريت","Purchased")} {localizedClubLabel(lang,bought.nameAr)} {t("بـ","for")} {[bought.coinsCharged>0?coins(bought.coinsCharged)+" CC":"",bought.gemsCharged>0?coins(bought.gemsCharged)+" "+gemsWord(bought.gemsCharged):""].filter(Boolean).join(" + ")}{t(". رصيدك دلوقتي",". Balance now")} {coins(bought.balanceAfter)} CC{bought.gemsAfter!==null&&<>{t(" و", " and ")}{coins(bought.gemsAfter)} {gemsWord(bought.gemsAfter)}</>}.</p>
         <p>{t("القسيمة في محفظتك. في زيارتك الجاية قول للكاشير وهو يطبّقها على الخدمة.","Your voucher is in your wallet. Show it to the cashier next visit.")}{bought.expiresAfterDays!==null&&t(` صلاحيتها ${bought.expiresAfterDays} يوم.`,` Valid for ${bought.expiresAfterDays} days.`)}</p>
         <p dir="ltr" lang="en" className="font-mono text-[11px] text-[#a9cdb9]">{bought.voucherCode}</p>
       </div>
@@ -148,7 +148,7 @@ export default function RewardsMarketplace(){
             {selected===item.id?t("إخفاء التفاصيل", "Hide details"):t("تفاصيل المكافأة", "Reward details")}
           </button>
           {selected===item.id&&<p role="region" className="rounded-xl bg-[#241820] p-3 text-xs leading-6 text-[#cdb8a8]">
-            {item.description||t("خدمة من CUT Salon.", "CUT Salon service.")}
+            {localizedClubLabel(lang,item.description)||t("خدمة من CUT Salon.", "CUT Salon service.")}
             {item.expiresAfterDays!==null&&<span className="block">{t(`صلاحية القسيمة بعد الشراء: ${item.expiresAfterDays} يوم.`,`Voucher valid for ${item.expiresAfterDays} days after purchase.`)}</span>}
             {!item.serviceMappingReady&&<span className="block text-amber-200">{t("ربط الخدمة بالكاشير تحت المراجعة.", "Service link is under review.")}</span>}
           </p>}
@@ -172,7 +172,7 @@ export default function RewardsMarketplace(){
             </button>)
           :<button type="button" disabled aria-label={catalog.purchaseEnabled?t("شراء ", "Buy ")+localizedRewardName(lang,item)+": "+reasonFor(item,catalog.balance,catalog.gemBalance):t("شراء ", "Buy ")+localizedRewardName(lang,item)+t(" غير متاح حاليًا", " unavailable now")}
             className="flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#614a48]/50 px-4 text-sm font-bold text-[#d8c4b6]/70">
-            <LockKeyhole size={15}/> {catalog.purchaseEnabled?reasonFor(item,catalog.balance,catalog.gemBalance):"الشراء قريبًا"}
+            <LockKeyhole size={15}/> {catalog.purchaseEnabled?reasonFor(item,catalog.balance,catalog.gemBalance):t("الشراء قريبًا", "Purchasing coming soon")}
           </button>}
         </div>
       </article>)}
