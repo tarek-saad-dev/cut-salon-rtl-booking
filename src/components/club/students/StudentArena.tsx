@@ -79,7 +79,7 @@ export function crewQuests(c: Crew, open: boolean): Quest[] {
   return sequence([
     { id: "join", title: c.isFounder ? "أسست الجروب" : "دخلت الجروب", done: true },
     { id: "friend", title: "هات صاحب واحد على الأقل", detail: `الخصم بيبدأ من ${ar(c.minMembersToOpen)} في الجروب`, reward: "ابعت اللينك", done: taken >= c.minMembersToOpen },
-    { id: "card", title: mine === "RENEW" ? "ورّي كارنيه السنة دي للكاشير" : mine === "IDLE" ? "زورنا عشان ترجع تتحسب" : "ورّي كارنيه الجامعة للكاشير", reward: "+1%", done: mine === "COUNTS" },
+    { id: "card", title: mine === "RENEW" ? "ورّي كارنيه السنة دي للكاشير" : mine === "IDLE" ? "زورنا عشان ترجع تتحسب" : "ورّي كارنيه الجامعة للكاشير", reward: "1% زيادة", done: mine === "COUNTS" },
     { id: "open", title: open ? "الخصم اشتغل للجروب" : "الخصم يشتغل", detail: open ? undefined : `لما ${ar(c.minMembersToOpen)} يتحسبوا`, done: open },
     nextGem
       ? { id: "gem", title: `وصّلوا ${ar(nextGem)} محسوبين`, detail: `خصمكم يبقى ${ar(nextGem * c.percentPerMember)}% وكل واحد ياخد جوهرة`, reward: "+جوهرة", done: false }
@@ -108,13 +108,11 @@ function Hero({ kind }: { kind: StudentKind }) {
   return <section className={"relative overflow-hidden rounded-[28px] border p-5 " + t.box} data-testid="club-student-hero">
     <span aria-hidden="true" className="pointer-events-none absolute -top-20 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full opacity-25 blur-3xl" style={{ background: crew ? "#5ee6d6" : "#f5c451" }} />
     <div className="relative flex items-center gap-3">
-      <span className={"grid h-14 w-14 shrink-0 place-items-center rounded-2xl " + t.chip}>{crew ? <Users size={26} aria-hidden="true" /> : <GraduationCap size={26} aria-hidden="true" />}</span>
-      <div className="min-w-0 flex-1">
-        <h1 className="text-[22px] font-black leading-8">{crew ? "جروبات الجامعة" : "مدارس CUT CLUB"}</h1>
-        <p className={"text-[14px] leading-6 " + t.soft}>{crew ? "أسس جروب صحاب، وكل صاحب يتحسب يزوّد 1% لكلكم" : "المدرسة كلها بتاخد خصم، وبيكبر مع كل زميل"}</p>
-      </div>
-      <span className={"shrink-0 rounded-2xl px-3 py-2 text-center " + t.primary}><span className="block text-[11.5px] font-bold">لحد</span><span className="block text-[24px] font-black leading-7">{crew ? "20%" : "40%"}</span></span>
+      <span className={"grid h-12 w-12 shrink-0 place-items-center rounded-2xl " + t.chip}>{crew ? <Users size={24} aria-hidden="true" /> : <GraduationCap size={24} aria-hidden="true" />}</span>
+      <h1 className="min-w-0 flex-1 text-[22px] font-black leading-8">{crew ? "جروبات الجامعة" : "مدارس CUT CLUB"}</h1>
+      <span className={"shrink-0 rounded-full px-3 py-1.5 text-[15px] font-black " + t.primary}>لحد {crew ? "20%" : "40%"}</span>
     </div>
+    <p className={"relative mt-2 text-[14.5px] leading-6 " + t.soft}>{crew ? "أسس جروب صحاب، وكل صاحب يتحسب يزوّد الخصم 1% لكلكم." : "المدرسة كلها بتاخد خصم، وبيكبر مع كل زميل ينضم."}</p>
   </section>;
 }
 
@@ -213,7 +211,7 @@ export default function StudentArena({ kind, go }: { kind: StudentKind; go?: (to
     const share = async () => { if (await shareCrew(c)) setCopied(true); };
     const step = crewNextStep(c, l.percent, l.open, () => void share());
     const me = c.members.find((m) => m.me);
-    const reward = me && seatState(me) !== "COUNTS" ? "+1% للجروب" : step.action.onClick ? "+1% لكل صاحب" : undefined;
+    const reward = me && seatState(me) !== "COUNTS" ? "1% زيادة للجروب" : step.action.onClick ? "1% لكل صاحب" : undefined;
     const xpLine = !l.open ? `الخصم بيبدأ لما ${ar(c.minMembersToOpen)} يتحسبوا. محسوب دلوقتي ${ar(counted)}.`
       : nextStop ? `فاضل ${ar(nextStop.members - counted)} وتوصلوا ${ar(nextStop.percent)}%${nextStop.gem ? "، وكل واحد ياخد جوهرة" : ""}.` : "الجروب وصل لأعلى خصم.";
     return page("club-school", `جروب ${c.crewName}`, <>

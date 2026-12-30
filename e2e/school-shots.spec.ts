@@ -36,6 +36,8 @@ for (const [name, area, state, id] of [
     await page.goto(`/club/preview?area=${area}${state ? `&school=${state}` : ""}`);
     await expect(page.getByTestId(id)).toBeVisible();
     await page.waitForTimeout(2200);
+    // Fixed bars would show up in the middle of a full-page picture: lay them in the flow for the shot.
+    await page.addStyleTag({ content: ".fixed{position:absolute!important}" });
     await page.screenshot({ path: shots + name + ".png", fullPage: true });
   });
 }
