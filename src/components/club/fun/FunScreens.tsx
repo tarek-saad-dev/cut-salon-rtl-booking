@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, Crown, Gift, Scissors, Ticket } from "lucide-react";
 import { usePasses, usePassesSummary } from "./usePasses";
+import { PassCard } from "./PassCard";
 import { useClubLanguage, localizedRewardName, localizedClubLabel } from "../clubLanguage";
 import type { VerifiedClubMember } from "../CutClubExperience";
 import MovementHistory from "../MovementHistory";
@@ -97,6 +98,8 @@ function PassesRow({ go }: { go: Go }) {
   const { view } = usePasses();
   const detail = usePassesSummary(view, t);
   if (!detail) return null;
+  const live = view?.mine.find((p) => p.status === "ACTIVE");
+  if (live) return <Settle order={5}><PassCard p={live} onOpen={() => go("passes")} /></Settle>;
   return <Settle order={5}><div className="overflow-hidden rounded-[24px] bg-[#1d1319]">
     <Row testId="club-home-passes" onClick={() => go("passes")} icon={<Ticket className="h-8 w-8 text-[#f5c451]" aria-hidden="true" />} label="CUT PASS" detail={detail} />
   </div></Settle>;

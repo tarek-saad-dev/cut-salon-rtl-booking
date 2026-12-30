@@ -40,7 +40,24 @@ describe("CUT PASS in CUT CLUB", () => {
       lines: [{ name: "حلاقة شعر", isBonus: false, left: 3, total: 4 }, { name: "فوطة", isBonus: true, left: 2, total: 2 }] }] }));
     render(<FunPasses />);
     expect(await screen.findByText("كروتي")).toBeInTheDocument();
-    expect(screen.getByText(/فاضلك 3 من 4 زيارة/)).toBeInTheDocument();
+    expect(screen.getByText(/فاضل 3 من 4/)).toBeInTheDocument();
+    const slots = screen.getAllByTestId("club-pass-slots")[0].querySelectorAll("[data-used]");
+    expect(Array.from(slots).map((el) => el.getAttribute("data-used"))).toEqual(["1", "0", "0", "0"]);
+    fireEvent.click(screen.getByTestId("club-pass-turn"));
+    expect(screen.getByTestId("club-pass-turn")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("club-pass-back")).toHaveTextContent("-CUT-");
+  });
+
+  it("gives each monthly card its own look, with the saving as a percent", async () => {
+    const names = ["PASS المظبوط", "PASS الدقن", "PASS الشعر", "PASS السكين كير", "PASS الكامل"];
+    serve(view({ offers: names.map((nameAr, k) => ({ ...offer, passProductId: 10 + k, nameAr, price: 750, value: 1000, saving: 250, validityDays: 30,
+      items: [{ name: "حلاقة شعر", qty: 2, isBonus: false, listPrice: 200 }] })) }));
+    render(<FunPasses />);
+    expect(await screen.findByText("المظبوط")).toBeInTheDocument();
+    const themes = screen.getAllByTestId("club-pass-offer").map((el) => el.getAttribute("data-theme"));
+    expect(themes).toEqual(["mazboot", "beard", "hair", "skin", "complete"]);
+    expect(screen.getAllByText("وفّر 25%")).toHaveLength(5);
+    expect(screen.getAllByText(/صالح شهر/)).toHaveLength(5);
   });
 
   it("a member not linked yet is told to ask the cashier, with no request button", async () => {
