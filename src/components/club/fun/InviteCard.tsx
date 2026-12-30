@@ -2,8 +2,8 @@
 import { useClubLanguage } from "../clubLanguage";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Copy, MessageCircle } from "lucide-react";
-import GrowTree from "./GrowTree";
+import { Check, Coins, Copy, Gem, MessageCircle } from "lucide-react";
+import RewardPath, { PER_FRIEND, pathSpots } from "./RewardPath";
 import Celebration from "./Celebration";
 import { playCutSound } from "@/lib/sound/cutSounds";
 import Confetti from "./Confetti";
@@ -12,14 +12,17 @@ import { Settle } from "./Motion";
 import { CutClubStoryBubble } from "../CutClubStory";
 import { BottomSheet } from "./FunBits";
 import { btnGold, btnShare, btnSoft } from "./ClubFunContext";
-import { friendsWord, milestonePrize, useReferral, useTree, type ActiveTree } from "./useClubData";
+import { friendsWord, useReferral, useTree, type ActiveTree } from "./useClubData";
 import { inviteLink } from "@/lib/booking/inviteCode";
 
 const shareText = (code: string, lang: "ar"|"en" = "ar") => lang === "en" ? `Use my code ${code} at CUT Salon for a discount on your first visit.\nBook here: ${inviteLink(code)}` : `استخدم كودي ${code} في CUT Salon وخد خصم على أول زيارة ليك.\nاحجز من هنا: ${inviteLink(code)}`;
 const waLink = (code: string, lang: "ar"|"en" = "ar") => `https://wa.me/?text=${encodeURIComponent(shareText(code,lang))}`;
 
-/** "كبّرها بـ٥ أصحاب" with the right Arabic count. */
-function growBy(n: number) { return n === 1 ? "بصاحب واحد" : n === 2 ? "بصاحبين" : `بـ${friendsWord(n)}`; }
+/** A raised number, like the prize percentages around the box: light face over darker layers. */
+function Big3D({ value, face, edge }: { value: string; face: string; edge: string }) {
+  return <span dir="ltr" className="inline-block text-[34px] font-black leading-none tracking-tight"
+    style={{ color: face, textShadow: `0 1px 0 ${edge}, 0 2px 0 ${edge}, 0 3px 0 ${edge}, 0 4px 0 ${edge}, 0 8px 10px rgba(0,0,0,.5)` }}>{value}</span>;
+}
 
 /** How grown the plant is: one of five stages between the last prize reached and the next one. */
 const SEEN_KEY = "cutclub.tree.seenDirect";
@@ -113,10 +116,18 @@ export default function InviteCard({ story = false }: { story?: boolean } = {}) 
   const friends = tree ? tree.nodes.filter(n => n.depth === 1).map(n => n.name).reverse() : [];
   const fresh = useTreeGrowth(tree ? tree.direct : null);
   const count = tree ? tree.size : referral && referral.status !== "LINK_REQUIRED" ? referral.summary.successfulReferrals : 0;
-  const next = tree?.milestones.next ?? null;
-  const line = !code ? (status === "loading" ? "…" : t("شجرتك مستنية كودك", "Your tree is waiting for your code"))
-    : next ? t(`كبّرها ${growBy(next.needed)} وخد ${milestonePrize(next)}`,`Invite ${next.needed} more ${next.needed === 1 ? "friend" : "friends"} and earn ${milestonePrize(next,lang)}`)
-      : t("كل صاحب يجي بكودك بيكسبك كوينز وجوهرة", "Every friend using your code earns you coins and a gem");
+  const oldestFirst = tree ? tree.nodes.map(n => n.name) : [];
+  const path = pathSpots(tree, oldestFirst, count, fresh);
+  const gift = path.spots.find(sp => sp.kind === "gift");
+  const giftTotal = gift && gift.kind === "gift" ? { coins: gift.gain.coins + gift.bonus.coins, gems: gift.gain.gems + gift.bonus.gems } : null;
+  const ar = (v: number) => v.toLocaleString(locale);
+  const freshNames = fresh > 0 ? friends.slice(0, fresh).join(t(" و", " and ")) : undefined;
+  const tips = code ? [
+    t("ابعت كودك لصاحبك على واتساب 👇", "Send your code to a friend on WhatsApp 👇"),
+    t(`أول ما صاحبك يدفع أول فاتورة، تاخد ${ar(PER_FRIEND.coins)} كوين وجوهرة 💎`, `When your friend pays their first bill, you get ${PER_FRIEND.coins} coins and a gem 💎`),
+    t("وصاحبك ياخد خصم على أول زيارة ليه", "And your friend gets a first-visit discount"),
+    ...(giftTotal ? [t(`كمّل الطريق، الهدية الكبيرة فيها ${ar(giftTotal.coins)} كوين و${ar(giftTotal.gems)} ${giftTotal.gems === 1 ? "جوهرة" : giftTotal.gems === 2 ? "جوهرتين" : "جواهر"} 🎁`, `Keep going: the big gift holds ${giftTotal.coins} coins and ${giftTotal.gems} gems 🎁`)] : []),
+  ] : [status === "loading" ? "…" : t("طلّع كودك الأول، وكل صاحب يجي بيه يكسّبك كوينز وجوهرة", "Get your code first: every friend who uses it earns you coins and a gem")];
   const copy = async () => {
     if (!code) return;
     try { await navigator.clipboard.writeText(code); setCopied(true); playCutSound("copy", "club"); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); }
@@ -133,16 +144,24 @@ export default function InviteCard({ story = false }: { story?: boolean } = {}) 
 
   return <section aria-label={t("ادعي صحابك", "Invite your friends")} data-testid="club-invite-card"
     className="rounded-[28px] border-2 border-[#f5c451]/30 bg-gradient-to-b from-[#3b1a27] to-[#2b1720] px-5 pt-5 pb-6 shadow-[0_6px_0_#140c11]">
-    <Settle order={0}><GrowTree friends={friends} slots={next ? next.needed : 3} stage={plantStage(tree, count)} line={line}
-      fresh={fresh} levels={tree ? { direct: tree.direct, level2: tree.level2 } : undefined}
-      progress={tree && next ? { have: tree.size, target: next.size } : undefined}
-      beside={story ? <CutClubStoryBubble /> : undefined}
+    <Settle order={0} className="flex items-start justify-between gap-3">
+      <div data-testid="club-grow-line">
+        <p className="text-[15px] font-black text-[#ffe3b0]">{t("كل صاحب يجي بكودك", "Every friend with your code")}</p>
+        <p className="mt-1.5 flex items-start gap-4" aria-label={t(`${ar(PER_FRIEND.coins)} كوين وجوهرة`, `${PER_FRIEND.coins} coins and a gem`)}>
+          <span className="flex flex-col items-center"><span className="inline-flex items-center gap-1"><Coins className="h-7 w-7 text-[#f5c451]" aria-hidden="true" /><Big3D value={`+${ar(PER_FRIEND.coins)}`} face="#ffe3b0" edge="#b8860b" /></span><span className="mt-1 text-[12px] font-bold text-[#f5d58a]">{t("كوين", "coins")}</span></span>
+          <span className="flex flex-col items-center"><span className="inline-flex items-center gap-1"><Gem className="h-7 w-7 text-[#d1b3ff]" aria-hidden="true" /><Big3D value={`+${ar(PER_FRIEND.gems)}`} face="#e9dbff" edge="#7c55c4" /></span><span className="mt-1 text-[12px] font-bold text-[#e2ccff]">{t("جوهرة", "gem")}</span></span>
+        </p>
+      </div>
+      {story && <div className="shrink-0" data-testid="club-grow-beside"><CutClubStoryBubble /></div>}
+    </Settle>
+    {path.spots.length > 0 ? <Settle order={1} className="mt-4"><RewardPath spots={path.spots} needed={path.needed} skipped={path.skipped} tips={tips} freshNames={freshNames}
       seedLabel={code ? t("ابعت كودك لصاحب يكبّر شجرتك", "Share your code to grow your tree") : t("طلّع كودك وابدأ شجرتك", "Get your code and start your tree")}
       onSeed={() => {
         if (code) setSheet(true);
         else if (referral?.status === "NOT_ACTIVATED" && referral.canActivate) void onActivate();
         else if (typeof window !== "undefined") window.location.assign("/book");
       }} /></Settle>
+      : <p className="mt-3 text-center text-[15px] font-bold text-[#e7cfb9]">{t("وصلت لكل الهدايا! كل صاحب جديد لسه بيكسّبك كوينز وجوهرة", "You reached every gift! Each new friend still earns you coins and a gem")}</p>}
     <div className="mt-5 space-y-3">
       {code && <>
         <Settle order={2}><Ticket code={code} onCopy={copy} copied={copied} /></Settle>

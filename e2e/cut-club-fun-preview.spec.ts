@@ -76,6 +76,16 @@ test("the site's top bar sits at the very top on an iPhone, even when the layout
   await page.screenshot({ path: shots + "iphone-nav-scrolled.png" });
 });
 
+test("a member with no friends yet sees the whole path to the big gift", async ({ page }) => {
+  await page.setViewportSize(iphone);
+  await page.goto("/club/preview?tree=new");
+  await expect(page.getByTestId("club-gift-total")).toBeVisible();
+  await expect(page.getByTestId("club-path-reward")).toHaveCount(4);
+  await page.waitForTimeout(1600);
+  await noOverflow(page);
+  await page.screenshot({ path: shots + "iphone-home-new.png" });
+});
+
 test("tapping a glowing seed opens the send-your-code sheet", async ({ page }) => {
   await page.setViewportSize(iphone);
   await page.goto("/club/preview");
