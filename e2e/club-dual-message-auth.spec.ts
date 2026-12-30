@@ -49,7 +49,7 @@ test('English pending copy, expiry and explicit cancellation; no session inferre
  await page.goto('/club');await page.locator('#cutclub-phone').fill('01001234567');
  await page.getByRole('button',{name:'WhatsApp message'}).click();
  await expect(page.getByRole('heading',{name:'Confirm by WhatsApp message'})).toBeVisible();
- await expect(page.getByRole('alert')).toContainText('expired');
+ await expect(page.getByTestId('cut-club-auth-error')).toContainText('expired');
  await expect(page.getByRole('link',{name:'Open WhatsApp and send the message'})).toHaveCount(0);
  await page.getByRole('button',{name:'Use OTP or edit number'}).click();
  await expect(page.getByRole('button',{name:'Send OTP code'})).toBeVisible();
