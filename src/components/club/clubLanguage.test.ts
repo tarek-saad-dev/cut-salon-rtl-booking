@@ -101,6 +101,18 @@ const canonical = [
   [
     "جايزة من صندوق المفاجأة",
     "Mystery box prize"
+  ],
+  [
+    "الفيد",
+    "Fade"
+  ],
+  [
+    "شعر ودقن",
+    "Hair and beard"
+  ],
+  [
+    "بروتين أرجان أونكس شعر قصير",
+    "Short-hair Argan Onix protein"
   ]
 ] as const;
 describe('CUT CLUB canonical server labels', () => {

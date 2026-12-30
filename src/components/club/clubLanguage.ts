@@ -15,6 +15,9 @@ export function localizedRewardName(lang: ClubLanguage,item: {nameAr:string;name
 /** Only documented catalog terms are translated when older API rows lack nameEn.
  * Preserve unknown custom names instead of misrepresenting the reward. */
 const terms: Record<string,string> = {
+  "الفيد": "Fade",
+  "شعر ودقن": "Hair and beard",
+  "بروتين أرجان أونكس شعر قصير": "Short-hair Argan Onix protein",
   // Exact terms emitted by Casher's member wallet and approved reward catalog.
   "نقاط من زيارة": "Coins earned from a visit",
   "إضافة نقاط": "Coins added",

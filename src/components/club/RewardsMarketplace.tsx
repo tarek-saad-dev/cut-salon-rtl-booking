@@ -148,7 +148,7 @@ export default function RewardsMarketplace(){
             {selected===item.id?t("إخفاء التفاصيل", "Hide details"):t("تفاصيل المكافأة", "Reward details")}
           </button>
           {selected===item.id&&<p role="region" className="rounded-xl bg-[#241820] p-3 text-xs leading-6 text-[#cdb8a8]">
-            {localizedClubLabel(lang,item.description)||t("خدمة من CUT Salon.", "CUT Salon service.")}
+            {item.description?localizedClubLabel(lang,item.description):t("خدمة من CUT Salon.", "CUT Salon service.")}
             {item.expiresAfterDays!==null&&<span className="block">{t(`صلاحية القسيمة بعد الشراء: ${item.expiresAfterDays} يوم.`,`Voucher valid for ${item.expiresAfterDays} days after purchase.`)}</span>}
             {!item.serviceMappingReady&&<span className="block text-amber-200">{t("ربط الخدمة بالكاشير تحت المراجعة.", "Service link is under review.")}</span>}
           </p>}
