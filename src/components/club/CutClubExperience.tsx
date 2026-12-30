@@ -148,7 +148,7 @@ function MemberCard({ member }: { member: VerifiedClubMember | null }) {
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#edd2bc]/30 bg-white/10"><Scissors className="h-6 w-6 text-[#f3dcc6]" aria-hidden="true" /></div>
     </div>
     <div className="relative mt-12 grid grid-cols-2 gap-4 border-t border-white/20 pt-5">
-      <div><p className="text-xs text-[#d9bda9]">{t("المستوى", "Tier")}</p><p className="mt-1 text-lg font-bold text-[#fff7ed]">{member?.gems ? localizedClubTierName(lang,member.gems.tierCode,member.gems.tierName) : member?.tier ?? t("غير متاح", "Unavailable")}</p></div>
+      <div><p className="text-xs text-[#d9bda9]">{t("المستوى", "Tier")}</p><p className="mt-1 text-lg font-bold text-[#fff7ed]">{member?.tier ?? t("غير متاح", "Unavailable")}</p></div>
       <div><p className="text-xs text-[#d9bda9]">CUT Coins</p><p dir="ltr" className="mt-1 text-start text-2xl font-bold tabular-nums text-[#fff7ed]">{numberOrNull(member?.coins,locale) ?? "—"}</p></div>
     </div>
     {member?.gems && <div data-testid="cut-club-card-gems" className="relative mt-4 flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3">
@@ -416,7 +416,7 @@ export default function CutClubExperience({ member = null, initialArea = "wallet
         <div className="mt-9 rounded-2xl border border-[#e6c5a5]/20 bg-gradient-to-br from-[#4e1a29] to-[#21141b] p-4">
           <p className="text-xs text-[#d7b89f]">{t("بطاقة النادي", "Club card")}</p>
           <p className="mt-3 text-sm font-bold text-[#fff1e4]">{member?.displayName ?? t("مساحة العميل", "Member area")}</p>
-          <p className="mt-2 text-[11px] text-[#d2b5a2]">{member?.gems ? localizedClubTierName(lang,member.gems.tierCode,member.gems.tierName) : member?.tier ?? t("عضوية خاصة", "Private membership")}</p>
+          <p className="mt-2 text-[11px] text-[#d2b5a2]">{member?.tier ?? t("عضوية خاصة", "Private membership")}</p>
         </div>
         <nav aria-label={t("أقسام CUT CLUB", "CUT CLUB sections")} className="mt-7 flex-1 space-y-1">
           {nav.map(item => {
