@@ -12,7 +12,7 @@ describe("expired points in the coins history", () => {
     ]} />);
     const expired = screen.getByText(EXPIRED_MOVEMENT_TITLE).closest("li")!;
     expect(expired).toHaveAttribute("data-expired", "true");
-    expect(expired).toHaveTextContent("أقدم من 90 يوم");
+    expect(expired).toHaveTextContent("90 يوم من غير زيارة");
     expect(screen.getByText("نقاط من زيارة").closest("li")).not.toHaveAttribute("data-expired");
   });
 
