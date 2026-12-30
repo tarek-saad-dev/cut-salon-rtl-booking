@@ -10,7 +10,7 @@ import { NextStep, StoryRing, StudentDoors, THEME, cardBox, type Action, type St
 
 type Kind = StudentKind;
 type Status = "loading" | "hidden" | "ready";
-const ar = (n: number) => n.toLocaleString("en-US");
+const count = (lang:ClubLanguage,n:number) => n.toLocaleString(lang==="en"?"en-US":"ar-EG");
 const STORY = "/cut-club-school-story.html?embed=1";
 const SEEN = "cutclub-school-story-seen-v1";
 const CREW_STORY = "/cut-club-crew-story.html?embed=1";
@@ -75,7 +75,8 @@ function seatLayout() {
 }
 
 export function Stadium({ active, nextAt, me }: { active: number; nextAt: number | null; me: boolean }) {
-  const {t:tx}=useClubLanguage();
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const seats = useMemo(() => seatLayout(), []);
   const lit = Math.min(active, seats.length);
   const goal = nextAt ? Math.min(nextAt, seats.length) : null;
@@ -104,7 +105,8 @@ export function Stadium({ active, nextAt, me }: { active: number; nextAt: number
 
 
 function Steps({ at, kind }: { at: 1 | 2 | 3; kind: Kind }) {
-  const {t:tx}=useClubLanguage();
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const t = THEME[kind];
   const items = [kind === "UNIVERSITY" ? tx("دخلت الجروب","Joined the crew") : tx("اخترت المدرسة","Chose your school"), tx("ورّي الكارنيه للكاشير","Show your student ID to the cashier"), tx("خصمك يشتغل","Your discount activates")];
   return <ol className="mt-4 grid grid-cols-3 gap-2" data-testid="club-school-steps">
@@ -120,7 +122,8 @@ function Steps({ at, kind }: { at: 1 | 2 | 3; kind: Kind }) {
 }
 
 function Perks({ kind, data }: { kind: Kind; data: ClubSchool }) {
-  const {t:tx}=useClubLanguage();
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const t = THEME[kind];
   const tile = "rounded-2xl p-2.5 text-center " + t.panel;
   return <ul className="mt-4 grid grid-cols-3 gap-2" data-testid="club-school-perks">
@@ -136,7 +139,8 @@ function Perks({ kind, data }: { kind: Kind; data: ClubSchool }) {
 }
 
 function Board({ kind, board }: { kind: Kind; board: ClubSchool["board"] }) {
-  const {t:tx}=useClubLanguage();
+  const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const t = THEME[kind];
   if (board.length < 2) return null;
   return <div className="mt-5">
@@ -154,6 +158,7 @@ function Board({ kind, board }: { kind: Kind; board: ClubSchool["board"] }) {
 /** The one thing a school member should do now. */
 function schoolNextStep(data: ClubSchool, share: () => void, lang:ClubLanguage): { title: string; body: string; action: Action; secondary?: Action } {
   const tx=(a:string,b:string)=>pickClubText(lang,a,b);
+  const ar=(n:number)=>count(lang,n);
   const l = data.school!.level;
   const book: Action = { label: tx("احجز زيارتك","Book your visit"), href: BOOK, testId: "club-school-book" };
   const invite: Action = { label: tx("ادعي زمايلك","Invite classmates"), onClick: share, testId: "club-school-share" };
@@ -170,6 +175,7 @@ function schoolNextStep(data: ClubSchool, share: () => void, lang:ClubLanguage):
  */
 export default function SchoolStadium() {
   const {lang,dir,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const { demo } = useClubFun();
   const [data, setData] = useState<ClubSchool | null>(null);
   const [status, setStatus] = useState<Status>("loading");

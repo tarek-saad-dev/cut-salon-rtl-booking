@@ -5,7 +5,7 @@ import { Check, Copy, Crown, Gem, GraduationCap, Hourglass, KeyRound, Moon, Plus
 import type { ClubCrewPreview, ClubSchool } from "@/lib/club/clubSchool";
 import { NextStep, THEME } from "./studentTheme";
 
-const ar = (n: number) => n.toLocaleString("en-US");
+const count = (lang:ClubLanguage,n:number) => n.toLocaleString(lang==="en"?"en-US":"ar-EG");
 const T = THEME.UNIVERSITY;
 type Crew = NonNullable<ClubSchool["crew"]>;
 type Member = Crew["members"][number];
@@ -60,6 +60,7 @@ export function CrewCircle({ seats, maxMembers, percent, maxPercent, percentPerM
   fresh?: number; size?: "lg" | "sm"; label?: string;
 }) {
   const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const n = Math.max(2, maxMembers);
   const pos = useMemo(() => Array.from({ length: n }, (_, i) => {
     const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
@@ -133,6 +134,7 @@ export function CrewJoin({ busy, onCreate, onJoin, error }: {
   onCreate: (crewName: string, university: string) => void; onJoin: (code: string) => void;
 }) {
   const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const [mode, setMode] = useState<"pick" | "create" | "code">("pick");
   const [crewName, setCrewName] = useState("");
   const [uni, setUni] = useState("");
@@ -144,9 +146,9 @@ export function CrewJoin({ busy, onCreate, onJoin, error }: {
       <div className={"rounded-3xl p-4 text-center " + T.panel}>
         <CrewCircle seats={demo} maxMembers={20} percent={2} maxPercent={20} percentPerMember={1} size="sm" label={tx("مثال: جروب فيه 3، والخصم بيكبر مع كل واحد","Example: a crew of 3, with the discount growing for every member")} />
         <ol className={"mt-3 space-y-1.5 text-start text-[14.5px] leading-6 " + T.soft}>
-          <li className="flex gap-2"><b className={T.accentText}>1</b>{tx("إنت تأسس الجروب أو تدخل بكود صاحبك.","Create a crew or join with a friend's code.")}</li>
-          <li className="flex gap-2"><b className={T.accentText}>2</b>{tx("كل واحد يوري كارنيه الجامعة للكاشير مرة واحدة.","Each member shows their university ID to the cashier once.")}</li>
-          <li className="flex gap-2"><b className={T.accentText}>3</b><span>{tx("كل واحد اتأكد بيزوّد","Each verified member adds")} <b className="text-[#eef6ff]">1%</b> {tx("للجروب كله، لحد","for the whole crew, up to")} <b className="text-[#eef6ff]">20%</b>.</span></li>
+          <li className="flex gap-2"><b className={T.accentText}>{tx("١","1")}</b>{tx("إنت تأسس الجروب أو تدخل بكود صاحبك.","Create a crew or join with a friend's code.")}</li>
+          <li className="flex gap-2"><b className={T.accentText}>{tx("٢","2")}</b>{tx("كل واحد يوري كارنيه الجامعة للكاشير مرة واحدة.","Each member shows their university ID to the cashier once.")}</li>
+          <li className="flex gap-2"><b className={T.accentText}>{tx("٣","3")}</b><span>{tx("كل واحد اتأكد بيزوّد","Each verified member adds")} <b className="text-[#eef6ff]">1%</b> {tx("للجروب كله، لحد","for the whole crew, up to")} <b className="text-[#eef6ff]">20%</b>.</span></li>
         </ol>
       </div>
       <p className="mt-4 text-[15px] font-black">{tx("عايز تعمل إيه؟","What would you like to do?")}</p>
@@ -185,6 +187,7 @@ export function CrewInvite({ code, preview, busy, onJoin, onDismiss, lockedElsew
   lockedElsewhere: boolean; moving: boolean;
 }) {
   const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   if (!preview) return null;
   const ghost: Seat[] = Array.from({ length: preview.seatsTaken }, (_, i) => ({ name: i === 0 ? preview.founder || "؟" : "✓", state: "COUNTS", founder: i === 0, me: false }));
   return <div className={"mt-4 rounded-3xl border-2 border-[#5ee6d6]/70 p-4 " + T.box} data-testid="club-crew-invite">
@@ -213,6 +216,7 @@ const STATE_TEXT: Record<SeatState, { text: string; cls: string; Icon: typeof Ch
 /** What the member should do now, from their own seat and the crew's state. */
 export function crewNextStep(crew: Crew, percent: number, open: boolean, share: () => void,lang:ClubLanguage="ar") {
   const tx=(a:string,b:string)=>pickClubText(lang,a,b);
+  const ar=(n:number)=>count(lang,n);
   const me = crew.members.find((m) => m.me);
   const mine = me ? seatState(me) : "WAITING";
   const counted = crew.members.filter((m) => seatState(m) === "COUNTS").length;
@@ -238,6 +242,7 @@ export function CrewBoard({ crew, percent, open, onRemove, busy, demo }: {
   crew: Crew; percent: number; open: boolean; busy: boolean; demo: boolean; onRemove: (memberId: number) => void;
 }) {
   const {lang,t:tx}=useClubLanguage();
+  const ar=(n:number)=>count(lang,n);
   const [copied, setCopied] = useState<"" | "code" | "link">("");
   const seen = useRef<number | null>(null);
   const [fresh, setFresh] = useState(0);
