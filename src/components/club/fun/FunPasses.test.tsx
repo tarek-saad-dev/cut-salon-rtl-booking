@@ -43,6 +43,9 @@ describe("CUT PASS in CUT CLUB", () => {
     expect(screen.getByText(/فاضل 3 من 4/)).toBeInTheDocument();
     const slots = screen.getAllByTestId("club-pass-slots")[0].querySelectorAll("[data-used]");
     expect(Array.from(slots).map((el) => el.getAttribute("data-used"))).toEqual(["1", "0", "0", "0"]);
+    fireEvent.click(screen.getByTestId("club-pass-turn"));
+    expect(screen.getByTestId("club-pass-turn")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("club-pass-back")).toHaveTextContent("-CUT-");
   });
 
   it("gives each monthly card its own look, with the saving as a percent", async () => {

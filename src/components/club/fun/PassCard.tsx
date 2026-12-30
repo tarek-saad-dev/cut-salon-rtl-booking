@@ -2,9 +2,21 @@
 /**
  * A member's own CUT PASS card in its own look (owner 2026-12-30): every visit on the card is a slot in the
  * card's color, and each visit the cashier puts on an invoice is crossed out and greyed, until the card runs out.
- * Used by the CUT CLUB home and the CUT PASS page, so the card looks the same in both places.
+ * Used by the CUT CLUB home and the CUT PASS page, so the card looks the same in both places. On the CUT PASS
+ * page a tap turns the card over to its back (owner 2026-12-30): deep burgundy with the gold -CUT- mark.
  */
-import { Check } from "lucide-react";
+
+/** The back of every CUT PASS card, as in the CUT PASS ad's card. */
+export function PassCardBack({ name }: { name: string }) {
+  return <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-[24px] border-2 p-4 text-center"
+    style={{ background: "radial-gradient(circle at 50% 40%,#8a1a2b 0%,#5e0f1c 55%,#3a0812 100%)", borderColor: "#c9a36a" }} data-testid="club-pass-back">
+    <p className="text-[44px] font-black leading-none tracking-[.08em] text-[#e8c58a]">-CUT-</p>
+    <p className="mt-2 text-[13px] font-black tracking-[.3em] text-[#f3dcc6]">CUT PASS</p>
+    <p className="mt-4 text-[14px] text-[#f3dcc6]">{name}</p>
+  </div>;
+}
+import { useState } from "react";
+import { Check, RotateCcw } from "lucide-react";
 import type { OwnedPass } from "@/lib/club/passesContract";
 import { useClubLanguage } from "../clubLanguage";
 import { passTheme } from "./passTheme";
@@ -51,9 +63,21 @@ export function PassCard({ p, onOpen }: { p: OwnedPass; onOpen?: () => void }) {
     </div>
     {active && <p className="mt-3 text-[13px] text-[#f3dcc6]">{t(`صالح لحد ${until} · الكاشير بيشطب زيارة مع كل فاتورة`, `Valid until ${until} · the cashier crosses off a visit on each invoice`)}</p>}
   </>;
+  const [back, setBack] = useState(false);
   const cls = "relative block w-full overflow-hidden rounded-[24px] border-2 p-4 text-start" + (active ? "" : " opacity-75");
   const style = { background: th.background, borderColor: edge };
-  return onOpen
-    ? <button type="button" onClick={onOpen} className={cls + " club-tap"} style={style} data-testid="club-pass-owned" data-theme={th.key}>{body}</button>
-    : <div className={cls} style={style} data-testid="club-pass-owned" data-theme={th.key}>{body}</div>;
+  if (onOpen) return <button type="button" onClick={onOpen} className={cls + " club-tap"} style={style} data-testid="club-pass-owned" data-theme={th.key}>{body}</button>;
+  const turn = () => setBack((b) => !b);
+  return <div role="button" tabIndex={0} onClick={turn} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); turn(); } }}
+    aria-pressed={back} className="club-tap grid w-full cursor-pointer text-start [perspective:1200px]" data-testid="club-pass-turn"
+    aria-label={back ? t("ورّيني الزيارات", "Show the visits") : t("اقلب الكارت", "Turn the card over")}>
+    <div className="col-start-1 row-start-1 block transition-transform duration-500 motion-reduce:transition-none [backface-visibility:hidden] [transform-style:preserve-3d]" style={{ transform: back ? "rotateY(180deg)" : "none" }}>
+      <div className={cls} style={style} data-testid="club-pass-owned" data-theme={th.key}>{body}
+        <span className="mt-2 flex items-center gap-1 text-[12px] font-bold text-[#f3dcc6]"><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />{t("دوس تقلب الكارت", "Tap to turn the card over")}</span>
+      </div>
+    </div>
+    <div className="col-start-1 row-start-1 block transition-transform duration-500 motion-reduce:transition-none [backface-visibility:hidden]" style={{ transform: back ? "none" : "rotateY(-180deg)" }} aria-hidden={!back}>
+      <PassCardBack name={th.title(p.nameAr)} />
+    </div>
+  </div>;
 }
