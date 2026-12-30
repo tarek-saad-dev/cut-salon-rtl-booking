@@ -29,9 +29,12 @@ describe("CUT CLUB playful look", () => {
     const card = screen.getByTestId("club-invite-card");
     expect(within(card).getByTestId("club-code-ticket")).toHaveTextContent("KARIM-DEMO");
     expect(within(card).getByTestId("club-share-whatsapp")).toHaveAttribute("href", expect.stringContaining("KARIM-DEMO"));
-    expect(screen.getByTestId("club-grow-line")).toHaveTextContent("كبّرها بصاحب واحد وخد ٢٥ كوين");
-    expect(screen.getByTestId("club-plant")).toHaveAttribute("data-stage", "3");
+    expect(screen.getByTestId("club-grow-line")).toHaveTextContent("كل صاحب يجي بكودك");
+    expect(screen.getByTestId("club-grow-line")).toHaveTextContent("+٢٥");
+    expect(within(card).getAllByTestId("club-friend")).toHaveLength(4);
     expect(screen.getAllByTestId("club-seed")).toHaveLength(1);
+    expect(screen.getByTestId("club-gift-total")).toHaveTextContent("٥٠");
+    expect(screen.getByTestId("club-path-left")).toHaveTextContent("فاضلك صاحب واحد على الهدية الكبيرة");
     expect(f).not.toHaveBeenCalled();
   });
   it("keeps the top calm: the how-it-works story sits inside the code card, no sound button above", () => {
