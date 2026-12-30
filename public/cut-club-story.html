@@ -407,7 +407,7 @@ const STORIES=[
 
 {label:'المتجر',dur:10500,
  art:()=>{const W=300;
-  const IT=[['خصم 20% حلاقة',40,0],['خصم 20% شعر ودقن',55,0],['خصم 25% شعر ودقن',0,1],['خصم 50% حلاقة',95,0],['خصم 50% شعر ودقن',130,0],['شعر ودقن مجانًا',150,1,1],['خصم 30% بروتين',150,1],['خصم 50% بروتين',250,2],['بروتين مجانًا',400,5,1],['صندوق المفاجأة',60,0,2]];
+  const IT=[['خصم 20% حلاقة',100,0],['خصم 20% شعر ودقن',130,0],['خصم 25% شعر ودقن',50,1],['خصم 50% حلاقة',250,0],['خصم 50% شعر ودقن',320,0],['شعر ودقن مجانًا',450,2,1],['خصم 30% بروتين',400,2],['خصم 50% بروتين',700,3],['بروتين مجانًا',1200,6,1],['صندوق المفاجأة',150,0,2]];
   const price=(x,y,c,g)=>{let s='',X=x;if(c){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#F7CF74">${c}</text>`;X+=String(c).length*8.2+12;s+=place(X,y,coin(7));X+=13}
    if(c&&g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="13" font-weight="800" fill="#E2CFBC">+</text>`;X+=13}
    if(g){s+=`<text x="${X}" y="${y+5}" direction="ltr" text-anchor="start" font-size="14" font-weight="800" fill="#9BE8EE">${g}</text>`;X+=String(g).length*8.2+11;s+=place(X,y,gem(7))}return s};
@@ -415,24 +415,24 @@ const STORIES=[
    return at(.3+i*.08,`<rect x="${x0}" y="${y0}" width="136" height="58" rx="12" fill="#2a1f19" stroke="${st}" stroke-width="${k?2:1.2}"/><text x="${((x0+126)-String(nm).length*(12.5)*.27).toFixed(1)}" y="${y0+23}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FFF3E6">${nm}</text>${price(x0+12,y0+42,c,g)}`,{pop:false,dy:10})}).join('');
   const scr=`${appBar(W,'CUT CLUB · المتجر')}
   <rect x="10" y="38" width="280" height="40" rx="12" fill="#2E231D"/><text x="${((280)-10*(13)*.27).toFixed(1)}" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#E2CFBC">محفظة كريم</text>
-  ${place(128,58,coin(9))}${cnt(100,64,70,30,3.1,.9,'','text-anchor="middle" font-size="18" font-weight="800" fill="#F7CF74"')}${place(58,58,gem(9))}<text x="38" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#9BE8EE">1</text>
+  ${place(128,58,coin(9))}${cnt(100,64,70,20,3.1,.9,'','text-anchor="middle" font-size="18" font-weight="800" fill="#F7CF74"')}${place(58,58,gem(9))}${cnt(38,64,1,0,3.1,.9,'','text-anchor="middle" font-size="18" font-weight="800" fill="#9BE8EE"')}
   ${cards}
-  <circle cx="222" cy="115" r="6" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="r" values="6;36" begin="1.6s" dur=".6s" fill="freeze"/><animate attributeName="opacity" values="0;.9;0" begin="1.6s" dur=".6s" fill="freeze"/></circle>
-  ${at(1.7,`<rect x="153" y="85" width="138" height="60" rx="13" fill="none" stroke="#E7AE45" stroke-width="3"/>`,{pop:false})}
+  <circle cx="222" cy="181" r="6" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="r" values="6;36" begin="1.6s" dur=".6s" fill="freeze"/><animate attributeName="opacity" values="0;.9;0" begin="1.6s" dur=".6s" fill="freeze"/></circle>
+  ${at(1.7,`<rect x="153" y="151" width="138" height="60" rx="13" fill="none" stroke="#E7AE45" stroke-width="3"/>`,{pop:false})}
   ${at(2.5,`<rect width="${W}" height="470" fill="rgba(0,0,0,.5)"/>`,{pop:false,out:6.4})}
-  ${place(150,350,at(2.5,`<rect x="-130" y="-54" width="260" height="108" rx="16" fill="#FBF2E6"/><circle cx="-130" cy="0" r="10" fill="#1a120d"/><circle cx="130" cy="0" r="10" fill="#1a120d"/><text y="-22" text-anchor="middle" font-size="15" font-weight="800" fill="#2A1D16">كوبون خصم 20% على الحلاقة</text><text y="4" text-anchor="middle" font-size="12" font-weight="600" fill="#6b5546">صالح 30 يوم · الكاشير بيطبّقه</text><rect x="-54" y="18" width="108" height="24" rx="12" fill="#2A1D16"/><text y="35" text-anchor="middle" direction="ltr" font-size="12.5" font-weight="800" fill="#F7CF74">−40 كوين</text>`,{pop:false,dy:170,out:6.4}))}
+  ${place(150,350,at(2.5,`<rect x="-130" y="-54" width="260" height="108" rx="16" fill="#FBF2E6"/><circle cx="-130" cy="0" r="10" fill="#1a120d"/><circle cx="130" cy="0" r="10" fill="#1a120d"/><text y="-22" text-anchor="middle" font-size="15" font-weight="800" fill="#2A1D16">كوبون خصم 25% على الشعر والدقن</text><text y="4" text-anchor="middle" font-size="12" font-weight="600" fill="#6b5546">صالح 30 يوم · الكاشير بيطبّقه</text><rect x="-66" y="18" width="132" height="24" rx="12" fill="#2A1D16"/><text y="35" text-anchor="middle" font-size="12.5" font-weight="800" fill="#F7CF74">−50 كوين و1 جوهرة</text>`,{pop:false,dy:170,out:6.4}))}
   <text x="150" y="448" text-anchor="middle" font-size="11.5" font-weight="600" fill="#E2CFBC">كل كوبون صالح 30 يوم، والكمية محدودة</text>`;
   return svgH(510,phone(180,262,W,470,scr))},
- cap:`<h2 data-words style="--d:300ms">اصرف براحتك!</h2><p class="lead" data-words style="--d:900ms">كريم معاه <b>70 كوين</b> و<b class="gem-t">جوهرة</b>. اختار خصم 20% على الحلاقة بـ<b>40 كوين</b>، وفضل معاه 30.</p>`},
+ cap:`<h2 data-words style="--d:300ms">اصرف براحتك!</h2><p class="lead" data-words style="--d:900ms">كريم معاه <b>70 كوين</b> و<b class="gem-t">جوهرة</b>. اختار خصم 25% على الشعر والدقن بـ<b>50 كوين</b> و<b class="gem-t">جوهرة</b>، وفضل معاه 20 كوين.</p>`},
 
 {label:'الصندوق',dur:9600,
  art:()=>svg(`${halo(180,250,110,'#b36ad0')}
-  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('60','#E7AE45','#2A1D16',44)}],3.2)}
+  ${road('M330 120 Q260 60 200 180','#F7CF74',[{svg:tag('150','#E7AE45','#2A1D16',54)}],3.2)}
   <g transform="translate(180 300)"><g class="shake"><rect x="-66" y="-80" width="132" height="92" rx="12" fill="#7a3e8a"/><rect x="-11" y="-80" width="22" height="92" fill="#E7AE45"/>
    <g class="lid"><rect x="-74" y="-110" width="148" height="34" rx="9" fill="#8f4aa1"/><rect x="-11" y="-110" width="22" height="34" fill="#F7CF74"/></g></g>
    <g class="prize"><g transform="translate(0 -170)"><rect x="-90" y="-40" width="180" height="80" rx="16" fill="#FBF2E6"/><text id="pzName" y="-6" text-anchor="middle" font-size="16" font-weight="800" fill="#2A1D16">خصم 20% على الحلاقة</text><text id="pzRare" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#7a3e8a">شائعة</text></g></g></g>
   ${spark(80,140,1.3,300,'#F7CF74')}${spark(290,230,1,900)}${spark(70,280,1,1500)}`),
- cap:`<h2 data-words style="--d:300ms">جرّب حظك بـ60 كوين!</h2><p class="lead" data-words style="--d:900ms"><b>60 كوين = صندوق</b>، وكل صندوق فيه جايزة أكيد صالحة 30 يوم. صاحب جديد وزيارته التانية بيجيبولك <b>40 كوين</b>، يعني صاحبين يفتحولك صندوق وزيادة.</p>`,
+ cap:`<h2 data-words style="--d:300ms">جرّب حظك بـ150 كوين!</h2><p class="lead" data-words style="--d:900ms"><b>150 كوين = صندوق</b>، وكل صندوق فيه جايزة أكيد صالحة 30 يوم. صاحب جديد وزيارته التانية بيجيبولك <b>40 كوين</b>، يعني 4 صحاب يفتحولك صندوق وزيادة.</p>`,
  run:'box'},
 
 {label:'الصلاحية',dur:9600,
@@ -474,10 +474,10 @@ const STORIES=[
 const T={brown:'radial-gradient(95% 55% at 50% 56%,#5b3a22 0%,#2a1a10 55%,#110a06 100%)',teal:'radial-gradient(95% 55% at 50% 56%,#245a5e 0%,#0f2729 55%,#060e0f 100%)',maroon:'radial-gradient(95% 55% at 50% 56%,#701f26 0%,#3a0f14 55%,#150506 100%)',warm:'radial-gradient(95% 55% at 50% 56%,#7c5521 0%,#2f1d0b 55%,#110a05 100%)',night:'radial-gradient(95% 55% at 50% 56%,#1f3154 0%,#0e1628 55%,#06080f 100%)'};
 ['brown','brown','brown','warm','teal','brown','teal','maroon','brown','warm','teal','brown','maroon','night','teal','maroon','warm'].forEach((k,i)=>{if(STORIES[i])STORIES[i].g=T[k]});
 // ---------- focus rings: a circle around the one thing each scene is about ----------
-const RINGS=[[[180,250,112]],[[90,170,62],[270,170,62]],[[168,82,40]],[[180,116,118]],[[180,74,40]],[[115,325,58]],[[168,82,40]],[[180,92,46]],[[180,160,46]],[[180,178,42]],[[180,190,102]],[[252,143,44]],[[180,250,106]],[[180,172,48]],[[270,160,64]],[[180,200,72]],[[180,224,60]]];
+const RINGS=[[[180,250,112]],[[90,170,62],[270,170,62]],[[168,82,40]],[[180,116,118]],[[180,74,40]],[[115,325,58]],[[168,82,40]],[[180,92,46]],[[180,160,46]],[[180,178,42]],[[180,190,102]],[[252,209,44]],[[180,250,106]],[[180,172,48]],[[270,160,64]],[[180,200,72]],[[180,224,60]]];
 const focus=(x,y,r,i)=>{const c=2*Math.PI*r;return `<g transform="translate(${x} ${y})" aria-hidden="true"><circle r="${r*1.95}" fill="none" stroke="rgba(246,235,217,.05)"/><circle r="${r*1.45}" fill="none" stroke="rgba(246,235,217,.08)"/><circle r="${r}" fill="none" stroke="rgba(246,235,217,.14)" stroke-width="1.2"/><g transform="rotate(${i*130})"><g><circle r="${r}" fill="none" stroke="#F6EBD9" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${(c*.22).toFixed(1)} ${c.toFixed(1)}"/><circle r="3.2" cx="${r}" fill="#F6EBD9"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="7s" repeatCount="indefinite"/></g></g></g>`};
 // ---------- Karim's wallet: exact counts that move with the story ----------
-const HUD={10:{c:[70,70],g:[1,1],d:'فاضله 2 جوهرة على Silver'},12:{c:[30,30],g:[1,1],d:'فاضله 30 كوين على الصندوق'}};
+const HUD={10:{c:[70,70],g:[1,1],d:'فاضله 2 جوهرة على Silver'},12:{c:[20,20],g:[0,0],d:'فاضله 130 كوين على الصندوق'}};
 // ---------- a real wallet, drawn under the scene: gold coins stack in it, gems shine on top ----------
 const walletSVG=d=>`<g class="wallet" transform="translate(180 434)" aria-hidden="true">
  <ellipse cx="0" cy="36" rx="118" ry="8" fill="rgba(0,0,0,.35)"/>
