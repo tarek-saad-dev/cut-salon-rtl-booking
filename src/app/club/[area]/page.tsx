@@ -4,7 +4,7 @@ import CutClubMemberGateway from "@/components/club/CutClubMemberGateway";
 import { cutPassClubEnabled } from "@/lib/club/passesContract";
 
 const allowedAreas: readonly ClubArea[] = [
-  "home", "wallet", "rewards", "memberships", "challenges", "referrals", "profile", "passes",
+  "home", "wallet", "rewards", "memberships", "challenges", "referrals", "profile", "passes", "school", "crew",
 ];
 
 export const dynamic = "force-dynamic";

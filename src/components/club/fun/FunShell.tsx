@@ -14,6 +14,7 @@ import type { ClubArea, VerifiedClubMember } from "../CutClubExperience";
 import type { PathTier } from "./TierPath";
 import { FunChallenges, FunHome, FunProfile, FunRewards, FunTier, FunWallet, type FunTab } from "./FunScreens";
 import { FunPasses } from "./FunPasses";
+import StudentArena from "../students/StudentArena";
 import VoucherPin, { VoucherPinProvider } from "./VoucherPin";
 import CutClubStoryRing from "../CutClubStory";
 import { ClubSoundToggle } from "./ClubSound";
@@ -30,7 +31,7 @@ const tabs: readonly { id: FunTab; label: string; en: string; icon: LucideIcon }
 ];
 /** Old links keep working: the referrals page is now the home page, where the code lives. */
 export function tabFor(area: ClubArea): FunTab {
-  return area === "referrals" ? "home" : area === "memberships" ? "memberships" : area === "passes" ? "passes" : (tabs.some(t => t.id === area) ? area as FunTab : "home");
+  return area === "referrals" ? "home" : area === "memberships" ? "memberships" : area === "passes" ? "passes" : area === "school" || area === "crew" ? area : (tabs.some(t => t.id === area) ? area as FunTab : "home");
 }
 const pathFor = (tab: FunTab) => tab === "home" ? "/club" : "/club/" + tab;
 
@@ -80,8 +81,9 @@ export default function FunShell({ member, initialArea, privateMode, tiers, demo
   else if (tab === "memberships") screen = <FunTier member={member} tiers={tiers} />;
   else if (tab === "profile") screen = <FunProfile member={member} demo={demo} />;
   else if (tab === "passes" && passes) screen = <FunPasses />;
+  else if (tab === "school" || tab === "crew") screen = <StudentArena kind={tab === "crew" ? "UNIVERSITY" : "SCHOOL"} go={go} />;
   else screen = <FunHome member={member} go={go} passes={passes} />;
-  const activeTab = tab === "memberships" || tab === "passes" ? "home" : tab;
+  const activeTab = tab === "memberships" || tab === "passes" || tab === "school" || tab === "crew" ? "home" : tab;
   const accountVouchers = member?.ownedVouchers ? member.ownedVouchers.filter(v => v.status === "active") : null;
 
   return <VoucherPinProvider accountCount={accountVouchers?.length ?? 0}><div dir={dir} lang={lang} data-testid="cut-club-experience" data-fun-ui="on"

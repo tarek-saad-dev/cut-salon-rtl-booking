@@ -15,7 +15,7 @@ import CutClubLogout from "../CutClubLogout";
 import ClubMemberBookings from "../ClubMemberBookings";
 import Shanabo from "./Shanabo";
 import InviteCard from "./InviteCard";
-import SchoolStadium from "../SchoolStadium";
+import StudentTile from "../students/StudentTile";
 import LastVisitCard from "../LastVisitCard";
 import TierPath, { type PathTier } from "./TierPath";
 import MysteryBoxReveal, { BoxArt, rarityOf } from "./MysteryBoxReveal";
@@ -30,7 +30,7 @@ import { useVoucherPin, VoucherTicket } from "./VoucherPin";
 import { buyReward, coinsWord as coinWords, gemsWordN as gemWords, newKey, openBox, useCatalog, type Bought } from "./useClubData";
 import { chanceLabel, coins, gemsOf, prizeEffect, type BoxResult, type MysteryBox, type Reward } from "../rewardLabels";
 
-export type FunTab = "home" | "rewards" | "challenges" | "wallet" | "memberships" | "profile" | "passes";
+export type FunTab = "home" | "rewards" | "challenges" | "wallet" | "memberships" | "profile" | "passes" | "school" | "crew";
 type Go = (tab: FunTab) => void;
 
 const title = "text-[22px] font-black leading-8 text-[#fff6ea]";
@@ -75,7 +75,7 @@ export function FunHome({ member, go, passes = false }: { member: VerifiedClubMe
     {hello && <Settle order={0}><p className="text-[18px] font-black text-[#f3dcc6]" suppressHydrationWarning>{hello}</p></Settle>}
     <InviteCard />
     {member && !demo && <LastVisitCard />}
-    <SchoolStadium />
+    <StudentTile go={go} />
     <Settle order={6}><div className="divide-y divide-white/[.07] overflow-hidden rounded-[24px] bg-[#1d1319]">
       {box
         ? <Row testId="club-home-box" onClick={() => go("rewards")} icon={<BoxArt size={52} />} label={t("صندوق المفاجأة", "Mystery box")}

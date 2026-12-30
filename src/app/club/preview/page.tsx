@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 };
 
-const areas: readonly ClubArea[] = ["home", "wallet", "rewards", "memberships", "challenges", "referrals", "profile"];
+const areas: readonly ClubArea[] = ["home", "wallet", "rewards", "memberships", "challenges", "referrals", "profile", "school", "crew"];
 
 export default async function ClubFunPreviewPage({ searchParams }: { searchParams: Promise<{ area?: string; look?: string }> }) {
   if (process.env.CUT_CLUB_FUN_UI_PREVIEW !== "true") notFound();

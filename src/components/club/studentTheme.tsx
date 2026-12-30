@@ -36,13 +36,20 @@ export const cardBox = (k: StudentKind) => "mt-6 overflow-hidden rounded-[28px] 
 export type Action = { label: string; href?: string; onClick?: () => void; testId?: string };
 
 /** The one thing to do now: a labeled panel with a big button. Everything else on the card is detail. */
-export function NextStep({ kind, title, body, action, secondary }: {
+export function NextStep({ kind, title, body, action, secondary, label = "الخطوة الجاية", reward }: {
   kind: StudentKind; title: string; body?: ReactNode; action: Action; secondary?: Action;
+  /** The panel's small heading. The game pages call it «مهمتك دلوقتي». */
+  label?: string;
+  /** What finishing it gets, shown as a chip beside the heading (e.g. "+1% للجروب"). */
+  reward?: string;
 }) {
   const t = THEME[kind];
   const btn = "mt-3 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[17px] font-black active:translate-y-[4px] " + t.primary;
   return <div className={"mt-4 rounded-3xl border-2 p-4 " + t.step} data-testid="club-student-next">
-    <p className={"text-[12.5px] font-black tracking-wide " + t.accentText}>الخطوة الجاية</p>
+    <div className="flex items-center justify-between gap-2">
+      <p className={"text-[12.5px] font-black tracking-wide " + t.accentText}>{label}</p>
+      {reward && <span className={"shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-black " + t.chip} data-testid="club-student-reward">{reward}</span>}
+    </div>
     <h4 className="mt-1 text-[19px] font-black leading-7">{title}</h4>
     {body && <p className={"mt-1 text-[14.5px] leading-6 " + t.soft}>{body}</p>}
     {action.href
