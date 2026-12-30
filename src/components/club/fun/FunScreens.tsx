@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import { ChevronLeft, Crown, Gift, Scissors, Ticket } from "lucide-react";
 import { usePasses, usePassesSummary } from "./usePasses";
 import { PassCard } from "./PassCard";
-import { useClubLanguage, localizedRewardName, localizedClubLabel } from "../clubLanguage";
+import { useClubLanguage, localizedRewardName, localizedClubLabel, localizedClubTierName } from "../clubLanguage";
 import type { VerifiedClubMember } from "../CutClubExperience";
 import MovementHistory from "../MovementHistory";
 import CutClubLogout from "../CutClubLogout";
@@ -85,8 +85,8 @@ export function FunHome({ member, go, passes = false, story = false }: { member:
         </Row>
         : <Row onClick={() => go("rewards")} icon={<Gift className="h-8 w-8 text-[#f5c451]" aria-hidden="true" />} label={t("المكافآت", "Rewards")} detail={t("اصرف كوينزك على خصومات", "Spend your coins on discounts")} />}
       {gems && <Row testId="club-home-tier" onClick={() => go("memberships")} icon={<SpinGem className="h-8 w-8 text-[#d1b3ff]" />}
-        label={t(`مستواك ${gems.tierName}`, `Your tier: ${gems.tierName}`)} detail={gems.nextTier ? t(`فاضلك ${gemsWordN(gems.nextTier.gemsNeeded)} على ${gems.nextTier.name}`, `${gemsWordN(gems.nextTier.gemsNeeded)} until ${gems.nextTier.name}`) : t("وصلت لأعلى مستوى", "You reached the highest tier")}>
-        {gems.nextTier && <span className="mt-2 block"><XpBar value={gems.balance} max={gems.balance + gems.nextTier.gemsNeeded} label={t("التقدم لمستوى ", "Progress towards ") + gems.nextTier.name} color="#b98cff" testId="club-fun-tier-bar" /></span>}
+        label={t(`مستواك ${localizedClubTierName(lang,gems.tierCode,gems.tierName)}`, `Your tier: ${localizedClubTierName(lang,gems.tierCode,gems.tierName)}`)} detail={gems.nextTier ? t(`فاضلك ${gemsWordN(gems.nextTier.gemsNeeded)} على ${localizedClubTierName(lang,gems.nextTier.code,gems.nextTier.name)}`, `${gemsWordN(gems.nextTier.gemsNeeded)} until ${localizedClubTierName(lang,gems.nextTier.code,gems.nextTier.name)}`) : t("وصلت لأعلى مستوى", "You reached the highest tier")}>
+        {gems.nextTier && <span className="mt-2 block"><XpBar value={gems.balance} max={gems.balance + gems.nextTier.gemsNeeded} label={t("التقدم لمستوى ", "Progress towards ") + localizedClubTierName(lang,gems.nextTier.code,gems.nextTier.name)} color="#b98cff" testId="club-fun-tier-bar" /></span>}
       </Row>}
     </div></Settle>
   </div>;
@@ -306,11 +306,11 @@ export function FunTier({ member, tiers }: { member: VerifiedClubMember | null; 
   const gemsWordN = (n:number) => gemWords(n,lang);
   const gems = member?.gems ?? null;
   return <div className="space-y-4" data-testid="club-fun-tier">
-    <Settle order={0} className="flex items-center justify-between gap-3"><h1 className={title}>{t("مستواك","Your tier")}{gems ? `: ${gems.tierName}` : ""}</h1>
+    <Settle order={0} className="flex items-center justify-between gap-3"><h1 className={title}>{t("مستواك","Your tier")}{gems ? `: ${localizedClubTierName(lang,gems.tierCode,gems.tierName)}` : ""}</h1>
       {gems && <span className="inline-flex items-center gap-2 rounded-full bg-[#2c1d3f] px-4 py-2 ring-2 ring-[#b98cff]/40">
         <SpinGem className="h-6 w-6 text-[#d1b3ff]" /><span className="text-[22px] font-black leading-none text-[#efe3ff]"><CountUp value={gems.balance} /></span></span>}</Settle>
     <Settle order={1}><MascotSays mood={gems?.nextTier ? "wink" : "happy"} size={84}>
-      {gems ? (gems.nextTier ? t(`${gemsWordN(gems.nextTier.gemsNeeded)} كمان وتوصل ${gems.nextTier.name}.`, `${gemsWordN(gems.nextTier.gemsNeeded)} more to reach ${gems.nextTier.name}.`) : t("وصلت للقمة!", "You reached the top!")) : t("كل صاحب يجي بكودك بيديك جوهرة.", "Every friend who visits with your code earns you a gem.")}
+      {gems ? (gems.nextTier ? t(`${gemsWordN(gems.nextTier.gemsNeeded)} كمان وتوصل ${localizedClubTierName(lang,gems.nextTier.code,gems.nextTier.name)}.`, `${gemsWordN(gems.nextTier.gemsNeeded)} more to reach ${localizedClubTierName(lang,gems.nextTier.code,gems.nextTier.name)}.`) : t("وصلت للقمة!", "You reached the top!")) : t("كل صاحب يجي بكودك بيديك جوهرة.", "Every friend who visits with your code earns you a gem.")}
     </MascotSays></Settle>
     <Settle order={2}><TierPath tiers={tiers} gems={gems ? gems.balance : null} /></Settle>
   </div>;

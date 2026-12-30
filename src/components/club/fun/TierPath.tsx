@@ -1,5 +1,5 @@
 "use client";
-import { useClubLanguage } from "../clubLanguage";
+import { useClubLanguage, localizedClubTierName } from "../clubLanguage";
 import { motion, useReducedMotion } from "framer-motion";
 import { Crown, Gem, LockKeyhole, Star } from "lucide-react";
 import Shanabo from "./Shanabo";
@@ -34,13 +34,13 @@ export default function TierPath({ tiers, gems }: { tiers: readonly PathTier[]; 
               ? big ? "bg-[#f2c46d] text-[#3b2106] shadow-[0_6px_0_#b07d23]" : "bg-[#b98cff] text-white shadow-[0_5px_0_#7c55c4]"
               : "bg-[#3a2a31] text-[#8f7c80] shadow-[0_5px_0_#241a1f]")}
             style={{ width: size, height: size }}
-            aria-label={tier ? t(`${tier.label}: ${tier.minGems} جواهر${reached ? "، وصلت له" : ""}`,`${tier.label}: ${tier.minGems} gems${reached ? ", reached" : ""}`) : t(`${i} ${i === 1 ? "جوهرة" : "جواهر"}${reached ? "، معاك" : ""}`,`${i} ${i === 1 ? "gem" : "gems"}${reached ? ", earned" : ""}`)}>
+            aria-label={tier ? t(`${localizedClubTierName(lang,tier.code,tier.label)}: ${tier.minGems} جواهر${reached ? "، وصلت له" : ""}`,`${localizedClubTierName(lang,tier.code,tier.label)}: ${tier.minGems} gems${reached ? ", reached" : ""}`) : t(`${i} ${i === 1 ? "جوهرة" : "جواهر"}${reached ? "، معاك" : ""}`,`${i} ${i === 1 ? "gem" : "gems"}${reached ? ", earned" : ""}`)}>
             {isNext && !reduced && <motion.span aria-hidden="true" className="absolute inset-[-8px] rounded-full border-4 border-[#f2c46d]/70"
               animate={{ scale: [1, 1.12, 1], opacity: [0.9, 0.3, 0.9] }} transition={{ duration: 1.6, repeat: Infinity }} />}
             {big ? (reached ? <Crown className="h-9 w-9" aria-hidden="true" /> : <LockKeyhole className="h-8 w-8" aria-hidden="true" />)
               : reached ? <Gem className="h-6 w-6" aria-hidden="true" /> : <Star className="h-5 w-5" aria-hidden="true" />}
           </motion.div>
-          {tier && <p className={"mt-2 text-sm font-black tracking-[.12em] " + (reached ? "text-[#ffe3b0]" : "text-[#a99592]")}>{tier.label.toUpperCase()}</p>}
+          {tier && <p className={"mt-2 text-sm font-black tracking-[.12em] " + (reached ? "text-[#ffe3b0]" : "text-[#a99592]")}>{localizedClubTierName(lang,tier.code,tier.label).toUpperCase()}</p>}
           {isNext && <div className="absolute top-0" aria-hidden="true"
             style={offset > 0 ? { right: `calc(50% + ${size / 2 + 6}px)` } : { left: `calc(50% + ${size / 2 + 6}px)` }}>
             <Shanabo mood="wink" size={64} />
