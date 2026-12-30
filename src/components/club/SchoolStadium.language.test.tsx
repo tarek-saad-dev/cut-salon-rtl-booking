@@ -2,6 +2,7 @@ import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {LanguageProvider,useLanguage} from '@/context/LanguageContext';
 import SchoolStadium from './SchoolStadium';
+import {crewMessage} from './UniversityCrew';
 const flags=vi.hoisted(()=>({demo:true}));
 vi.mock('./fun/ClubFunContext',()=>({useClubFun:()=>({demo:flags.demo})}));
 vi.mock('./CutClubStory',()=>({StoryOverlay:({title,src}:{title:string;src:string})=><div role="dialog" aria-label={title}>{src}</div>}));
@@ -10,6 +11,8 @@ function show(state:string){window.history.replaceState({},'', '/club?school='+s
 afterEach(()=>{cleanup();localStorage.clear();vi.restoreAllMocks();vi.unstubAllGlobals();flags.demo=true;});
 describe('student card language',()=>{
  it.each(['UNKNOWN_CODE','constructor','__proto__','toString'])('uses bilingual generic fallback for unknown server code %s',async(code)=>{
+  expect(crewMessage(code,'ar')).toBe('مقدرناش نكمل دلوقتي. جرّب تاني.');
+  expect(crewMessage(code,'en')).toBe('Could not complete this right now. Try again.');
   flags.demo=false;
   vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(init?.method==='POST'?{ok:false,code}:url.startsWith('/api/club/schools')?{ok:true,schools:[]}:{ok:true,status:'NONE',school:null,expiresOn:null,seats:[],board:[],services:[],capEgp:null}),{status:init?.method==='POST'?400:200})));
   show('join');fireEvent.click(await screen.findByTestId('club-school-door-school'));

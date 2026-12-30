@@ -123,7 +123,11 @@ const MESSAGE: Record<string, string> = {
   SESSION_REQUIRED: "سجّل دخول الأول.",
 };
 const MESSAGE_EN:Record<string,string>={"CREW_NAME_INVALID":"Enter a crew name (2–40 characters) and university.","TOO_MANY_CREWS":"You've created two crews this month. Join a friend's crew using their code.","CREW_CODE_INVALID":"The code has 6 letters or numbers, as shown in the link.","CREW_NOT_FOUND":"No crew found for this code. Check it with your friend.","CREW_FULL":"This crew is full. Create a new crew for friends.","CHANGE_AT_CASHIER":"Your student ID is verified for another crew or school. Ask the cashier on your next visit to switch.","SESSION_REQUIRED":"Sign in first."};
-export const crewMessage = (code?: string,lang:ClubLanguage="ar") => lang==="en" ? MESSAGE_EN[code??""]??"Could not complete this right now. Try again." : MESSAGE[code ?? ""] ?? "مقدرناش نكمل دلوقتي. جرّب تاني.";
+export const crewMessage = (code?: string, lang: ClubLanguage = "ar") => {
+  const messages = lang === "en" ? MESSAGE_EN : MESSAGE;
+  const message = typeof code === "string" && Object.prototype.hasOwnProperty.call(messages, code) ? messages[code] : undefined;
+  return typeof message === "string" ? message : lang === "en" ? "Could not complete this right now. Try again." : "مقدرناش نكمل دلوقتي. جرّب تاني.";
+};
 
 const field = "h-14 w-full rounded-2xl border-2 border-[#9fb3d9]/25 bg-[#0a1226] px-4 text-[16px] text-[#eef6ff] placeholder:text-[#93a3c4] outline-none focus:border-[#5ee6d6]";
 const big = "inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-[17px] font-black disabled:opacity-45 active:translate-y-[4px] " + T.primary;

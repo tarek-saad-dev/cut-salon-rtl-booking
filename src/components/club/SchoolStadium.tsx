@@ -24,7 +24,11 @@ const MESSAGES: Record<string, [string,string]> = {
   CHANGE_AT_CASHIER: ["كارنيهك متأكد على مدرسة أو جروب تاني. عشان تغيّر، قول للكاشير في زيارتك الجاية.","Your student ID is verified for another school or crew. Ask the cashier on your next visit to change it."],
   USE_CREW: ["الجامعات بقت جروبات: أسس جروب أو ادخل بكود صاحبك.","Universities use crews: create a crew or join with a friend's code."],
 };
-const say = (lang: ClubLanguage, code?: string) => {const pair=MESSAGES[code ?? ""];return pair?pickClubText(lang,...pair):crewMessage(code,lang);};
+const say = (lang: ClubLanguage, code?: string) => {
+  const pair = typeof code === "string" && Object.prototype.hasOwnProperty.call(MESSAGES, code) ? MESSAGES[code] : undefined;
+  return Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string"
+    ? pickClubText(lang, pair[0], pair[1]) : crewMessage(code, lang);
+};
 
 /** The preview page plays with these samples and makes no calls. */
 const SAMPLE: ClubSchool = {
