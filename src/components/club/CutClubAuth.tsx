@@ -59,14 +59,24 @@ export default function CutClubAuth({story=false,onVerified,allowMessageConfirma
   const [error,setError]=useState("");
   const codeInput=useRef<HTMLInputElement>(null);
   const pasteRequest=useRef(0);
-  const {otpRequired,messageConfirmationAvailable}=useClubAuthMode();
+  const {otpRequired,messageConfirmationAvailable,resumePending}=useClubAuthMode();
   const messageEnabled=allowMessageConfirmation&&!onVerified&&otpRequired&&messageConfirmationAvailable;
-  const [messageChallenge,setMessageChallenge]=useState<{link:string;expiresAt:number}|null>(null);
+  const [messageChallenge,setMessageChallenge]=useState<{link:string|null;expiresAt:number|null}|null>(null);
   const [messageSeconds,setMessageSeconds]=useState(0);
   const [messageStopped,setMessageStopped]=useState(false);
   const [messagePolling,setMessagePolling]=useState(false);
   const messagePollActive=useRef(false);
   const messageEpoch=useRef(0);
+  const resumeUsed=useRef(false);
+  useEffect(()=>{
+    if(!messageEnabled||!resumePending||resumeUsed.current)return;
+    resumeUsed.current=true;
+    if(step!=="phone"||busy||phone.trim())return;
+    // A full browser reload may discard presentation state, never the HttpOnly
+    // pending cookie. Poll the signed BFF. No automatic send/reopen or invented TTL.
+    messageEpoch.current++;setMessageChallenge({link:null,expiresAt:null});
+    setMessageStopped(false);setMessageSeconds(0);setError("");setStep("message");
+  },[messageEnabled,resumePending,step,busy,phone]);
   useEffect(()=>{
     if(step!=="otp")return;
     const id=window.setInterval(()=>setSeconds(n=>Math.max(0,n-1)),1000);
@@ -124,7 +134,7 @@ export default function CutClubAuth({story=false,onVerified,allowMessageConfirma
       setMessageStopped(true);setError(errors.MESSAGE_CONFIRMATION_EXPIRED_OR_USED);
     };
     const updateCountdown=()=>{
-      if(!valid())return;
+      if(!valid()||messageChallenge.expiresAt===null)return;
       const remaining=Math.max(0,Math.ceil((messageChallenge.expiresAt-Date.now())/1000));
       setMessageSeconds(remaining);
       if(!remaining&&!messagePollActive.current)stopExpired();
@@ -132,7 +142,7 @@ export default function CutClubAuth({story=false,onVerified,allowMessageConfirma
     const timer=window.setInterval(updateCountdown,500);
     const poll=async()=>{
       if(!valid())return;
-      if(Date.now()>=messageChallenge.expiresAt){stopExpired();return;}
+      if(messageChallenge.expiresAt!==null&&Date.now()>=messageChallenge.expiresAt){stopExpired();return;}
       if(!messageEnabled){setMessageStopped(true);setError(errors.MESSAGE_CONFIRMATION_UNAVAILABLE);return;}
       messagePollActive.current=true;setMessagePolling(true);
       let pending=false;
@@ -259,9 +269,10 @@ export default function CutClubAuth({story=false,onVerified,allowMessageConfirma
               className="inline-flex min-h-11 items-center font-bold text-[#e5c7ad] underline underline-offset-4 disabled:opacity-40">{t("إرسال كود جديد", "Send a new code")}</button>
           </div>
         </>:<>
-          <h2 className="text-xl font-black md:text-2xl">{t("تأكيد برسالة واتساب","Confirm by WhatsApp message")}</h2>
-          <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">{t("ابعت الرسالة الجاهزة من نفس رقم الموبايل. ما تغيّرش نصها.","Send the prepared message from the same mobile number. Do not edit its text.")}</p>
-          {!messageStopped&&messageChallenge&&messageSeconds>0&&<>
+          <h2 className="text-xl font-black md:text-2xl">{messageChallenge?.link===null?t("متابعة تأكيد الرسالة","Resume message confirmation"):t("تأكيد برسالة واتساب","Confirm by WhatsApp message")}</h2>
+          <p className="mt-1 text-xs leading-5 text-[#bda99b] md:mt-3 md:text-sm md:leading-7">{messageChallenge?.link===null?t("بنتابع الطلب السابق. لو ما بعتّش الرسالة، ارجع وابدأ طلبًا جديدًا.","Checking the earlier request. If you haven't sent the message, go back and start a new request."):t("ابعت الرسالة الجاهزة من نفس رقم الموبايل. ما تغيّرش نصها.","Send the prepared message from the same mobile number. Do not edit its text.")}</p>
+          {!messageStopped&&messageChallenge?.link===null&&<p role="status" aria-live="polite" className="mt-2 text-xs text-[#e9cdb3]">{t("جاري التحقق من التأكيد","Checking confirmation")}</p>}
+          {!messageStopped&&messageChallenge?.link&&messageSeconds>0&&<>
             <a href={messageChallenge.link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#ead3bc] px-3 py-2 text-sm font-black text-[#341520]">
               <MessageCircle aria-hidden className="h-5 w-5"/>{t("فتح واتساب وإرسال الرسالة","Open WhatsApp and send the message")}
             </a>

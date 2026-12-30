@@ -23,6 +23,12 @@ export function makeMessageConfirmationLink(destination:unknown,message:unknown,
    typeof message!=='string'||!challengePattern.test(message))return null;
  const url=new URL('https://wa.me/'+destination);url.searchParams.set('text',message);return url.href;
 }
+/** Resume is only a yes/no indication from a valid opaque site cookie; it is
+ * not proof of verification and never exports the token or fabricates a TTL.
+ */
+export function canResumeMessageConfirmation(raw:unknown,releaseEnabled:boolean,pendingToken:unknown):boolean{
+ return verifiedMessageDestination(raw,releaseEnabled)!==null&&typeof pendingToken==='string'&&SESSION_TOKEN_PATTERN.test(pendingToken);
+}
 /** Defense in depth for presentation: only the one vetted URL shape, with no redirect/extra fields. */
 export function isMessageConfirmationLink(value:unknown):value is string{
  if(typeof value!=='string')return false;

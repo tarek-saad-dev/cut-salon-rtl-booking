@@ -67,11 +67,12 @@ test('reload in synthetic pending state resumes signed polling without link, OTP
  await page.getByRole('button',{name:'رسالة واتساب'}).click();
  await expect(page.getByRole('heading',{name:'تأكيد برسالة واتساب'})).toBeVisible();
  // Mobile browser discarded and loaded the page anew. Mock signed mode supplies only a resume boolean.
+ const pollsBeforeReload=polls;
  await page.reload();
  await expect(page.getByRole('heading',{name:'متابعة تأكيد الرسالة'})).toBeVisible();
  await expect(page.getByRole('link',{name:'فتح واتساب وإرسال الرسالة'})).toHaveCount(0);
  await expect(page.getByRole('status').filter({hasText:'جاري التحقق من التأكيد'})).toBeVisible();
- await expect.poll(()=>polls).toBeGreaterThan(0);
+ await expect.poll(()=>polls).toBeGreaterThan(pollsBeforeReload);
  expect(starts).toBe(1);expect(otpStarts).toBe(0);
  await page.getByRole('button',{name:'استخدم OTP أو عدّل الرقم'}).click();
  await expect(page.locator('#cutclub-phone')).toBeVisible();expect(cancels).toBe(1);expect(starts).toBe(1);
