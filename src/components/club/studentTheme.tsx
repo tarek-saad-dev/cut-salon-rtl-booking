@@ -71,7 +71,7 @@ export function StoryRing({ kind, seen, onOpen }: { kind: StudentKind; seen: boo
     </span>
     <span className="min-w-0 flex-1">
       <span className="block text-[15px] font-black">{crew ? tx("إزاي جروب الجامعة بيشتغل؟","How do university crews work?") : tx("إزاي المدارس بتشتغل؟","How do schools work?")}</span>
-      <span className={"mt-0.5 block text-[13px] leading-5 " + t.soft}>{crew ? tx("5 ستوريز: من اللينك لحد الـ20%","5 Arabic stories: from invite to 20%") : tx("8 ستوريز قصيرة: من الكارنيه لحد الخصم","8 short Arabic stories: from student ID to discount")}</span>
+      <span className={"mt-0.5 block text-[13px] leading-5 " + t.soft}>{crew ? tx("5 ستوريز: من اللينك لحد الـ20%","5 stories: from invite to 20%") : tx("8 ستوريز قصيرة: من الكارنيه لحد الخصم","8 short stories: from student ID to discount")}</span>
     </span>
   </button>;
 }

@@ -12,8 +12,10 @@ type Kind = StudentKind;
 type Status = "loading" | "hidden" | "ready";
 const count = (lang:ClubLanguage,n:number) => n.toLocaleString(lang==="en"?"en-US":"ar-EG");
 const STORY = "/cut-club-school-story.html?embed=1";
+const STORY_EN = "/cut-club-school-story-en.html?embed=1";
 const SEEN = "cutclub-school-story-seen-v1";
 const CREW_STORY = "/cut-club-crew-story.html?embed=1";
+const CREW_STORY_EN = "/cut-club-crew-story-en.html?embed=1";
 const CREW_SEEN = "cutclub-crew-story-seen-v1";
 const BOOK = "/book";
 
@@ -256,8 +258,8 @@ export default function SchoolStadium() {
   if (status === "loading" || !data) return <div role="status" className={cardBox("SCHOOL") + " text-sm"}>{tx("جاري التحميل…","Loading…")}</div>;
 
   const overlay = story && (storyKind === "UNIVERSITY"
-    ? <StoryOverlay onClose={() => setStory(false)} src={CREW_STORY} title={tx("إزاي جروب الجامعة بيشتغل في CUT CLUB","How university crews work in CUT CLUB (Arabic story)")} />
-    : <StoryOverlay onClose={() => setStory(false)} src={STORY} title={tx("إزاي المدارس بتشتغل في CUT CLUB","How schools work in CUT CLUB (Arabic story)")} />);
+    ? <StoryOverlay onClose={() => setStory(false)} src={lang === "en" ? CREW_STORY_EN : CREW_STORY} title={tx("إزاي جروب الجامعة بيشتغل في CUT CLUB","How university crews work in CUT CLUB")} />
+    : <StoryOverlay onClose={() => setStory(false)} src={lang === "en" ? STORY_EN : STORY} title={tx("إزاي المدارس بتشتغل في CUT CLUB","How schools work in CUT CLUB")} />);
   const call = async (method: "POST" | "DELETE", body: unknown, url: string) => {
     if (demo) return;
     setBusy(true); setError("");

@@ -83,3 +83,44 @@ test("private tab title follows the selected language after streamed metadata an
   await expect(page).toHaveTitle("محفظتي | CUT CLUB | CUT Salon");
   await expect(page.getByRole("button",{name:"استمرار عبر واتساب"})).toBeDisabled();
 });
+
+for (const scenario of [
+  { kind: "school", labels: ["Your school", "Add it", "Student ID", "Stadium", "Levels", "Bill", "Gem", "Let’s go"],
+    business: ["last 60 days", "Schools: up to 40%", "5 students", "75 EGP", "50 EGP", "every active student"] },
+  { kind: "crew", labels: ["Crew", "Link", "Student ID", "1%", "Let’s go"],
+    business: ["Up to 20 members", "Discounts start at two members", "Full crew = 20% for all", "50 EGP", "A gem at each milestone"] },
+]) {
+  test("English student story " + scenario.kind + " renders every slide without external traffic", async ({page}) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({reducedMotion: "reduce"});
+    await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto("/cut-club-" + scenario.kind + "-story-en.html?embed=1");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.locator(".story")).toHaveCount(scenario.labels.length);
+    const content = await page.locator("#app").textContent();
+    expect(content).not.toMatch(/\p{Script=Arabic}/u);
+    for (const fact of scenario.business) expect(content).toContain(fact);
+    for (const [index,label] of scenario.labels.entries()) {
+      const slide = page.locator(".story.on");
+      await expect(slide).toHaveAttribute("aria-label", label);
+      await expect(slide.locator(".cap h2")).toBeVisible();
+      await expect(slide.locator(".art svg")).toBeVisible();
+      const geometry = await slide.evaluate(el=>{
+        const cap=el.querySelector(".cap")!.getBoundingClientRect();
+        const art=el.querySelector(".art")!.getBoundingClientRect();
+        const footer=el.querySelector(".foot")!.getBoundingClientRect();
+        return {capBottom:cap.bottom,artTop:art.top,artHeight:art.height,footBottom:footer.bottom,viewport:window.innerHeight};
+      });
+      expect(geometry.capBottom).toBeLessThanOrEqual(geometry.artTop+1);
+      expect(geometry.artHeight).toBeGreaterThan(30);
+      expect(geometry.footBottom).toBeLessThanOrEqual(geometry.viewport+1);
+      await noOverflow(page);
+      if(index+1 < scenario.labels.length) await page.keyboard.press("ArrowLeft");
+    }
+    await expect(page.locator("#close")).toHaveAttribute("aria-label", "Close");
+    expect(errors).toEqual([]);
+  });
+}
