@@ -109,7 +109,7 @@ function Hero({ kind }: { kind: StudentKind }) {
     <span aria-hidden="true" className="pointer-events-none absolute -top-20 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full opacity-25 blur-3xl" style={{ background: crew ? "#5ee6d6" : "#f5c451" }} />
     <div className="relative flex items-center gap-3">
       <span className={"grid h-12 w-12 shrink-0 place-items-center rounded-2xl " + t.chip}>{crew ? <Users size={24} aria-hidden="true" /> : <GraduationCap size={24} aria-hidden="true" />}</span>
-      <h1 className="min-w-0 flex-1 text-[22px] font-black leading-8">{crew ? "جروبات الجامعة" : "مدارس CUT CLUB"}</h1>
+      <h1 className="min-w-0 flex-1 text-[22px] font-black leading-8">{crew ? "جروبات الجامعة" : "خصم المدارس"}</h1>
       <span className={"shrink-0 rounded-full px-3 py-1.5 text-[15px] font-black " + t.primary}>لحد {crew ? "20%" : "40%"}</span>
     </div>
     <p className={"relative mt-2 text-[14.5px] leading-6 " + t.soft}>{crew ? "أسس جروب صحاب، وكل صاحب يتحسب يزوّد الخصم 1% لكلكم." : "المدرسة كلها بتاخد خصم، وبيكبر مع كل زميل ينضم."}</p>
